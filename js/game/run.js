@@ -12,17 +12,17 @@ import { ENEMIES } from '../data/enemies.js';
 import {
   makeWord, drawWord, drawSimple, drawWeaponWord, ELEMENTS, CONNECTOR_SET, CONNECTOR_LIST,
   WORDS, isWeaponWord, weaponHeadKind,
-} from '../data/words.js?v=1.77';
+} from '../data/words.js?v=1.78';
 import { isConnector } from '../data/words.connect.js';
-import { WEAPONS, startingWeaponsFor, WEAPON_MAX, defForForm, canCraftFrom } from '../data/weapons.js?v=1.77';
+import { WEAPONS, startingWeaponsFor, WEAPON_MAX, defForForm, canCraftFrom } from '../data/weapons.js?v=1.78';
 import { resolvePlayerStats, BASE_PLAYER } from './stats.js';
 import { normPartEntries } from './parts.js';
-import { WeaponInst } from './weapon.js?v=1.77';
-import { startWeaponMotion, motionLead, advanceWeaponMotion, motionPose, isImpactFrame } from './motions.js?v=1.77';
-import { fireWeapon, fireSubAction, damage as damageEnemy, attackShape } from './combat.js?v=1.77';
+import { WeaponInst } from './weapon.js?v=1.78';
+import { startWeaponMotion, motionLead, advanceWeaponMotion, motionPose, isImpactFrame } from './motions.js?v=1.78';
+import { fireWeapon, fireSubAction, damage as damageEnemy, attackShape } from './combat.js?v=1.78';
 import {
   makeEnemy, makeBullet, makePickup, makeField,
-  updateEnemy, updateBullet, hitsEnemy, ensureHitSet,
+  updateEnemy, updateBullet, hitsEnemy, ensureHitSet, applyKnock,
 } from './entities.js';
 
 // ダッシュ。1 秒あたりの消費量と回復量。
@@ -1389,6 +1389,13 @@ export class Run {
     this.burst(e.x, e.y, e.boss ? 10 : 4, '#fffdf7', {
       spd: 90, spdMin: 30, life: 0.7, r: 2.0, shape: 'dot', drag: 2.5, grav: -160,
     });
+    // 凍ったまま倒れた敵は、墨ではなく氷が砕ける。凍結・強い冷気で
+    // 倒したことが絵で分かるように、結晶片を重力で落とす。
+    if (e.freeze > 0 || (e.chill || 0) >= 0.3) {
+      this.burst(e.x, e.y, e.boss ? 18 : 10, (ELEMENTS.ice || {}).color || '#7cc4e8', {
+        spd: 250, spdMin: 60, life: 0.55, r: 2.4, shape: 'crystal', drag: 1.8, grav: 500, el: 'ice',
+      });
+    }
     // 撃破の輪。連斬が続くほど大きく広がる。
     this.rings.push({
       x: e.x, y: e.y, r: e.r * (2.2 + Math.min(3, this.combo * 0.25)),
@@ -1472,9 +1479,17 @@ export class Run {
     if (d > 0) this.dmgDealt += Math.min(d, before);
     // 直撃の手応え。武器の直接ヒットだけ、短く世界を止める (ヒットストップ)。
     // DoT・オーラ・弾の間接ダメージでは止めない (opt.direct が目印)。
-    // クリティカルは少し長く。reducedMotion では止めない。威力・間隔は不変。
+    // 1.78: 止める長さを「一撃の重さ」で変える。敵の体力に対する割合が
+    // 大きい一撃ほど長く止まり、撃破の一撃はさらに止まる。軽い連打は
+    // 短く、槌のような重い一撃は長く — 武器の性格が手に伝わる。
+    // reducedMotion では止めない。reduceFlash では半分ほどに弱める
+    // (点滅抑制の設定に、時間の凍結も連動させる)。威力・間隔は不変。
     if (d > 0 && opt?.direct && !this.reducedMotion) {
-      this.hitstop = Math.max(this.hitstop, 0.045 + (opt.crit ? 0.02 : 0));
+      const weight = Math.min(1, d / Math.max(1, e.maxHp || 1));
+      let hs = 0.032 + weight * 0.05 + (opt.crit ? 0.018 : 0);
+      if (e.hp <= 0 && !e.boss) hs = Math.max(hs, 0.085);   // 撃破の一撃
+      if (this.reduceFlash) hs *= 0.55;
+      this.hitstop = Math.max(this.hitstop, Math.min(hs, 0.11));
     }
   }
 
@@ -2376,6 +2391,17 @@ export class Run {
           burn: b.burn, poison: b.poison, chill: b.chill, shock: b.shock, freeze: b.freeze,
         });
 
+        if (b.pierce > 0) {
+          // 貫通の軌跡。弾が敵を突き抜けたことを、体を貫く細い線で残す。
+          // 見た目だけのエフェクト (hit は空で、判定は持たない)。
+          const pa = Math.atan2(b.vy, b.vx);
+          this.slashes.push({
+            x: e.x - Math.cos(pa) * e.r * 0.9, y: e.y - Math.sin(pa) * e.r * 0.9,
+            a: pa, r: e.r * 2.4, life: 0.16, maxLife: 0.16,
+            color: b.color, el: b.element || null, elSub: b.elSub || b.st?.elSub || null,
+            thrust: true, hit: new Set(),
+          });
+        }
         if (b.pierce > 0) b.pierce--;
         else b.dead = true;
 
@@ -2429,6 +2455,12 @@ export class Run {
       x: b.x, y: b.y, r: r * 0.9, life: 0.3, maxLife: 0.3,
       color: c, el, hit: new Set(),
     });
+    // 遅れて広がる外側の衝撃波 (見た目だけの細い輪)。爆心→衝撃波の
+    // 二段で「規模」が読める。当たり判定は持たない。
+    this.rings.push({
+      x: b.x, y: b.y, r: r * 1.3, life: 0.48, maxLife: 0.48,
+      color: c, el, hit: new Set(), thin: true,
+    });
     const fxShape = el === 'fire' ? 'ember'
       : el === 'ice' ? 'crystal'
         : el === 'thunder' ? 'spark'
@@ -2438,11 +2470,26 @@ export class Run {
                 : el === 'wind' ? 'gust'
                   : el === 'earth' || el === 'steel' ? 'shard'
                     : 'ink';
+    // 破片の重さは属性で変える。土・鋼の塊と氷片は落ち、炎は昇る。
+    const fxGrav = el === 'fire' ? -150
+      : el === 'earth' || el === 'steel' ? 720
+        : el === 'ice' ? 520
+          : el === 'poison' ? -90
+            : 300;
     this.burst(b.x, b.y, 14, c, {
-      spd: 280, life: 0.55, r: 2.6, shape: fxShape, drag: 3, el, elSub: b.st?.elSub || null,
+      spd: 280, life: 0.55, r: 2.6, shape: fxShape, drag: 3, grav: fxGrav, el, elSub: b.st?.elSub || null,
     });
     this.burst(b.x, b.y, 8, '#f0c25a', {
       spd: 320, spdMin: 100, life: 0.3, r: 1.6, shape: 'spark', drag: 5,
+    });
+    // 爆心の白い芯。紙の上でも一瞬「炸けた」と読める大きさで出す。
+    this.burst(b.x, b.y, 5, '#fffdf7', {
+      spd: 130, spdMin: 30, life: 0.18, r: 2.2, shape: 'dot', drag: 6, el, elSub: b.st?.elSub || null,
+    });
+    // 上昇する残煙。爆発は一瞬で終わらず、煙が少し残る。
+    this.burst(b.x, b.y, 5, c, {
+      spd: 55, spdMin: 15, life: 0.85, r: 3.6, shape: 'smoke', drag: 2.2, grav: -72,
+      el, elSub: b.st?.elSub || null,
     });
   }
 
@@ -2456,8 +2503,7 @@ export class Run {
     });
     if (f.knock) {
       const a = Math.atan2(e.y - f.y, e.x - f.x);
-      e.x += Math.cos(a) * f.knock * 0.1;
-      e.y += Math.sin(a) * f.knock * 0.1;
+      applyKnock(e, a, f.knock * 0.1);
     }
   }
 

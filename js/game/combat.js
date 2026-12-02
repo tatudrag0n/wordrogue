@@ -6,10 +6,10 @@
 // ============================================================================
 
 import { TAU, clamp, dist2, rng } from '../core/util.js';
-import { makeBullet, makeField, ensureHitSet, hitsEnemy, cutEnemyWords } from './entities.js';
-import { ELEMENTS, elementPalette } from '../data/words.js?v=1.77';
-import { VERB_SLASH_STYLE, KIND_SHAPE, SUB_ACTION_MUL, SUB_ACTION_DELAY } from '../data/weapons.js?v=1.77';
-import { startWeaponMotion, syncMotionShape } from './motions.js?v=1.77';
+import { makeBullet, makeField, ensureHitSet, hitsEnemy, cutEnemyWords, applyKnock } from './entities.js';
+import { ELEMENTS, elementPalette } from '../data/words.js?v=1.78';
+import { VERB_SLASH_STYLE, KIND_SHAPE, SUB_ACTION_MUL, SUB_ACTION_DELAY } from '../data/weapons.js?v=1.78';
+import { startWeaponMotion, syncMotionShape } from './motions.js?v=1.78';
 
 /** 秒間あたりの攻撃回数からクールダウンを計算。 */
 const cdOf = (rate) => 1 / Math.max(0.05, rate);
@@ -37,22 +37,28 @@ export function attackShape(st, stats = {}) {
 /**
  * 属性ごとの当たりの粒。形そのものが属性の意味になる。
  *   wind → 風の弧、fire → 火の粉、ice → 氷片、thunder → 稲妻…
+ * 物理 (grav / drag / curl) も物質ごとに変える (1.78)。色と形だけでは
+ * 「らしさ」が出ない — 炎は軽くて昇り、氷片と土塊は重くて落ち、水滴は
+ * 放物線を描いて落ち、毒の泡はゆっくり昇り、闇の煙は渦を巻いて残る。
+ *   grav … 重力 (px/s^2)。負なら浮き上がる。
+ *   drag … 空気抵抗。粒の既定 (3.2) より小さいほど遠くまで飛ぶ。
+ *   curl … 速度の回転 (rad/s)。渦巻き・ひらひらの表現に使う。
  */
 const ELEM_FX = {
-  fire:    { shape: 'ember',   n: 7, spd: 190, life: 0.38, r: 1.7, grav: -20 },
-  ice:     { shape: 'crystal', n: 6, spd: 210, life: 0.36, r: 2.1 },
-  thunder: { shape: 'spark',   n: 9, spd: 300, life: 0.22, r: 1.6 },
-  poison:  { shape: 'bubble',  n: 6, spd: 95,  life: 0.6,  r: 2.4, grav: -34 },
-  light:   { shape: 'spark',   n: 7, spd: 250, life: 0.3,  r: 1.5 },
-  dark:    { shape: 'smoke',   n: 5, spd: 80,  life: 0.55, r: 3.0 },
-  wind:    { shape: 'gust',    n: 5, spd: 260, life: 0.34, r: 2.4 },
-  water:   { shape: 'dot',     n: 6, spd: 170, life: 0.38, r: 2.0 },
-  nature:  { shape: 'leaf',    n: 5, spd: 140, life: 0.5,  r: 2.2 },
-  steel:   { shape: 'shard',   n: 6, spd: 230, life: 0.3,  r: 2.0 },
-  blood:   { shape: 'ink',     n: 5, spd: 180, life: 0.4,  r: 2.5 },
-  earth:   { shape: 'shard',   n: 6, spd: 170, life: 0.4,  r: 2.4 },
-  gold:    { shape: 'spark',   n: 7, spd: 260, life: 0.32, r: 1.6 },
-  none:    { shape: 'spark',   n: 5, spd: 180, life: 0.28, r: 1.8 },
+  fire:    { shape: 'ember',   n: 7, spd: 190, life: 0.5,  r: 1.7, grav: -175, drag: 2.4 },
+  ice:     { shape: 'crystal', n: 6, spd: 215, life: 0.5,  r: 2.1, grav: 540,  drag: 1.6 },
+  thunder: { shape: 'spark',   n: 9, spd: 340, life: 0.22, r: 1.6, grav: 60,   drag: 5.0 },
+  poison:  { shape: 'bubble',  n: 6, spd: 95,  life: 0.7,  r: 2.4, grav: -118, drag: 2.2 },
+  light:   { shape: 'spark',   n: 7, spd: 250, life: 0.3,  r: 1.5, grav: 30,   drag: 4.4 },
+  dark:    { shape: 'smoke',   n: 5, spd: 80,  life: 0.72, r: 3.0, grav: -12,  drag: 2.0, curl: 1.7 },
+  wind:    { shape: 'gust',    n: 5, spd: 260, life: 0.34, r: 2.4, grav: 0,    drag: 3.4 },
+  water:   { shape: 'dot',     n: 7, spd: 185, life: 0.46, r: 2.0, grav: 660,  drag: 2.6 },
+  nature:  { shape: 'leaf',    n: 5, spd: 140, life: 0.72, r: 2.2, grav: 48,   drag: 1.8, curl: 1.1 },
+  steel:   { shape: 'shard',   n: 6, spd: 240, life: 0.36, r: 2.0, grav: 520,  drag: 1.7 },
+  blood:   { shape: 'ink',     n: 5, spd: 180, life: 0.46, r: 2.5, grav: 400,  drag: 2.4 },
+  earth:   { shape: 'shard',   n: 6, spd: 175, life: 0.44, r: 2.4, grav: 700,  drag: 1.8 },
+  gold:    { shape: 'spark',   n: 7, spd: 260, life: 0.32, r: 1.6, grav: 60,   drag: 4.4 },
+  none:    { shape: 'spark',   n: 5, spd: 180, life: 0.28, r: 1.8, grav: 120,  drag: 4.2 },
 };
 
 /** 命中の粒を属性の形で散らす。会心は輪も足す。粒は el を持ち、描画側が
@@ -63,17 +69,25 @@ function elementHitFx(run, e, el, crit, elSub = null) {
   const fx = ELEM_FX[el] || ELEM_FX.none;
   const info = ELEMENTS[el] || ELEMENTS.none;
   const pal = elementPalette(el);
-  const curlK = fx.shape === 'gust' ? 2.8 : 0;
+  const curlK = fx.shape === 'gust' ? 2.8 : (fx.curl || 0);
+  const drag = fx.drag ?? 4.2;
   run.burst(e.x, e.y, crit ? fx.n + 3 : fx.n, info.color, {
     spd: fx.spd, spdMin: fx.spd * 0.25, life: fx.life, r: fx.r,
-    shape: fx.shape, drag: 4.2, grav: fx.grav || 0, el, elSub: elSub || null, curl: curlK,
+    shape: fx.shape, drag, grav: fx.grav || 0, el, elSub: elSub || null, curl: curlK,
   });
   // 芯の色の小さな粒を重ねる。単色の散らしに「熱い中心」を作る。
   if (el !== 'none') {
     run.burst(e.x, e.y, crit ? 4 : 3, pal.core, {
       spd: fx.spd * 0.55, spdMin: fx.spd * 0.15, life: fx.life * 0.7, r: fx.r * 0.62,
-      shape: fx.shape === 'smoke' ? 'smoke' : 'dot', drag: 4.6, grav: fx.grav || 0, el,
+      shape: fx.shape === 'smoke' ? 'smoke' : 'dot', drag: drag + 0.4, grav: fx.grav || 0, el,
       elSub: elSub || null, curl: curlK,
+    });
+  }
+  // 土は塊が落ちたあとに粉塵が残る。重い一撃ほど「土煙」が立つ。
+  if (el === 'earth') {
+    run.burst(e.x, e.y + e.r * 0.4, crit ? 5 : 3, info.color, {
+      spd: 60, spdMin: 15, life: 0.6, r: 3.2, shape: 'smoke', drag: 2.2, grav: -30, el,
+      elSub: elSub || null,
     });
   }
   // 白い芯。紙の上でも「当たった」瞬間が読める。
@@ -165,6 +179,8 @@ export function fireWeapon(run, wi, res) {
       delay: Math.min(SUB_ACTION_DELAY, interval * 0.45),
       wi, aim, subKind: st.subKind,
     });
+    // 予告。副動作の字が薄く浮かぶ — 「斬ってから、貫く」が先に読める。
+    verbGlyphFx(run, st.subKind, elInfo, false);
   }
 
   // 反動。プレイヤー自身が押し戻される。
@@ -217,6 +233,37 @@ function dispatchKind(run, wi, st, aim, kind, el, elInfo) {
   }
 }
 
+/** 副動作の動詞を表す字。合成の順序 (主→副) を目で追うための目印。 */
+const SUB_GLYPH = {
+  slash: '斬', pierce: '貫', thrust: '突', sweep: '薙', smash: '砕', shot: '射',
+};
+
+/**
+ * 副動作の字の残像。予約された瞬間に薄く浮かび (予告)、実行の瞬間に
+ * 濃く弾ける。文の意味が「絵の順序」として読めるようにするための演出で、
+ * 威力・間隔・当たり判定には一切触らない。
+ */
+function verbGlyphFx(run, kind, elInfo, strong) {
+  const ch = SUB_GLYPH[kind];
+  if (!ch || !run || !Array.isArray(run.particles)) return;
+  const p = run.player;
+  run.particles.push({
+    x: p.x, y: p.y - 30,
+    vx: 0, vy: strong ? -64 : -40,
+    r: strong ? 9 : 6.5,
+    life: strong ? 0.5 : 0.85, maxLife: strong ? 0.5 : 0.85,
+    color: elInfo ? elInfo.color : '#c9971f', grav: -30, drag: 2,
+    shape: 'glyph', char: ch, rot: 0,
+  });
+  run.trimParticles?.();
+  if (strong && run.rings) {
+    run.rings.push({
+      x: p.x, y: p.y, r: 30, life: 0.24, maxLife: 0.24,
+      color: elInfo ? elInfo.color : '#c9971f', hit: new Set(), thin: true,
+    });
+  }
+}
+
 /**
  * 動作合成の副動作を実行する (run.pendingTick から呼ばれる)。
  * その時点の文で再解決し、合成が続いているときだけ、威力を落とした
@@ -248,6 +295,8 @@ export function fireSubAction(run, wi, aim, subKind) {
   // 予備動作を待たず、打撃の瞬間から見せる (主動作の直後なので間を置かない)。
   if (m) m.elapsed = m.impactAt;
   wi.flash = 1;
+  // 実行の合図。予告で浮かんだ字が、今度は濃く弾ける。
+  verbGlyphFx(run, subKind, elInfo, true);
   dispatchKind(run, wi, st2, aim, subKind, el, elInfo);
 }
 
@@ -1325,6 +1374,11 @@ export function damage(run, e, st, opt = {}) {
 
   e.hp -= dmg;
   e.flash = 1;
+  // 被弾の潰れの軸。一撃が来た向きに体が潰れて伸びる (描画側が flash と
+  // 組み合わせて使う)。向きは攻撃者 (プレイヤー) から敵への方向。
+  if (run && run.player) {
+    e.squashA = Math.atan2(e.y - run.player.y, e.x - run.player.x);
+  }
 
   // ヒットの火花。属性の形で散らす (風は流線、氷は粒、雷は稲妻)。
   const hitEl = opt.element || st.el || 'none';
@@ -1378,12 +1432,12 @@ export function damage(run, e, st, opt = {}) {
   const ls = st.lifesteal || 0;
   if (ls > 0) run.healPlayer(dmg * ls * 0.5);
 
-  // 撃退。
+  // 撃退。旧実装は位置を直接ずらす瞬間移動で重さが無かった。
+  // 速度として与え、減衰しながら運ぶ (総移動量は旧仕様 kn*0.12 と一致)。
   const kn = opt.knock ?? st.knock ?? 0;
   if (kn > 0) {
     const a = Math.atan2(e.y - run.player.y, e.x - run.player.x);
-    e.x += Math.cos(a) * kn * 0.12;
-    e.y += Math.sin(a) * kn * 0.12;
+    applyKnock(e, a, kn * 0.12);
   }
 
   // ボスの装甲。貫通や光線が主力。

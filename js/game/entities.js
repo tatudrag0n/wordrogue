@@ -6,7 +6,7 @@
 
 import { TAU, clamp, dist2, angleDiff } from '../core/util.js';
 import { ENEMIES, enemyWords, enemySentence } from '../data/enemies.js';
-import { ELEMENTS } from '../data/words.js?v=1.77';
+import { ELEMENTS } from '../data/words.js?v=1.78';
 
 let eUid = 0;
 
@@ -34,6 +34,7 @@ export function makeEnemy(id, x, y, hpScale = 1, dmgScale = 1, rnd = Math.random
     stun: 0,
     // 描画
     face: 0, wob: rnd() * TAU, flash: 0,
+    squashA: 0,   // 最後に受けた一撃の向き (被弾の潰れをこの軸で描く)
     // 敵が持つ文。プレイヤーの文から語を斬り落とす。
     words: enemyWords(d),
     broken: false,
@@ -191,6 +192,29 @@ export function hitsEnemy(en, b) {
   return dist2(en.x, en.y, qx, qy) <= rr * rr;
 }
 
+/**
+ * ノックバックの減衰率 (1/秒)。速度は毎秒この率で指数減衰する。
+ * 初速 = 移動量 × KB_RATE にすると、減衰しきるまでの総移動量が
+ * ちょうど移動量と一致する (旧・瞬間移動の量を保ったまま慣性だけ足す)。
+ */
+export const KB_RATE = 4.6;
+
+/**
+ * 撃退を「速度」として与える。旧実装は位置を直接ずらす瞬間移動で、
+ * 当たった重さが一切伝わらなかった。ここでは dist (旧仕様の移動量 px) を
+ * 減衰する初速へ変換し、updateEnemy が少しずつ運ぶ。総移動量は dist と
+ * 一致するので、敵の間合い・到達時間といったバランスは変わらない。
+ * @param {object} e 敵
+ * @param {number} ang 押し出す向き (ラジアン)
+ * @param {number} dist 旧仕様の移動量 (px)
+ */
+export function applyKnock(e, ang, dist) {
+  if (!e || !(dist > 0)) return;
+  const v = dist * KB_RATE;
+  e.vx = (e.vx || 0) + Math.cos(ang) * v;
+  e.vy = (e.vy || 0) + Math.sin(ang) * v;
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
 // 敵の更新
 // ─────────────────────────────────────────────────────────────────────────────
@@ -334,6 +358,20 @@ export function updateEnemy(en, w, dt) {
     en.x += mvx * sp * speedMul * dt;
     en.y += mvy * sp * speedMul * dt;
     en.face = Math.atan2(mvy, mvx);
+  }
+
+  // ノックバックの慣性。applyKnock / 突風が積んだ速度を運び、指数減衰させる。
+  // 凍っていても氷ごと滑る (旧・瞬間移動も凍結中は効いていた)。
+  // 以前は vx/vy を足すだけの死にコードがあり、突風の押し戻しが一切効いて
+  // いなかった。ここで初めて積分する。
+  if (en.vx || en.vy) {
+    en.x += en.vx * dt;
+    en.y += en.vy * dt;
+    const dec = Math.pow(0.01, dt);   // 1 秒で 1/100 (率 KB_RATE と対)
+    en.vx *= dec;
+    en.vy *= dec;
+    if (Math.abs(en.vx) < 2) en.vx = 0;
+    if (Math.abs(en.vy) < 2) en.vy = 0;
   }
 
   if ((ai === 'shooter' || ai === 'spitter') && !frozen) {

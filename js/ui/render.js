@@ -5,11 +5,11 @@
 // ============================================================================
 
 import { TAU, clamp, lerp, dist2 } from '../core/util.js';
-import { ELEMENTS, blendElementPalette } from '../data/words.js?v=1.77';
-import { FUSION_PALETTES } from '../data/fusion.js?v=1.77';
-import { KIND_GLYPH } from '../data/weapons.js?v=1.77';
-import { motionPose, crescentGeom } from '../game/motions.js?v=1.77';
-import { initialQuality, decideQuality, effectiveDpr, particleCapFor, decorFor } from '../core/quality.js?v=1.77';
+import { ELEMENTS, blendElementPalette } from '../data/words.js?v=1.78';
+import { FUSION_PALETTES } from '../data/fusion.js?v=1.78';
+import { KIND_GLYPH } from '../data/weapons.js?v=1.78';
+import { motionPose, crescentGeom } from '../game/motions.js?v=1.78';
+import { initialQuality, decideQuality, effectiveDpr, particleCapFor, decorFor } from '../core/quality.js?v=1.78';
 
 const NO_GHOSTS = [];
 
@@ -2789,7 +2789,15 @@ export class Renderer {
         e.x + Math.sin(run.t * 72 + e.uid) * jit,
         e.y + Math.cos(run.t * 61 + e.uid) * jit,
       );
-      g.scale(1 + fl * 0.13, 1 + fl * 0.13);
+      // 潰れは一撃の向き (e.squashA) に沿わせる (1.78)。当たった方向へ
+      // 伸び、直交方向へ潰れる — 「どこから、どれだけ強く」当たったかが
+      // 形で読める。一様な拡大だけだった旧描画からの変更。
+      // reduceFlash では変形量そのものも弱める。
+      const sq = run.reduceFlash ? 0.55 : 1;
+      const sa = e.squashA || 0;
+      g.rotate(sa);
+      g.scale((1 + fl * 0.05) * (1 + fl * 0.17 * sq), (1 + fl * 0.05) * (1 - fl * 0.13 * sq));
+      g.rotate(-sa);
 
       switch (e.def.ai) {
         case 'shooter':

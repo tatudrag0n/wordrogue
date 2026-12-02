@@ -15,6 +15,7 @@
     "test:meaning": "node test/meaning.test.js",
     "test:fusion": "node test/fusion.test.js",
     "test:daily": "node test/daily.test.js",
+    "test:feel": "node test/feel.test.js",
     "test:worker": "node test/worker.email.test.mjs",
     "test:audio": "node test/audio.test.mjs",
     "test:browser": "node test/browser.test.js",

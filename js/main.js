@@ -2,20 +2,20 @@
 // ワードローグ — 起動とメインループ
 // ============================================================================
 
-import { $, clamp } from './core/util.js?v=1.77';
-import { Input } from './core/input.js?v=1.77';
-import { Audio } from './core/audio.js?v=1.77';
-import { Save } from './core/save.js?v=1.77';
-import { submitScore } from './core/net.js?v=1.77';
-import { Run } from './game/run.js?v=1.77';
-import { Renderer } from './ui/render.js?v=1.77';
-import { Hud } from './ui/hud.js?v=1.77';
-import { Forge } from './ui/forge.js?v=1.77';
-import { Menus } from './ui/menus.js?v=1.77';
+import { $, clamp } from './core/util.js?v=1.78';
+import { Input } from './core/input.js?v=1.78';
+import { Audio } from './core/audio.js?v=1.78';
+import { Save } from './core/save.js?v=1.78';
+import { submitScore } from './core/net.js?v=1.78';
+import { Run } from './game/run.js?v=1.78';
+import { Renderer } from './ui/render.js?v=1.78';
+import { Hud } from './ui/hud.js?v=1.78';
+import { Forge } from './ui/forge.js?v=1.78';
+import { Menus } from './ui/menus.js?v=1.78';
 
-import { STAGES } from './data/stages.js?v=1.77';
-import { dailyRng } from './core/daily.js?v=1.77';
-import { WORDS, makeWord, CONNECTOR_SET, segment } from './data/words.js?v=1.77';
+import { STAGES } from './data/stages.js?v=1.78';
+import { dailyRng } from './core/daily.js?v=1.78';
+import { WORDS, makeWord, CONNECTOR_SET, segment } from './data/words.js?v=1.78';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // 状態

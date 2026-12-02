@@ -3401,6 +3401,25 @@ html, body {
 .result-rank { margin: 6px 0; font-size: .82rem; font-weight: 800; color: var(--accent); min-height: 1.2em; }
 .result-share { display: flex; gap: 8px; margin: 8px 0 4px; flex-wrap: wrap; }
 
+/* ═══ Ver.1.77: デイリーチャレンジ / シェアカード ═══════════════════════ */
+.btn-daily {
+  border-color: var(--gold); color: #8a6108; background: rgba(192, 138, 16, .08);
+  font-weight: 800;
+}
+.btn-daily:hover { background: rgba(192, 138, 16, .16); }
+.title-daily-note { margin: 2px 0 0; font-size: .74rem; color: var(--fg-mute); text-align: center; }
+.result-daily {
+  display: inline-block; margin: 6px 0 0; padding: 3px 12px;
+  border-radius: 999px; background: rgba(192, 138, 16, .12);
+  border: 1px solid var(--gold); color: #8a6108;
+  font-size: .8rem; font-weight: 800;
+}
+.share-card-box { margin: 10px 0 2px; }
+.share-card-box img {
+  display: block; width: 100%; height: auto;
+  border: 1px solid var(--line-2); border-radius: 8px;
+}
+
 /* ═══ ランキング画面 ═══════════════════════════════════════════════════ */
 .panel-rank { width: min(560px, 100%); }
 .rank-tools { display: flex; align-items: center; gap: 10px; margin: 8px 0; flex-wrap: wrap; }

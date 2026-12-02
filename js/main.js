@@ -2,19 +2,20 @@
 // ワードローグ — 起動とメインループ
 // ============================================================================
 
-import { $, clamp } from './core/util.js?v=1.76';
-import { Input } from './core/input.js?v=1.76';
-import { Audio } from './core/audio.js?v=1.76';
-import { Save } from './core/save.js?v=1.76';
-import { submitScore } from './core/net.js?v=1.76';
-import { Run } from './game/run.js?v=1.76';
-import { Renderer } from './ui/render.js?v=1.76';
-import { Hud } from './ui/hud.js?v=1.76';
-import { Forge } from './ui/forge.js?v=1.76';
-import { Menus } from './ui/menus.js?v=1.76';
+import { $, clamp } from './core/util.js?v=1.77';
+import { Input } from './core/input.js?v=1.77';
+import { Audio } from './core/audio.js?v=1.77';
+import { Save } from './core/save.js?v=1.77';
+import { submitScore } from './core/net.js?v=1.77';
+import { Run } from './game/run.js?v=1.77';
+import { Renderer } from './ui/render.js?v=1.77';
+import { Hud } from './ui/hud.js?v=1.77';
+import { Forge } from './ui/forge.js?v=1.77';
+import { Menus } from './ui/menus.js?v=1.77';
 
-import { STAGES } from './data/stages.js?v=1.76';
-import { WORDS, makeWord, CONNECTOR_SET, segment } from './data/words.js?v=1.76';
+import { STAGES } from './data/stages.js?v=1.77';
+import { dailyRng } from './core/daily.js?v=1.77';
+import { WORDS, makeWord, CONNECTOR_SET, segment } from './data/words.js?v=1.77';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // 状態
@@ -233,6 +234,7 @@ function boot() {
       app.menus.show('title');
     },
     onNextStage: () => {
+      app.menus.dailyDate = null;   // 次のステージは通常ラン
       const nextId = Math.min((app.run?.stage.id || 1) + 1, STAGES.length);
       app.mode = 'title';
       app.hud.show(false);
@@ -262,6 +264,10 @@ function startRun(weaponIds) {
   const stageId = app.menus.stageId || 1;
   app.lastLoadout = (weaponIds || ['sword']).slice(0, 1);
 
+  // デイリーチャレンジ: 日付シードの乱数を渡し、その日は全員同じ展開になる。
+  // 通常ランは dailyDate が null なので、従来どおりの乱数になる。
+  const daily = app.menus.dailyDate || null;
+
   const run = new Run({
     stageId,
     save: app.save,
@@ -270,6 +276,7 @@ function startRun(weaponIds) {
     lexiconSize: 12,
     deckWords: app.save.deck,
     partEntries: app.save.partEntries(),
+    ...(daily ? { rng: dailyRng(daily), daily } : {}),
   });
   applyAccessibility(run);
   run.viewR = app.renderer.viewR;

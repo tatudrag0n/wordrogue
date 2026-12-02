@@ -6,14 +6,16 @@ import { $, el, clear, fmtNum } from '../core/util.js';
 import { STAGES } from '../data/stages.js';
 import { storyFor, chapterFor, EPILOGUE } from '../data/story.js';
 import { ENEMIES } from '../data/enemies.js';
-import { WEAPONS, BASIC_WEAPONS, startingWeaponsFor, KIND_LABEL, WEAPON_MAX } from '../data/weapons.js?v=1.76';
-import { WORDS, CATEGORIES, CONNECTOR_SET, PHRASE_BONUS } from '../data/words.js?v=1.76';
+import { WEAPONS, BASIC_WEAPONS, startingWeaponsFor, KIND_LABEL, WEAPON_MAX } from '../data/weapons.js?v=1.77';
+import { WORDS, CATEGORIES, CONNECTOR_SET, PHRASE_BONUS } from '../data/words.js?v=1.77';
 import { evaluatePart, partConnChoices } from '../game/parts.js';
 import { partEffectRows, partTotalRows } from '../game/stats.js';
 import { GrowPad } from './growpad.js';
-import { Tips } from './tips.js?v=1.76';
+import { Tips } from './tips.js?v=1.77';
 import { fetchLeaderboard } from '../core/net.js';
 import { FX_LABEL, PS_LABEL } from './labels.js';
+import { todayJST, dailyStageId, dailyLabel } from '../core/daily.js?v=1.77';
+import { buildShareCardData, buildShareText, drawShareCard } from './sharecard.js?v=1.77';
 import {
   PARTS, DECK_MIN, DECK_MAX, GACHA_COST, GACHA_REFUND,
 } from '../core/save.js';
@@ -138,6 +140,8 @@ export class Menus {
     this.picked = [];
     /** @type {number} いま選んでいるステージ */
     this.stageId = 1;
+    /** デイリーチャレンジの日付 ('YYYY-MM-DD')。通常フローでは null。 */
+    this.dailyDate = null;
     this.cb = {};
 
     this.bind();
@@ -147,6 +151,7 @@ export class Menus {
     const tap = () => this.audio?.resume?.();
 
     $('#btnStart').addEventListener('click', () => { tap(); this.showStages(); });
+    $('#btnDaily')?.addEventListener('click', () => { tap(); this.startDaily(); });
     $('#btnStages').addEventListener('click', () => { tap(); this.showStages(); });
     $('#btnHowto').addEventListener('click', () => { tap(); this.show('howto'); });
     $('#btnGrow').addEventListener('click', () => { tap(); this.show('grow'); });
@@ -240,6 +245,7 @@ export class Menus {
     $('#btnShareX')?.addEventListener('click', () => { tap(); this.shareResult('x'); });
     $('#btnShareCopy')?.addEventListener('click', () => { tap(); this.shareResult('copy'); });
     $('#btnShareNative')?.addEventListener('click', () => { tap(); this.shareResult('native'); });
+    $('#btnShareCard')?.addEventListener('click', () => { tap(); this.downloadShareCard(); });
     $('#btnRank')?.addEventListener('click', () => { tap(); this.show('rank'); });
     this.rankName?.addEventListener('change', () => {
       this.save.data.playerName = this.rankName.value.trim().slice(0, 20);
@@ -990,9 +996,27 @@ export class Menus {
     this.showLoadout(stageId);
   }
 
+  // ── デイリーチャレンジ ────────────────────────────────────────────────
+  /** 今日の挑戦を開始する。日付シードで全員同じステージ・同じ展開。 */
+  startDaily() {
+    const date = todayJST();
+    this.dailyDate = date;
+    this.showLoadout(dailyStageId(date, STAGES.length), { daily: true });
+  }
+
   // ── タイトル ────────────────────────────────────────────────────────────
   renderTitle() {
+    this.dailyDate = null;
     const d = this.save.d;
+    // 今日の挑戦ボタンに、その日の日付とステージを見せておく。
+    const dailyBtn = $('#btnDaily');
+    if (dailyBtn) {
+      const date = todayJST();
+      const st = STAGES.find((s) => s.id === dailyStageId(date, STAGES.length));
+      dailyBtn.textContent = `今日の挑戦（${date.slice(5).replace('-', '/')}・第 ${st ? st.id : 1} 戦）`;
+    }
+    const dailyNote = $('#dailyNote');
+    if (dailyNote) dailyNote.textContent = '毎日0時 (JST) に更新。全員が同じステージ・同じ単語で挑む。';
     $('#recBest').textContent = fmtNum(d.bestScore);
     $('#recClear').textContent = String(d.clearedStages.length);
     $('#recKills').textContent = fmtNum(d.totalKills);
@@ -1005,6 +1029,7 @@ export class Menus {
 
   // ── ステージ選択 ────────────────────────────────────────────────────────
   showStages() {
+    this.dailyDate = null;
     this._tabFrom = null;
     this.renderStages();
     this.hideAll();
@@ -1054,16 +1079,21 @@ export class Menus {
   }
 
   // ── 武器選択 ────────────────────────────────────────────────────────────
-  showLoadout(stageId) {
+  showLoadout(stageId, opt = {}) {
     this._tabFrom = null;
     this.stageId = stageId;
+    // デイリー経由のときだけ日付を保持する。通常のステージ選択では解除。
+    if (!opt.daily) this.dailyDate = null;
     const avail = startingWeaponsFor(stageId);
     const unlocked = this.save.d.unlockedWeapons.filter((id) => WEAPONS[id] && avail.includes(id));
     this.picked = (unlocked.length ? unlocked : (avail.length ? [avail[0]] : ['sword'])).slice(0, 1);
 
     const st = STAGES.find((s) => s.id === stageId);
-    this.loadoutTitle.textContent = `第 ${stageId} 戦・${st.name}`;
-    this.loadoutSub.textContent = '基本武器を 1 つ選択。開始時の文は武器名だけ。'
+    this.loadoutTitle.textContent = opt.daily
+      ? `${dailyLabel(this.dailyDate)}・第 ${stageId} 戦・${st.name}`
+      : `第 ${stageId} 戦・${st.name}`;
+    this.loadoutSub.textContent = (opt.daily ? '今日は全員が同じステージ・同じ単語で挑む。' : '')
+      + '基本武器を 1 つ選択。開始時の文は武器名だけ。'
       + '戦闘中はデッキの語を選び、文を組み立てる。';
 
     this.renderLoadout();
@@ -1122,11 +1152,17 @@ export class Menus {
     const st = run.stage;
     this._lastRec = rec;
     this._lastCleared = cleared;
+    this._lastDaily = run.daily || null;
     this.resultTitle.textContent = cleared ? 'ステージクリア' : '力尽きた';
     this.resultTitle.style.color = cleared ? 'var(--accent)' : 'var(--ng)';
     this.resultSub.textContent = cleared
       ? `第 ${st.id} 戦・${st.name} を制した。`
       : `第 ${st.id} 戦・${st.name} で倒れた。`;
+    const dailyBadge = $('#resultDaily');
+    if (dailyBadge) {
+      dailyBadge.hidden = !this._lastDaily;
+      dailyBadge.textContent = this._lastDaily ? dailyLabel(this._lastDaily) : '';
+    }
 
     const d = save.d;
     const rows = [
@@ -1157,6 +1193,7 @@ export class Menus {
       }
     }
     this.renderResultWeapons(run);
+    this.renderShareCard(run, rec, cleared);
     this.setResultRank(null, localRank);
     // 共有ボタン。Web Share が使える端末だけ「共有」も出す。
     const native = $('#btnShareNative');
@@ -1202,6 +1239,7 @@ export class Menus {
 
   /** 共有文面を作って X / コピー / Web Share へ。 */
   shareText() {
+    if (this._cardData) return buildShareText(this._cardData);
     const r = this._lastRec;
     if (!r) return '';
     const top = r.weapons && r.weapons[0] ? r.weapons[0].name : '';
@@ -1213,6 +1251,67 @@ export class Menus {
       '#Wordrogue',
       'https://tatudrag0n.github.io/wordrogue/',
     ].filter(Boolean).join('\n');
+  }
+
+  /**
+   * シェアカード (画像) を作って結果画面にプレビューする。
+   * 文面は与ダメージ順の武器名 (= 作った文) を使う。
+   */
+  renderShareCard(run, rec, cleared) {
+    this._cardData = null;
+    this._cardBlob = null;
+    const box = $('#shareCardBox');
+    const img = $('#shareCardImg');
+    if (!box || !img) return;
+    try {
+      const sentences = (rec?.weapons || []).map((w) => w.name).filter(Boolean);
+      const data = buildShareCardData({
+        cleared,
+        stageId: run.stage.id,
+        stageName: run.stage.name,
+        sentences: sentences.length ? sentences
+          : (run.weapons || []).map((wi) => wi.fullText).filter(Boolean),
+        score: run.score, kills: run.kills, dmg: run.dmgDealt,
+        level: run.player.level, timeSec: run.time,
+        daily: run.daily || null,
+      });
+      this._cardData = data;
+      const canvas = document.createElement('canvas');
+      drawShareCard(canvas, data);
+      canvas.toBlob((blob) => {
+        if (!blob) { box.hidden = true; return; }
+        this._cardBlob = blob;
+        if (this._cardUrl) URL.revokeObjectURL(this._cardUrl);
+        this._cardUrl = URL.createObjectURL(blob);
+        img.src = this._cardUrl;
+        box.hidden = false;
+      }, 'image/png');
+    } catch {
+      box.hidden = true;   // カードが作れなくても結果画面は出す
+    }
+  }
+
+  /** シェアカード画像 (PNG) をダウンロードさせる。 */
+  downloadShareCard() {
+    if (!this._cardData) return;
+    const save = (blob) => {
+      if (!blob) return;
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = this._cardData.fileName;
+      document.body.append(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+      this.toast('カード画像を保存した');
+    };
+    if (this._cardBlob) { save(this._cardBlob); return; }
+    // プレビュー生成前にもう一度作り直す。
+    try {
+      const canvas = document.createElement('canvas');
+      drawShareCard(canvas, this._cardData);
+      canvas.toBlob(save, 'image/png');
+    } catch { /* 保存できない環境では何もしない */ }
   }
 
   async shareResult(mode) {

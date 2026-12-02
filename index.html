@@ -25,7 +25,7 @@
   "offers": {"@type": "Offer", "price": "0", "priceCurrency": "JPY"}
 }
 </script>
-<link rel="stylesheet" href="css/style.css?v=1.76">
+<link rel="stylesheet" href="css/style.css?v=1.77">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>刀</text></svg>">
 <link rel="apple-touch-icon" href="assets/logo-180.png">
 
@@ -278,6 +278,8 @@
 
       <div class="title-menu">
         <button class="btn btn-primary btn-lg title-start" id="btnStart">はじめる</button>
+        <button class="btn btn-daily btn-lg" id="btnDaily" type="button">今日の挑戦</button>
+        <p class="title-daily-note" id="dailyNote"></p>
         <div class="title-group">
           <p class="title-group-label">冒険</p>
           <div class="title-group-btns">
@@ -313,7 +315,7 @@
         <div><b id="recBroken">0</b><span>文を崩した数</span></div>
       </div>
 
-      <div class="title-version">Ver. 1.76</div>
+      <div class="title-version">Ver. 1.77</div>
       <nav class="title-version" style="margin-top:8px;line-height:1.9" aria-label="Mifronのブラウザゲーム">
         Mifronのブラウザゲーム：
         <a href="https://bakudance.mct-official.com/">bakudance（爆弾パス）</a> ・
@@ -372,12 +374,17 @@
       <header class="panel-head">
         <h2 id="resultTitle">ステージクリア</h2>
         <p class="panel-sub" id="resultSub"></p>
+        <p class="result-daily" id="resultDaily" hidden></p>
       </header>
       <div class="result-story" id="resultStory" hidden></div>
       <div class="result-stats" id="resultStats"></div>
       <div class="result-weapons" id="resultWeapons"></div>
       <div class="result-rank" id="resultRank"></div>
+      <div class="share-card-box" id="shareCardBox" hidden>
+        <img id="shareCardImg" alt="結果シェアカード" width="1200" height="630">
+      </div>
       <div class="result-share">
+        <button class="btn" id="btnShareCard" type="button">画像を保存</button>
         <button class="btn" id="btnShareX" type="button">X で共有</button>
         <button class="btn" id="btnShareCopy" type="button">コピー</button>
         <button class="btn" id="btnShareNative" type="button" hidden>共有</button>
@@ -1140,6 +1147,6 @@ document.addEventListener('wheel', (e) => { if (e.ctrlKey) e.preventDefault(); }
 document.documentElement.addEventListener('touchmove', (e) => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
 document.addEventListener('contextmenu', (e) => { if (e.target?.closest?.('.sen-word, .pword, .sen-conn')) e.preventDefault(); }, false);
 </script>
-<script type="module" src="js/main.js?v=1.76"></script>
+<script type="module" src="js/main.js?v=1.77"></script>
 </body>
 </html>

@@ -5,11 +5,11 @@
 // ============================================================================
 
 import { TAU, clamp, lerp, dist2 } from '../core/util.js';
-import { ELEMENTS, blendElementPalette } from '../data/words.js?v=1.78';
-import { FUSION_PALETTES } from '../data/fusion.js?v=1.78';
-import { KIND_GLYPH } from '../data/weapons.js?v=1.78';
-import { motionPose, crescentGeom } from '../game/motions.js?v=1.78';
-import { initialQuality, decideQuality, effectiveDpr, particleCapFor, decorFor } from '../core/quality.js?v=1.78';
+import { ELEMENTS, blendElementPalette } from '../data/words.js?v=1.79';
+import { FUSION_PALETTES } from '../data/fusion.js?v=1.79';
+import { KIND_GLYPH } from '../data/weapons.js?v=1.79';
+import { motionPose, crescentGeom } from '../game/motions.js?v=1.79';
+import { initialQuality, decideQuality, effectiveDpr, particleCapFor, decorFor, decalCapFor, lightBudgetFor } from '../core/quality.js?v=1.79';
 
 const NO_GHOSTS = [];
 
@@ -121,6 +121,57 @@ export class Renderer {
     }
     if (this._glowSprites.size > 16) this._glowSprites.clear();
     this._glowSprites.set(color, c);
+    return c;
+  }
+
+  /**
+   * 紙の質感テクスチャ (1.79)。外部画像は使わず、起動時に 1 度だけ
+   * Canvas へ生成する。細かい砂粒・短い繊維・薄い染みを 256px タイルに
+   * 焼き、地面の静的レイヤーへ敷く。ベタ塗りの「のっぺり」を消すのが役目。
+   */
+  paperTexture() {
+    if (this._paperTex !== undefined) return this._paperTex;
+    const S = 256;
+    const c = this._makeCanvas(S, S);
+    if (c) {
+      const x = c.getContext('2d');
+      if (x) {
+        // 砂粒。明と暗を両方混ぜると、光の当たり方で目が立つ。
+        for (let i = 0; i < 1500; i++) {
+          const px = hash01(i * 1.37 + 0.11) * S;
+          const py = hash01(i * 2.53 + 0.71) * S;
+          const dark = hash01(i * 3.91 + 0.31) > 0.42;
+          x.fillStyle = dark ? 'rgba(74, 58, 32, 0.10)' : 'rgba(255, 252, 240, 0.10)';
+          x.fillRect(px, py, 1 + hash01(i * 5.17) * 1.4, 1);
+        }
+        // 繊維。短い線をばらばらな角度で。
+        x.lineWidth = 0.7;
+        for (let i = 0; i < 210; i++) {
+          const px = hash01(i * 7.77 + 0.53) * S;
+          const py = hash01(i * 9.31 + 0.19) * S;
+          const a = hash01(i * 11.3 + 0.87) * TAU;
+          const len = 3 + hash01(i * 13.7) * 9;
+          x.strokeStyle = hash01(i * 17.9) > 0.5
+            ? 'rgba(96, 76, 44, 0.075)' : 'rgba(255, 250, 235, 0.08)';
+          x.beginPath();
+          x.moveTo(px, py);
+          x.lineTo(px + Math.cos(a) * len, py + Math.sin(a) * len);
+          x.stroke();
+        }
+        // 大きな薄い染み。タイルの継ぎ目が目立たないよう縁は避ける。
+        for (let i = 0; i < 7; i++) {
+          const px = 40 + hash01(i * 19.3 + 0.43) * (S - 80);
+          const py = 40 + hash01(i * 23.7 + 0.97) * (S - 80);
+          const r = 22 + hash01(i * 29.1) * 44;
+          const rg = x.createRadialGradient(px, py, 1, px, py, r);
+          rg.addColorStop(0, 'rgba(120, 94, 52, 0.055)');
+          rg.addColorStop(1, 'rgba(120, 94, 52, 0)');
+          x.fillStyle = rg;
+          x.fillRect(px - r, py - r, r * 2, r * 2);
+        }
+      }
+    }
+    this._paperTex = c;
     return c;
   }
 
@@ -682,6 +733,7 @@ export class Renderer {
   draw(run, stick) {
     const g = this.ctx;
     run.particleCap = particleCapFor(this.qualityLevel);
+    run.decalCap = decalCapFor(this.qualityLevel);
     // 属性の点滅 (雷など) の振れ幅。光過敏配慮を描画ヘルパー全体で共有する。
     this._flashK = run.reduceFlash ? 0.3 : 1;
     // 動きの配慮 (reducedMotion)。風のうねり・回転の振れ幅を弱める係数。
@@ -723,6 +775,7 @@ export class Renderer {
     this.step('field', () => this.drawField(run));
     this.step('corpses', () => this.drawCorpses(run));
     this.step('fields', () => this.drawFields(run));
+    this.step('lights', () => this.drawLights(run));
     this.step('pickups', () => this.drawPickups(run));
     this.step('slashes', () => this.drawSlashes(run));
     this.step('rings', () => this.drawRings(run));
@@ -738,6 +791,7 @@ export class Renderer {
     this.step('helpers', () => this.drawHelpers(run));
     this.step('lightnings', () => this.drawLightnings(run));
     this.step('texts', () => this.drawDamageTexts(run));
+    this.step('canopy', () => this.drawCanopy(run));
 
     g.restore();
 
@@ -908,6 +962,21 @@ export class Renderer {
     g.fillStyle = st.ground;
     g.fillRect(x0, y0, a.w, a.h);
 
+    // 紙の質感 (1.79)。生成テクスチャをタイル状に敷き、ベタ塗りの面に
+    // 砂粒と繊維の目を持たせる。静的レイヤーに焼かれるので毎フレームは
+    // 重くならない。パターンはワールド座標に固定され、継ぎ目なく続く。
+    const paper = this.paperTexture();
+    if (paper) {
+      const pat = g.createPattern(paper, 'repeat');
+      if (pat) {
+        g.save();
+        g.globalAlpha = 0.55;
+        g.fillStyle = pat;
+        g.fillRect(this.camX, this.camY, this.w, this.h);
+        g.restore();
+      }
+    }
+
     // グリッド。庭の座標に固定して引くので、壁までずっと続いている。
     const size = 96;
     g.strokeStyle = 'rgba(70, 55, 30, .055)';
@@ -989,6 +1058,18 @@ export class Renderer {
     // 庭の意匠。畝・花・木・池・石・垣・砂・灯籠・骨・石畳を床に描く。
     // 当たり判定は持たない景色 (壁だけが当たり判定を持つ)。
     this.drawGarden(run, a);
+
+    // 画面全体で統一した光の向き (1.79)。光は左上から差すことにする。
+    // 左上は薄く明るく、右下は薄く落とす。個体の影・照りも同じ向きに
+    // そろえてある (影は右下へずらす)。静的レイヤーに焼くので費用は一度きり。
+    {
+      const lg = g.createLinearGradient(x0, y0, x1, y1);
+      lg.addColorStop(0, 'rgba(255, 248, 224, 0.13)');
+      lg.addColorStop(0.45, 'rgba(255, 248, 224, 0)');
+      lg.addColorStop(1, 'rgba(26, 19, 10, 0.14)');
+      g.fillStyle = lg;
+      g.fillRect(x0, y0, a.w, a.h);
+    }
 
     // 壁の内側に落ちる影。床が壁に埋まっているように見せる。
     const shadeW = 74;
@@ -1308,6 +1389,28 @@ export class Renderer {
       g.fill();
       g.restore();
     }
+    // 手前をよぎる大きな粒 (1.79)。カメラのすぐ近くを漂うので速く流れ、
+    // ぼんやり大きい。奥の粒との速度差と大きさ差が奥行きを作る。
+    // reducedMotion では動かさず、薄く静止させる。
+    {
+      const rm = run.reducedMotion;
+      const near = 7;
+      for (let i = 0; i < near; i++) {
+        const seed = i * 311.7 + 97.3;
+        const fx0 = hash01(seed);
+        const fy0 = hash01(seed * 1.7);
+        const drift = rm ? 0 : run.t * (26 + (i % 3) * 9);
+        const x = ((fx0 * this.w - drift) % this.w + this.w) % this.w;
+        const y = ((fy0 * this.h + (rm ? 0 : Math.sin(run.t * 0.5 + seed) * 10) + this.h) % this.h);
+        const r = 15 + (i % 3) * 9;
+        const spr = this.glowSprite('#e8dcc0');
+        if (!spr) continue;
+        g.save();
+        g.globalAlpha = 0.05 + 0.02 * Math.sin(run.t * 0.9 + seed);
+        g.drawImage(spr, x - r, y - r, r * 2, r * 2);
+        g.restore();
+      }
+    }
   }
 
   drawVignette(run) {
@@ -1396,8 +1499,16 @@ export class Renderer {
   // 個体
   // ───────────────────────────────────────────────────────────────────────────
   /**
-   * 地面に残る墨の染み。倒した敵の数だけ戦場に履歴が残る。
-   * 紙の上に吸い込まれるように薄く広がり、時間で消える。
+   * 地面に残る戦闘の痕跡 (1.79 で種類別に拡張)。倒した敵の数だけ戦場に
+   * 履歴が残る。種類 (kind) で見た目が変わる:
+   *   ink    … 墨の染み (通常の撃破)
+   *   scorch … 焦げ跡 (炎で倒した・燃やした・爆発した場所)
+   *   frost  … 結晶化した地面 (氷で倒した場所)
+   *   poison … 毒の染み (泡の粒が残る)
+   *   crack  … ひび割れ (叩き割った場所)
+   *   slash  … 斬撃痕 (斬った向きに残る切り傷)
+   * 紙の上に吸い込まれるように薄く広がり、時間で消える。透明度は
+   * 寿命の後半で落ちる (前半は戦場の履歴として読める濃さを保つ)。
    */
   drawDecals(run) {
     const g = this.ctx;
@@ -1405,35 +1516,151 @@ export class Renderer {
       const k = Math.max(0, d.life / d.maxLife);
       const born = 1 - k;                        // 0 = 出た瞬間, 1 = 消える
       const spread = 1 + born * 0.3;
-      const a = Math.min(0.20, k * 0.22) * (d.boss ? 1.2 : 1);
+      const fade = clamp(k * 2.4, 0, 1);         // 後半だけ薄くなる
+      const kind = d.kind || 'ink';
+      const baseA = (kind === 'scorch' ? 0.34
+        : kind === 'frost' ? 0.30
+          : kind === 'crack' || kind === 'slash' ? 0.42
+            : 0.22) * (d.boss ? 1.2 : 1);
+      const a = baseA * fade;
       if (a <= 0.004) continue;
       const seed = (d.seed || 0) * 37 + d.x * 0.011 + d.y * 0.007;
       g.save();
-      g.globalAlpha = a;
-      g.fillStyle = d.color;
-      g.beginPath();
-      const lumps = 10;
-      for (let i = 0; i <= lumps; i++) {
-        const ang = (i / lumps) * TAU;
-        const rr = d.r * spread * (0.72 + hash01(seed + i * 1.71) * 0.5);
-        const x = d.x + Math.cos(ang) * rr;
-        const y = d.y + Math.sin(ang) * rr * 0.82;
-        if (i === 0) g.moveTo(x, y); else g.lineTo(x, y);
-      }
-      g.closePath();
-      g.fill();
-      // 縁から飛んだ粒。
-      g.globalAlpha = a * 0.75;
-      for (let i = 0; i < 4; i++) {
-        const ang = hash01(seed + i * 5.3) * TAU;
-        const dist = d.r * (1.05 + hash01(seed + i * 9.7) * 0.8) * spread;
+      // 不揃いな輪郭の染み本体 (crack / slash は線で描くので持たない)。
+      if (kind !== 'crack' && kind !== 'slash') {
+        g.globalAlpha = a;
+        g.fillStyle = kind === 'scorch' ? '#2a1c10' : kind === 'frost' ? '#cfe2ec' : d.color;
         g.beginPath();
-        g.arc(d.x + Math.cos(ang) * dist, d.y + Math.sin(ang) * dist * 0.8,
-          Math.max(0.8, d.r * (0.06 + hash01(seed + i * 3.1) * 0.08)), 0, TAU);
+        const lumps = 10;
+        for (let i = 0; i <= lumps; i++) {
+          const ang = (i / lumps) * TAU;
+          const rr = d.r * spread * (0.72 + hash01(seed + i * 1.71) * 0.5);
+          const x = d.x + Math.cos(ang) * rr;
+          const y = d.y + Math.sin(ang) * rr * 0.82;
+          if (i === 0) g.moveTo(x, y); else g.lineTo(x, y);
+        }
+        g.closePath();
         g.fill();
+        // 縁から飛んだ粒。
+        g.globalAlpha = a * 0.75;
+        for (let i = 0; i < 4; i++) {
+          const ang = hash01(seed + i * 5.3) * TAU;
+          const dist = d.r * (1.05 + hash01(seed + i * 9.7) * 0.8) * spread;
+          g.beginPath();
+          g.arc(d.x + Math.cos(ang) * dist, d.y + Math.sin(ang) * dist * 0.8,
+            Math.max(0.8, d.r * (0.06 + hash01(seed + i * 3.1) * 0.08)), 0, TAU);
+          g.fill();
+        }
       }
-      // 出た直後だけ、縁が少し明るい。
-      if (born < 0.18) {
+      if (kind === 'scorch') {
+        // 焦げの芯はさらに暗く、出た直後は縁に残り火の色がにじむ。
+        g.globalAlpha = a * 0.8;
+        g.fillStyle = '#17100a';
+        g.beginPath();
+        g.ellipse(d.x, d.y, d.r * 0.52 * spread, d.r * 0.42 * spread, seed, 0, TAU);
+        g.fill();
+        if (born < 0.45) {
+          g.globalAlpha = (0.45 - born) * 0.55;
+          g.strokeStyle = d.color;
+          g.lineWidth = 1.6;
+          g.beginPath();
+          g.ellipse(d.x, d.y, d.r * 0.86 * spread, d.r * 0.7 * spread, seed, 0, TAU);
+          g.stroke();
+        }
+      } else if (kind === 'frost') {
+        // 結晶の棘。中心から数本の枝が伸び、きらめく点が混ざる。
+        g.globalAlpha = a * 1.5;
+        g.strokeStyle = 'rgba(238, 248, 252, .9)';
+        g.lineWidth = 1.3;
+        const spokes = 6;
+        for (let i = 0; i < spokes; i++) {
+          const ang = (i / spokes) * TAU + seed;
+          const len = d.r * (0.55 + hash01(seed + i * 3.3) * 0.5) * spread;
+          const ex = d.x + Math.cos(ang) * len;
+          const ey = d.y + Math.sin(ang) * len * 0.82;
+          g.beginPath();
+          g.moveTo(d.x, d.y);
+          g.lineTo(ex, ey);
+          const mx = d.x + Math.cos(ang) * len * 0.55;
+          const my = d.y + Math.sin(ang) * len * 0.45;
+          g.moveTo(mx, my);
+          g.lineTo(mx + Math.cos(ang + 0.7) * len * 0.3, my + Math.sin(ang + 0.7) * len * 0.24);
+          g.moveTo(mx, my);
+          g.lineTo(mx + Math.cos(ang - 0.7) * len * 0.3, my + Math.sin(ang - 0.7) * len * 0.24);
+          g.stroke();
+        }
+        g.globalAlpha = a * 1.2;
+        g.fillStyle = '#ffffff';
+        for (let i = 0; i < 3; i++) {
+          const ang = hash01(seed + i * 7.9) * TAU;
+          const dist = d.r * (0.3 + hash01(seed + i * 4.7) * 0.55) * spread;
+          g.beginPath();
+          g.arc(d.x + Math.cos(ang) * dist, d.y + Math.sin(ang) * dist * 0.82, 1.1, 0, TAU);
+          g.fill();
+        }
+      } else if (kind === 'poison') {
+        // 染みの上に泡の粒。毒がまだそこに残っていると読める。
+        g.globalAlpha = a * 1.1;
+        g.strokeStyle = d.color;
+        g.lineWidth = 1.1;
+        for (let i = 0; i < 5; i++) {
+          const ang = hash01(seed + i * 6.1) * TAU;
+          const dist = d.r * (0.25 + hash01(seed + i * 8.3) * 0.6) * spread;
+          g.beginPath();
+          g.arc(d.x + Math.cos(ang) * dist, d.y + Math.sin(ang) * dist * 0.82,
+            1.6 + hash01(seed + i * 2.9) * 2.6, 0, TAU);
+          g.stroke();
+        }
+      } else if (kind === 'crack') {
+        // 放射状のひび。ギザギザに折れながら伸びる線。
+        g.globalAlpha = a;
+        g.strokeStyle = 'rgba(32, 24, 14, .85)';
+        g.lineWidth = 1.7;
+        const rays = 5;
+        for (let i = 0; i < rays; i++) {
+          const ang = (i / rays) * TAU + seed * 1.7;
+          const len = d.r * (0.7 + hash01(seed + i * 4.1) * 0.55) * spread;
+          g.beginPath();
+          g.moveTo(d.x, d.y);
+          const segs = 3;
+          for (let sIdx = 1; sIdx <= segs; sIdx++) {
+            const tt = sIdx / segs;
+            const wob = (hash01(seed + i * 9.3 + sIdx * 3.7) - 0.5) * 0.5;
+            g.lineTo(
+              d.x + Math.cos(ang + wob * (1 - tt)) * len * tt,
+              d.y + Math.sin(ang + wob * (1 - tt)) * len * tt * 0.85,
+            );
+          }
+          g.stroke();
+        }
+        g.globalAlpha = a * 0.55;
+        g.fillStyle = 'rgba(32, 24, 14, .8)';
+        g.beginPath();
+        g.ellipse(d.x, d.y, d.r * 0.2, d.r * 0.16, 0, 0, TAU);
+        g.fill();
+      } else if (kind === 'slash') {
+        // 斬った向きに残る 2 本の切り傷。少し弧を描く。
+        const ang = d.a || 0;
+        g.globalAlpha = a;
+        g.strokeStyle = 'rgba(30, 23, 13, .8)';
+        g.lineCap = 'round';
+        for (let i = 0; i < 2; i++) {
+          const off = (i - 0.5) * d.r * 0.36;
+          const px = Math.cos(ang + Math.PI / 2) * off;
+          const py = Math.sin(ang + Math.PI / 2) * off;
+          const len = d.r * (1.5 - i * 0.35) * spread;
+          g.lineWidth = 2.1 - i * 0.7;
+          g.beginPath();
+          g.moveTo(d.x + px - Math.cos(ang) * len / 2, d.y + py - Math.sin(ang) * len / 2);
+          g.quadraticCurveTo(
+            d.x + px + Math.cos(ang + Math.PI / 2) * d.r * 0.12,
+            d.y + py + Math.sin(ang + Math.PI / 2) * d.r * 0.12,
+            d.x + px + Math.cos(ang) * len / 2, d.y + py + Math.sin(ang) * len / 2,
+          );
+          g.stroke();
+        }
+      } else if (born < 0.18) {
+        // ink: 出た直後だけ、縁が少し明るい。
         g.globalAlpha = (0.18 - born) * 0.5;
         g.strokeStyle = '#fffdf7';
         g.lineWidth = 1.2;
@@ -1477,6 +1704,104 @@ export class Renderer {
       }
     }
     g.globalAlpha = 1;
+  }
+
+  /**
+   * 動的な光 (1.79)。属性の場・爆発・燃えている敵が、周囲の地面を
+   * その色に染める。光源が「そこにある」ことを地面の色で示す。
+   * - 光はスプライトの色染めのみ。強い閃光にはしない (reduceFlash で
+   *   さらに弱める。_flashK は draw() で配慮設定から決まる)。
+   * - 描く数は品質段階の予算 (lightBudgetFor) で絞る。最軽量では止める。
+   * - 光らせる属性は「熱・光・電・蒸気」など発光が自然なものだけ。
+   */
+  drawLights(run) {
+    const budget = lightBudgetFor(this.qualityLevel);
+    if (budget <= 0 || this.decor === 'off') return;
+    const g = this.ctx;
+    const GLOW_ELS = new Set(['fire', 'light', 'thunder', 'steam', 'blood']);
+    const k = 0.5 + 0.5 * (this._flashK ?? 1);   // reduceFlash 時は _flashK=0.3 → 0.65 倍
+    let used = 0;
+    const pool = (x, y, r, color, alpha) => {
+      if (used >= budget) return;
+      const spr = this.glowSprite(color);
+      if (!spr) return;
+      used++;
+      g.save();
+      g.globalAlpha = alpha * k;
+      g.drawImage(spr, x - r, y - r, r * 2, r * 2);
+      g.restore();
+    };
+    // 属性の場。炎や蒸気は揺らめきながら地面を照らす。
+    for (const f of run.fields) {
+      if (used >= budget) break;
+      const el = f.fusion || f.el || 'none';
+      if (!GLOW_ELS.has(el)) continue;
+      const t = clamp(f.life / f.maxLife, 0, 1);
+      const flick = el === 'fire' || el === 'steam'
+        ? 0.82 + 0.18 * Math.sin(run.t * 11 + f.uid * 1.7) : 1;
+      const pal = this.palFor(el, f.elSub || null);
+      pool(f.x, f.y, f.r * 1.9, pal.mid, 0.30 * t * flick);
+    }
+    // 爆発の輪。消えゆく一瞬だけ、強く地面を染める。
+    if (this.decor === 'full') {
+      for (const r of run.rings) {
+        if (used >= budget) break;
+        if (r.thin || r.spiral || r.nova) continue;
+        const el = r.el || 'none';
+        if (!GLOW_ELS.has(el) && el !== 'none') continue;
+        const t = clamp(r.life / r.maxLife, 0, 1);
+        const pal = this.palFor(el, r.elSub || null);
+        pool(r.x, r.y, (r.r || 30) * 1.7, pal.mid, 0.26 * t);
+      }
+    }
+    // 燃えている敵。体から漏れる火が足元を照らす。
+    if (this.decor === 'full') {
+      for (const e of run.enemies) {
+        if (used >= budget) break;
+        if (e.dead || !(e.burnT > 0)) continue;
+        const flick = 0.75 + 0.25 * Math.sin(run.t * 13 + e.uid * 2.3);
+        pool(e.x, e.y, e.r * 2.3, '#e8762a', 0.20 * flick);
+      }
+    }
+  }
+
+  /**
+   * 木漏れ日の影 (1.79)。画面の手前上方にある木々 (描かれていない) の影が
+   * ゆっくり流れる。影の位置はカメラ移動に対して 0.72 倍だけついてくる
+   * (視差)。地面と個体の両方に落ちるので、世界の手前に「層」があると
+   * 感じられる。reducedMotion では流れも視差も止め、静かな影だけ残す。
+   * 最軽量 (decor off) では描かない。
+   */
+  drawCanopy(run) {
+    if (this.decor === 'off') return;
+    const g = this.ctx;
+    const spr = this.shadowSprite();
+    if (!spr) return;
+    const rm = run.reducedMotion;
+    const par = rm ? 0 : 0.28;                    // 視差ぶんのずれ (小さいほど手前)
+    const drift = rm ? 0 : run.t * 3.2;           // ゆっくり流れる
+    const cell = 470;
+    const ox = this.camX * par + drift;
+    const oy = this.camY * par + drift * 0.6;
+    const x0 = Math.floor((this.camX - ox) / cell) - 1;
+    const y0 = Math.floor((this.camY - oy) / cell) - 1;
+    const nx = Math.ceil(this.w / cell) + 3;
+    const ny = Math.ceil(this.h / cell) + 3;
+    const density = this.decor === 'full' ? 0.62 : 0.4;
+    g.save();
+    for (let ix = 0; ix < nx; ix++) {
+      for (let iy = 0; iy < ny; iy++) {
+        const cx = x0 + ix, cy = y0 + iy;
+        const pick = hash01(cx * 12.9 + cy * 78.2 + (run.stage?.id || 1) * 3.7);
+        if (pick > density) continue;
+        const bx = cx * cell + hash01(cx * 5.3 + cy * 9.1) * cell * 0.7 + ox;
+        const by = cy * cell + hash01(cx * 7.7 + cy * 4.3) * cell * 0.7 + oy;
+        const r = 130 + hash01(cx * 3.1 + cy * 6.9) * 190;
+        g.globalAlpha = 0.05 + hash01(cx * 9.7 + cy * 2.9) * 0.045;
+        g.drawImage(spr, bx - r, by - r * 0.72, r * 2, r * 1.44);
+      }
+    }
+    g.restore();
   }
 
   drawFields(run) {
@@ -2727,7 +3052,18 @@ export class Renderer {
       g.globalAlpha = a;
 
       // 足元の影 (事前描画スプライト)。紙の上に個体が「置かれている」ことを示す。
-      this.drawSoftShadow(g, e.x, e.y + e.r * 0.86, e.r * 1.05, e.r * 0.38, 0.5 * a);
+      // 1.79: 光は左上から差すので、影は右下へずらす (画面全体で統一)。
+      // 霊系は浮いているので、影は上下動に合わせて小さく・薄く揺れる。
+      {
+        let shScale = 1, shAlpha = 0.5;
+        if (e.def.ai === 'wraith' || e.def.ai === 'ghost') {
+          const hov = 0.5 + 0.5 * Math.sin(run.t * 2.1 + e.uid * 1.3);
+          shScale = 1 - hov * 0.22;
+          shAlpha = 0.5 * (0.72 + hov * 0.28);
+        }
+        this.drawSoftShadow(g, e.x + e.r * 0.22, e.y + e.r * 0.86,
+          e.r * 1.05 * shScale, e.r * 0.38 * shScale, shAlpha * a);
+      }
 
       // 出現中は外へ広がる破線の輪。湧いたことが一目で分かる。
       if (e.spawned < 1) {
@@ -3768,7 +4104,8 @@ export class Renderer {
     const face = p.faceVis ?? p.face;
 
     // 足元の影 (事前描画スプライト)。紙に落ちる影で、自機が「置かれている」ことを示す。
-    this.drawSoftShadow(g, p.x + moveK * 3, p.y + p.r * 0.92, p.r * 1.05, p.r * 0.4, 0.55);
+    // 1.79: 光の向き (左上) に合わせ、影は右下へずらす。
+    this.drawSoftShadow(g, p.x + moveK * 3 + p.r * 0.22, p.y + p.r * 0.92, p.r * 1.05, p.r * 0.4, 0.55);
 
     // 手の属性のオーラ。炎の右手なら、自機のまわりがうっすらその色になる。
     // 1.67: 単色ではなく 3 層 (芯 core → 体 mid → 縁 outer) のにじみにし、

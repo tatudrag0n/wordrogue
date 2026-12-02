@@ -12,14 +12,14 @@ import { ENEMIES } from '../data/enemies.js';
 import {
   makeWord, drawWord, drawSimple, drawWeaponWord, ELEMENTS, CONNECTOR_SET, CONNECTOR_LIST,
   WORDS, isWeaponWord, weaponHeadKind,
-} from '../data/words.js?v=1.78';
+} from '../data/words.js?v=1.79';
 import { isConnector } from '../data/words.connect.js';
-import { WEAPONS, startingWeaponsFor, WEAPON_MAX, defForForm, canCraftFrom } from '../data/weapons.js?v=1.78';
+import { WEAPONS, startingWeaponsFor, WEAPON_MAX, defForForm, canCraftFrom } from '../data/weapons.js?v=1.79';
 import { resolvePlayerStats, BASE_PLAYER } from './stats.js';
 import { normPartEntries } from './parts.js';
-import { WeaponInst } from './weapon.js?v=1.78';
-import { startWeaponMotion, motionLead, advanceWeaponMotion, motionPose, isImpactFrame } from './motions.js?v=1.78';
-import { fireWeapon, fireSubAction, damage as damageEnemy, attackShape } from './combat.js?v=1.78';
+import { WeaponInst } from './weapon.js?v=1.79';
+import { startWeaponMotion, motionLead, advanceWeaponMotion, motionPose, isImpactFrame } from './motions.js?v=1.79';
+import { fireWeapon, fireSubAction, damage as damageEnemy, attackShape } from './combat.js?v=1.79';
 import {
   makeEnemy, makeBullet, makePickup, makeField,
   updateEnemy, updateBullet, hitsEnemy, ensureHitSet, applyKnock,
@@ -911,6 +911,25 @@ export class Run {
   }
   shake(v) { if (this.shakeOn && !this.reducedMotion) this.shakeAmt = Math.min(26, this.shakeAmt + v); }
 
+  /**
+   * 地面に戦闘の痕跡 (デカール) を残す (1.79)。
+   * 上限は描画側が品質段階に応じて this.decalCap に入れる (未設定なら 96)。
+   * 古いものから消す。kind は render 側の描き分け (ink/scorch/frost/
+   * poison/crack/slash) に使う。ゲームの数値には一切触れない。
+   */
+  addDecal(d) {
+    if (!d || !Number.isFinite(d.x) || !Number.isFinite(d.y)) return null;
+    const life = d.life ?? d.maxLife ?? 6;
+    const decal = {
+      kind: 'ink', a: 0, color: '#1c2331', seed: (d.x * 0.021 + d.y * 0.013) % 1,
+      ...d, life, maxLife: d.maxLife ?? life,
+    };
+    this.decals.push(decal);
+    const cap = this.decalCap ?? 96;
+    while (this.decals.length > cap) this.decals.shift();
+    return decal;
+  }
+
   /** 画面全体の一瞬の色。光過敏配慮: 頻度を毎秒 2 回以下に絞り、寿命も短く。 */
   flash(color, life) {
     if (this.reduceFlash) {
@@ -1362,17 +1381,26 @@ export class Run {
     this.bestCombo = Math.max(this.bestCombo || 0, this.combo);
     if (this.combo >= 3) this.audio.combo?.(this.combo);
     this.corpses.push({ x: e.x, y: e.y, r: e.r, color: e.def.color, life: 0.4, maxLife: 0.4 });
-    // 地面に残る墨の染み。倒した跡がしばらく戦場に残る。
-    this.decals.push({
+    // 地面に残る痕跡。倒した跡が戦場に残る (1.79: とどめの属性で種類が
+    // 変わる。炎で倒せば焦げ跡、氷なら結晶化した地面、毒なら染み)。
+    // とどめの文が分からなければ、敵に残っていた状態異常から推定する。
+    const killEl = (st && st.el) || (e.freeze > 0 || e.chill > 0 ? 'ice'
+      : (e.burn > 0 || e.burnT > 0) ? 'fire'
+        : (e.poison > 0 || e.poisonT > 0) ? 'poison' : 'none');
+    const killKind = killEl === 'fire' ? 'scorch'
+      : killEl === 'ice' ? 'frost'
+        : killEl === 'poison' ? 'poison' : 'ink';
+    const killLife = e.boss ? 22 : 13;
+    this.addDecal({
       x: e.x + (this.rand ? (this.rand() - 0.5) * e.r : 0),
       y: e.y + (this.rand ? (this.rand() - 0.5) * e.r : 0),
       r: e.r * (e.boss ? 1.6 : 0.85),
-      color: e.def.color,
-      life: e.boss ? 7 : 4.2,
-      maxLife: e.boss ? 7 : 4.2,
+      color: killKind === 'ink' ? e.def.color : (ELEMENTS[killEl]?.color || e.def.color),
+      kind: killKind,
+      life: killLife,
+      maxLife: killLife,
       seed: (e.x * 0.021 + e.y * 0.013) % 1,
     });
-    if (this.decals.length > 48) this.decals.shift();
     this.burst(e.x, e.y, e.boss ? 52 : Math.min(26, 12 + Math.round(e.r)), e.def.color, {
       spd: e.boss ? 360 : 240,
       life: e.boss ? 0.9 : 0.6,
@@ -2445,12 +2473,13 @@ export class Run {
     this.audio.elemHit?.(el);
     this.shake(5 + (b.explode || 0) * 0.07);
     const c = b.color || '#e8762a';
-    // 地面に残る属性の染み。爆発のあった場所がしばらく読める。
-    this.decals.push({
+    // 地面に残る属性の痕跡。爆発のあった場所がしばらく読める (1.79:
+    // 炎の爆発は焦げ跡、氷は結晶化として長く残る)。
+    this.addDecal({
       x: b.x, y: b.y, r: r * 0.55, color: c,
-      life: 2.6, maxLife: 2.6, seed: (b.x * 0.017 + b.y * 0.011) % 1,
+      kind: el === 'fire' ? 'scorch' : el === 'ice' ? 'frost' : el === 'poison' ? 'poison' : 'ink',
+      life: 15, maxLife: 15, seed: (b.x * 0.017 + b.y * 0.011) % 1,
     });
-    if (this.decals.length > 48) this.decals.shift();
     this.rings.push({
       x: b.x, y: b.y, r: r * 0.9, life: 0.3, maxLife: 0.3,
       color: c, el, hit: new Set(),

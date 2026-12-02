@@ -7,9 +7,9 @@
 
 import { TAU, clamp, dist2, rng } from '../core/util.js';
 import { makeBullet, makeField, ensureHitSet, hitsEnemy, cutEnemyWords, applyKnock } from './entities.js';
-import { ELEMENTS, elementPalette } from '../data/words.js?v=1.78';
-import { VERB_SLASH_STYLE, KIND_SHAPE, SUB_ACTION_MUL, SUB_ACTION_DELAY } from '../data/weapons.js?v=1.78';
-import { startWeaponMotion, syncMotionShape } from './motions.js?v=1.78';
+import { ELEMENTS, elementPalette } from '../data/words.js?v=1.79';
+import { VERB_SLASH_STYLE, KIND_SHAPE, SUB_ACTION_MUL, SUB_ACTION_DELAY } from '../data/weapons.js?v=1.79';
+import { startWeaponMotion, syncMotionShape } from './motions.js?v=1.79';
 
 /** 秒間あたりの攻撃回数からクールダウンを計算。 */
 const cdOf = (rate) => 1 / Math.max(0.05, rate);
@@ -646,7 +646,8 @@ function doSmash(run, wi, st, aim, el, elInfo) {
   const cx = p.x + Math.cos(aim) * reach, cy = p.y + Math.sin(aim) * reach;
   const rad = (st.range * 0.55 + (st.area || 0)) * st.size;
   run.rings.push({ x: cx, y: cy, r: rad, life: 0.3, maxLife: 0.3, color: elInfo.color, el, elSub: st.elSub || null, star: true, hit: new Set() });
-  run.decals.push({ x: cx, y: cy, r: rad * 0.6, color: elInfo.color, life: 2, maxLife: 2, seed: (cx * 0.013 + cy * 0.017) % 1 });
+  // 叩き割った場所にはひびが残る (1.79)。
+  run.addDecal({ x: cx, y: cy, r: rad * 0.6, color: elInfo.color, kind: 'crack', life: 13, maxLife: 13, seed: (cx * 0.013 + cy * 0.017) % 1 });
   const fx = ELEM_FX[el] || ELEM_FX.none;
   run.burst(cx, cy, 12, elInfo.color, { spd: fx.spd * 1.3, spdMin: 60, life: 0.4, r: fx.r, shape: 'shard', drag: 4 });
   for (const e of run.enemies) {
@@ -696,7 +697,8 @@ function doBlaze(run, wi, st, aim, el, elInfo) {
   run.slashes.push({ x: p.x, y: p.y, a: aim, r: reach, arc, life: 0.38, maxLife: 0.38, color: elInfo.color, el, elSub: st.elSub || null, flame: true, hit: new Set() });
   const cx = p.x + Math.cos(aim) * reach * 0.6, cy = p.y + Math.sin(aim) * reach * 0.6;
   run.fields.push(makeField(cx, cy, reach * 0.5, st.dmg * 0.5, { life: 2.2, element: el, elSub: st.elSub || null, burn: Math.max(st.burn || 0, 2) }));
-  run.decals.push({ x: cx, y: cy, r: reach * 0.4, color: elInfo.color, life: 2.4, maxLife: 2.4, seed: (cx * 0.011 + cy * 0.013) % 1 });
+  // 燃やした地面は焦げ跡として残る (1.79)。
+  run.addDecal({ x: cx, y: cy, r: reach * 0.4, color: elInfo.color, kind: 'scorch', life: 13, maxLife: 13, seed: (cx * 0.011 + cy * 0.013) % 1 });
   run.burst(cx, cy, 16, elInfo.color, { a: aim, spread: arc, spd: 160, spdMin: 40, life: 0.5, r: 2.6, shape: 'ember', drag: 2, grav: -30 });
   for (const e of run.enemies) {
     if (e.dead || dist2(e.x, e.y, p.x, p.y) > (reach + e.r) ** 2) continue;
@@ -901,6 +903,12 @@ function hitSector(run, x, y, aim, reach, arc, st, el, hit) {
     }
     if (hit) hit.add(e.uid);
     run.damage(e, st, { direct: true, crit: rollCrit(st), knock: st.knock, element: el });
+    // 斬った跡が地面に残る (1.79)。見た目だけの痕跡で、判定は持たない。
+    run.addDecal({
+      kind: 'slash', x: e.x, y: e.y, r: Math.max(10, e.r * 1.05), a: aim,
+      color: (ELEMENTS[el] || ELEMENTS.none).color, life: 9, maxLife: 9,
+      seed: (e.x * 0.019 + e.y * 0.023) % 1,
+    });
     n++;
   }
   return n;

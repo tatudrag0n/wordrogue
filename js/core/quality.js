@@ -35,6 +35,22 @@ export function particleCapFor(level) { return QUALITY_LEVELS[clampQuality(level
 export function decorFor(level) { return QUALITY_LEVELS[clampQuality(level)].decor; }
 
 /**
+ * 地面に残る戦闘の痕跡 (デカール) の上限 (1.79)。
+ * 痕跡は長く残すほど戦場の履歴になるが、描画は毎フレーム全件走査する
+ * ので、品質が低い端末では上限を絞って守る。最軽量でも従来 (48) は残す。
+ */
+export const DECAL_CAPS = [180, 140, 90, 48];
+export function decalCapFor(level) { return DECAL_CAPS[clampQuality(level)]; }
+
+/**
+ * 動的な光 (属性の場・爆発・燃えている敵が周囲を照らすグロー) の
+ * 1 フレームあたりの描画予算 (1.79)。光はスプライト描画のみで安いが、
+ * 数が増えると塗りが重なるので上限を付ける。最軽量では光を止める。
+ */
+export const LIGHT_BUDGETS = [26, 18, 10, 0];
+export function lightBudgetFor(level) { return LIGHT_BUDGETS[clampQuality(level)]; }
+
+/**
  * 起動時の段階。タッチ操作・小画面では最初から 1 (balanced) に抑える。
  * デスクトップの大画面は 0 (high)。
  */

@@ -5,11 +5,12 @@
 // ============================================================================
 
 import { TAU, clamp, lerp, dist2 } from '../core/util.js';
-import { ELEMENTS, blendElementPalette } from '../data/words.js?v=1.79';
-import { FUSION_PALETTES } from '../data/fusion.js?v=1.79';
-import { KIND_GLYPH } from '../data/weapons.js?v=1.79';
-import { motionPose, crescentGeom } from '../game/motions.js?v=1.79';
-import { initialQuality, decideQuality, effectiveDpr, particleCapFor, decorFor, decalCapFor, lightBudgetFor } from '../core/quality.js?v=1.79';
+import { ELEMENTS, blendElementPalette } from '../data/words.js?v=1.80';
+import { FUSION_PALETTES } from '../data/fusion.js?v=1.80';
+import { KIND_GLYPH } from '../data/weapons.js?v=1.80';
+import { motionPose, crescentGeom } from '../game/motions.js?v=1.80';
+import { initialQuality, decideQuality, effectiveDpr, particleCapFor, decorFor, decalCapFor, lightBudgetFor } from '../core/quality.js?v=1.80';
+import { groundMaterialFor, materialDetailFor, materialSeedFor, generateGroundTexture, inkPlan } from './materials.js?v=1.80';
 
 const NO_GHOSTS = [];
 
@@ -125,54 +126,28 @@ export class Renderer {
   }
 
   /**
-   * 紙の質感テクスチャ (1.79)。外部画像は使わず、起動時に 1 度だけ
-   * Canvas へ生成する。細かい砂粒・短い繊維・薄い染みを 256px タイルに
-   * 焼き、地面の静的レイヤーへ敷く。ベタ塗りの「のっぺり」を消すのが役目。
+   * 地面マテリアルのタイル (1.80)。ステージの素材 (土・石畳・木床・苔・
+   * 砂・紙) ごとに materials.js が手続き生成する。生成はステージと品質
+   * 段階が変わったときだけ。静的レイヤーへ敷くので毎フレームは重くならない。
+   * 作れない環境では null を返し、呼び出し側はベタ塗りに倒す。
    */
-  paperTexture() {
-    if (this._paperTex !== undefined) return this._paperTex;
-    const S = 256;
-    const c = this._makeCanvas(S, S);
-    if (c) {
-      const x = c.getContext('2d');
-      if (x) {
-        // 砂粒。明と暗を両方混ぜると、光の当たり方で目が立つ。
-        for (let i = 0; i < 1500; i++) {
-          const px = hash01(i * 1.37 + 0.11) * S;
-          const py = hash01(i * 2.53 + 0.71) * S;
-          const dark = hash01(i * 3.91 + 0.31) > 0.42;
-          x.fillStyle = dark ? 'rgba(74, 58, 32, 0.10)' : 'rgba(255, 252, 240, 0.10)';
-          x.fillRect(px, py, 1 + hash01(i * 5.17) * 1.4, 1);
-        }
-        // 繊維。短い線をばらばらな角度で。
-        x.lineWidth = 0.7;
-        for (let i = 0; i < 210; i++) {
-          const px = hash01(i * 7.77 + 0.53) * S;
-          const py = hash01(i * 9.31 + 0.19) * S;
-          const a = hash01(i * 11.3 + 0.87) * TAU;
-          const len = 3 + hash01(i * 13.7) * 9;
-          x.strokeStyle = hash01(i * 17.9) > 0.5
-            ? 'rgba(96, 76, 44, 0.075)' : 'rgba(255, 250, 235, 0.08)';
-          x.beginPath();
-          x.moveTo(px, py);
-          x.lineTo(px + Math.cos(a) * len, py + Math.sin(a) * len);
-          x.stroke();
-        }
-        // 大きな薄い染み。タイルの継ぎ目が目立たないよう縁は避ける。
-        for (let i = 0; i < 7; i++) {
-          const px = 40 + hash01(i * 19.3 + 0.43) * (S - 80);
-          const py = 40 + hash01(i * 23.7 + 0.97) * (S - 80);
-          const r = 22 + hash01(i * 29.1) * 44;
-          const rg = x.createRadialGradient(px, py, 1, px, py, r);
-          rg.addColorStop(0, 'rgba(120, 94, 52, 0.055)');
-          rg.addColorStop(1, 'rgba(120, 94, 52, 0)');
-          x.fillStyle = rg;
-          x.fillRect(px - r, py - r, r * 2, r * 2);
-        }
-      }
-    }
-    this._paperTex = c;
-    return c;
+  groundTexture(run) {
+    const st = run.stage;
+    const kind = groundMaterialFor(st);
+    const detail = materialDetailFor(this.qualityLevel);
+    const key = `${st.id}:${kind}:${this.qualityLevel}`;
+    if (this._groundTex && this._groundTex.key === key) return this._groundTex.canvas;
+    const canvas = generateGroundTexture({
+      kind,
+      base: st.ground,
+      accent: st.accent,
+      seed: materialSeedFor(st.id, kind),
+      size: detail.size,
+      density: detail.density,
+      makeCanvas: (w, h) => this._makeCanvas(w, h),
+    });
+    this._groundTex = { key, canvas };
+    return canvas;
   }
 
   /** 柔らかい楕円の影をスプライトで描く (shadowBlur は使わない)。 */
@@ -900,7 +875,7 @@ export class Renderer {
   drawStaticGround(run) {
     const g = this.ctx;
     const a = stageArena(run);
-    const key = `${run.stage.id}:${a.w}x${a.h}:${this.dpr}`;
+    const key = `${run.stage.id}:${groundMaterialFor(run.stage)}:${a.w}x${a.h}:${this.dpr}:q${this.qualityLevel}`;
     if (!this._static || this._static.key !== key) {
       this._static = this._buildStatic(run, a, key) || { key, canvas: null };
     }
@@ -962,15 +937,15 @@ export class Renderer {
     g.fillStyle = st.ground;
     g.fillRect(x0, y0, a.w, a.h);
 
-    // 紙の質感 (1.79)。生成テクスチャをタイル状に敷き、ベタ塗りの面に
-    // 砂粒と繊維の目を持たせる。静的レイヤーに焼かれるので毎フレームは
-    // 重くならない。パターンはワールド座標に固定され、継ぎ目なく続く。
-    const paper = this.paperTexture();
-    if (paper) {
-      const pat = g.createPattern(paper, 'repeat');
+    // 地面マテリアル (1.80)。ステージの素材 (土・石畳・木床・苔・砂・紙)
+    // ごとの手続きテクスチャをタイル状に敷く。地色込みで生成してあるので
+    // 不透明に敷いてよい。パターンはワールド座標に固定され、素材の構造
+    // (石の目地・板目・耙目) が継ぎ目なく続く。静的レイヤーに焼かれる。
+    const mat = this.groundTexture(run);
+    if (mat) {
+      const pat = g.createPattern(mat, 'repeat');
       if (pat) {
         g.save();
-        g.globalAlpha = 0.55;
         g.fillStyle = pat;
         g.fillRect(this.camX, this.camY, this.w, this.h);
         g.restore();
@@ -1022,38 +997,8 @@ export class Renderer {
       }
     }
 
-    // 地面の質感 (静的レイヤーに焼かれるので、少し手間をかけても毎フレームは重くならない)。
-    // 大きな色のムラで「一枚の地」感を出し、細かい砂粒で紙の目を消す。
-    {
-      const patches = 7;
-      for (let i = 0; i < patches; i++) {
-        const px = x0 + hash01(st.id * 3.3 + i * 11.7) * a.w;
-        const py = y0 + hash01(st.id * 5.1 + i * 7.9) * a.h;
-        const pr = 180 + hash01(st.id + i * 13.3) * 320;
-        g.save();
-        g.globalAlpha = 0.05 + hash01(i * 3.7) * 0.04;
-        g.fillStyle = i % 2 ? (st.accent || '#3f6b3a') : '#fff8e6';
-        g.beginPath();
-        g.ellipse(px, py, pr, pr * 0.62, hash01(i * 9.1) * TAU, 0, TAU);
-        g.fill();
-        g.restore();
-      }
-      g.save();
-      g.fillStyle = 'rgba(60, 46, 24, .10)';
-      const cell = 150;
-      for (let cx = Math.floor(x0 / cell); cx * cell < x1; cx++) {
-        for (let cy = Math.floor(y0 / cell); cy * cell < y1; cy++) {
-          for (let k = 0; k < 5; k++) {
-            const sx = cx * cell + hash01(cx * 12.9 + cy * 78.2 + k * 5.5) * cell;
-            const sy = cy * cell + hash01(cx * 39.4 + cy * 11.3 + k * 9.2) * cell;
-            g.beginPath();
-            g.arc(sx, sy, 0.8 + hash01(k * 3.1 + cx) * 1.1, 0, TAU);
-            g.fill();
-          }
-        }
-      }
-      g.restore();
-    }
+    // 大きな色ムラはマテリアル側のモトルと上の染みが担う (1.80)。
+    // ここでは素材の上に乗る庭の意匠へ進む。
 
     // 庭の意匠。畝・花・木・池・石・垣・砂・灯籠・骨・石畳を床に描く。
     // 当たり判定は持たない景色 (壁だけが当たり判定を持つ)。
@@ -2967,6 +2912,27 @@ export class Renderer {
     g.beginPath();
     g.arc(-r * 0.3, -r * 0.34, r * 0.58, 0, TAU);
     g.fill();
+    // 墨の溜まりと抜け (1.80)。ベタ塗りの面に濃淡のムラを持たせる。
+    // 計画は inkPlan がシードから決定的に作るので、個体ごとに固定される。
+    const plan = inkPlan(seed, r);
+    const dk = this.decor;
+    const pools = dk === 'off' ? [] : dk === 'reduced' ? plan.pools.slice(0, 3) : plan.pools;
+    for (const p of pools) {
+      g.globalAlpha = p.a;
+      g.fillStyle = '#141a26';
+      g.beginPath();
+      g.arc(p.dx, p.dy, p.rr, 0, TAU);
+      g.fill();
+    }
+    if (dk === 'full') {
+      for (const f of plan.flecks) {
+        g.globalAlpha = f.a;
+        g.fillStyle = '#fffdf7';
+        g.beginPath();
+        g.arc(f.dx, f.dy, f.rr, 0, TAU);
+        g.fill();
+      }
+    }
     g.restore();
     // 筆の毛。縁の内側に短い弧を 4 本 (個体で位相を固定)。
     g.globalAlpha = 0.32;
@@ -2978,13 +2944,31 @@ export class Renderer {
       g.arc(0, 0, r * 0.82, a, a + 0.46);
       g.stroke();
     }
-    // 墨の縁。
-    g.globalAlpha = 1;
-    g.strokeStyle = 'rgba(28, 35, 49, .78)';
-    g.lineWidth = 1.6;
-    g.beginPath();
-    g.arc(0, 0, r, 0, TAU);
-    g.stroke();
+    // 墨の縁 (1.80)。均一な円弧ではなく、筆の入り (左下) で太く
+    // 抜け (右上) で細く、ところどころかすれる分割弧で引く。
+    // 装飾 off では従来の一筆の輪郭に倒す。
+    if (dk === 'off') {
+      g.globalAlpha = 1;
+      g.strokeStyle = 'rgba(28, 35, 49, .78)';
+      g.lineWidth = 1.6;
+      g.beginPath();
+      g.arc(0, 0, r, 0, TAU);
+      g.stroke();
+    } else {
+      const segs = dk === 'reduced'
+        ? plan.outline.filter((_, i) => i % 2 === 0)
+        : plan.outline;
+      g.strokeStyle = 'rgba(28, 35, 49, 1)';
+      g.lineCap = 'round';
+      for (const sgm of segs) {
+        g.globalAlpha = sgm.a;
+        g.lineWidth = 1.6 * sgm.w;
+        g.beginPath();
+        g.arc(0, 0, r, sgm.a0, sgm.a1);
+        g.stroke();
+      }
+      g.lineCap = 'butt';
+    }
     g.restore();
   }
 
@@ -3170,6 +3154,22 @@ export class Renderer {
           polyPath(g, 6, rr, rr * 0.78);
           g.fill();
           g.stroke();
+          // 墨の溜まり (1.80)。甲羅の面にも濃淡のムラを入れる。
+          if (this.decor !== 'off') {
+            const plan = inkPlan(e.uid * 0.61, rr);
+            g.save();
+            polyPath(g, 6, rr, rr * 0.78);
+            g.clip();
+            for (const p of plan.pools) {
+              g.globalAlpha = p.a;
+              g.fillStyle = '#141a26';
+              g.beginPath();
+              g.arc(p.dx, p.dy, p.rr, 0, TAU);
+              g.fill();
+            }
+            g.restore();
+            g.globalAlpha = a;
+          }
           // 内側にもう一枚。棘の生きた甲羅のように見せる。
           g.globalAlpha = 0.4;
           g.strokeStyle = 'rgba(28, 35, 49, .65)';
@@ -4256,6 +4256,24 @@ export class Renderer {
     g.beginPath();
     g.ellipse(-p.r * 0.3, -p.r * 0.42, p.r * 0.5, p.r * 0.28, -0.5, 0, TAU);
     g.fill();
+    // 墨の溜まりと抜け (1.80)。自機の墨にも濃淡のムラを持たせる。
+    if (this.decor !== 'off') {
+      const plan = inkPlan(3.7, p.r);
+      for (const pl of plan.pools) {
+        g.globalAlpha = pl.a * 0.8;
+        g.fillStyle = '#05070b';
+        g.beginPath();
+        g.arc(pl.dx, pl.dy, pl.rr, 0, TAU);
+        g.fill();
+      }
+      for (const f of plan.flecks) {
+        g.globalAlpha = f.a + 0.05;
+        g.fillStyle = '#fdfbf4';
+        g.beginPath();
+        g.arc(f.dx, f.dy, f.rr, 0, TAU);
+        g.fill();
+      }
+    }
     g.restore();
     // 筆の毛。縁の内側に短い弧を 4 本。
     g.globalAlpha = 0.3;
@@ -6177,11 +6195,12 @@ export class Renderer {
       if (gm.kind !== 'spring') continue;
       g.save();
       g.translate(gm.x, gm.y);
-      // 石の縁。
+      // 石の縁。線で引く (inkPuddle は塗りなので、パスだけ作って stroke)。
       g.globalAlpha = 0.5;
       g.strokeStyle = 'rgba(28, 35, 49, .55)';
       g.lineWidth = 2.2;
-      this.inkPuddle(g, gm.r * 1.06);
+      this.inkPuddlePath(g, gm.r * 1.06);
+      g.stroke();
       // 水。
       g.globalAlpha = 0.3;
       g.fillStyle = '#37b24d';
@@ -6295,6 +6314,11 @@ export class Renderer {
   }
 
   inkPuddlePath(g, r, wob = 1) {
+    // 必ず新しいパスから始める。beginPath せずに moveTo すると、前に
+    // 描いたもののパスが残っていて、inkPuddle の fill がそれごと
+    // 塗ってしまう (1.80 で修正。泉・墨沼のあるステージで画面全体が
+    // 緑や暗色に染まって見えた不具合の原因)。
+    g.beginPath();
     const pts = [];
     for (let i = 0; i < 12; i++) {
       const a = (i / 12) * TAU;

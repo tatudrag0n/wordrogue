@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wordrogue WebGL 実証プロトタイプ</title>
+<style>
+  html, body { margin: 0; padding: 0; background: #20241c; overflow: hidden; }
+  canvas { display: block; width: 100vw; height: 100vh; }
+  #hud {
+    position: fixed; left: 10px; top: 10px; z-index: 5;
+    font: 13px/1.5 monospace; color: #fff8e7;
+    background: rgba(20, 24, 18, .72); padding: 8px 12px; border-radius: 8px;
+    white-space: pre;
+  }
+</style>
+</head>
+<body>
+<div id="hud">loading…</div>
+<canvas id="gl"></canvas>
+<canvas id="c2d" style="display:none"></canvas>
+<script type="module" src="./webgl.js"></script>
+</body>
+</html>

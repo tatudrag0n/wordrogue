@@ -5,12 +5,12 @@
 // ============================================================================
 
 import { TAU, clamp, lerp, dist2 } from '../core/util.js';
-import { ELEMENTS, blendElementPalette } from '../data/words.js?v=1.80';
-import { FUSION_PALETTES } from '../data/fusion.js?v=1.80';
-import { KIND_GLYPH } from '../data/weapons.js?v=1.80';
-import { motionPose, crescentGeom } from '../game/motions.js?v=1.80';
-import { initialQuality, decideQuality, effectiveDpr, particleCapFor, decorFor, decalCapFor, lightBudgetFor } from '../core/quality.js?v=1.80';
-import { groundMaterialFor, materialDetailFor, materialSeedFor, generateGroundTexture, inkPlan } from './materials.js?v=1.80';
+import { ELEMENTS, blendElementPalette } from '../data/words.js?v=1.81';
+import { FUSION_PALETTES } from '../data/fusion.js?v=1.81';
+import { KIND_GLYPH } from '../data/weapons.js?v=1.81';
+import { motionPose, crescentGeom } from '../game/motions.js?v=1.81';
+import { initialQuality, decideQuality, effectiveDpr, particleCapFor, decorFor, decalCapFor, lightBudgetFor } from '../core/quality.js?v=1.81';
+import { groundMaterialFor, materialDetailFor, materialSeedFor, generateGroundTexture, inkPlan } from './materials.js?v=1.81';
 
 const NO_GHOSTS = [];
 
@@ -35,6 +35,7 @@ export class Renderer {
     this._qualityFloor = this.qualityLevel; // 初期段階より上 (重い側) には戻さない
     this._fpsAcc = 0;
     this._fpsFrames = 0;
+    this.frameLights = [];    // 直近フレームの動的な光 (WebGL 提示側が使う)
     this._static = null;      // 静的レイヤー (地面+庭+壁) の事前描画
     this._shadowSprite = undefined;
     this._glowSprites = new Map();
@@ -707,6 +708,7 @@ export class Renderer {
    */
   draw(run, stick) {
     const g = this.ctx;
+    this.frameLights.length = 0;
     run.particleCap = particleCapFor(this.qualityLevel);
     run.decalCap = decalCapFor(this.qualityLevel);
     // 属性の点滅 (雷など) の振れ幅。光過敏配慮を描画ヘルパー全体で共有する。
@@ -1671,6 +1673,8 @@ export class Renderer {
       const spr = this.glowSprite(color);
       if (!spr) return;
       used++;
+      // WebGL 提示 (1.81) 用に、描いた光をそのまま記録する (ワールド座標)。
+      this.frameLights.push({ x, y, r, color, alpha: alpha * k });
       g.save();
       g.globalAlpha = alpha * k;
       g.drawImage(spr, x - r, y - r, r * 2, r * 2);

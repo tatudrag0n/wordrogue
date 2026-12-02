@@ -6,16 +6,16 @@ import { $, el, clear, fmtNum } from '../core/util.js';
 import { STAGES } from '../data/stages.js';
 import { storyFor, chapterFor, EPILOGUE } from '../data/story.js';
 import { ENEMIES } from '../data/enemies.js';
-import { WEAPONS, BASIC_WEAPONS, startingWeaponsFor, KIND_LABEL, WEAPON_MAX } from '../data/weapons.js?v=1.80';
-import { WORDS, CATEGORIES, CONNECTOR_SET, PHRASE_BONUS } from '../data/words.js?v=1.80';
+import { WEAPONS, BASIC_WEAPONS, startingWeaponsFor, KIND_LABEL, WEAPON_MAX } from '../data/weapons.js?v=1.81';
+import { WORDS, CATEGORIES, CONNECTOR_SET, PHRASE_BONUS } from '../data/words.js?v=1.81';
 import { evaluatePart, partConnChoices } from '../game/parts.js';
 import { partEffectRows, partTotalRows } from '../game/stats.js';
 import { GrowPad } from './growpad.js';
-import { Tips } from './tips.js?v=1.80';
+import { Tips } from './tips.js?v=1.81';
 import { fetchLeaderboard } from '../core/net.js';
 import { FX_LABEL, PS_LABEL } from './labels.js';
-import { todayJST, dailyStageId, dailyLabel } from '../core/daily.js?v=1.80';
-import { buildShareCardData, buildShareText, drawShareCard } from './sharecard.js?v=1.80';
+import { todayJST, dailyStageId, dailyLabel } from '../core/daily.js?v=1.81';
+import { buildShareCardData, buildShareText, drawShareCard } from './sharecard.js?v=1.81';
 import {
   PARTS, DECK_MIN, DECK_MAX, GACHA_COST, GACHA_REFUND,
 } from '../core/save.js';
@@ -1520,12 +1520,14 @@ export class Menus {
     const shake = $('#setShake');
     const rf = $('#setReduceFlash');
     const dmg = $('#setDamage');
+    const rm = $('#setRenderMode');
 
     vol.value = String(Math.round(s.volume * 100));
     volVal.textContent = String(Math.round(s.volume * 100));
     shake.checked = s.screenShake === true;
     if (rf) rf.checked = s.reduceFlash !== false;
     dmg.checked = s.showDamage !== false;
+    if (rm) rm.value = ['auto', 'gl', '2d'].includes(s.renderMode) ? s.renderMode : 'auto';
 
     vol.oninput = () => {
       const v = Number(vol.value);
@@ -1536,6 +1538,7 @@ export class Menus {
     shake.onchange = () => this.save.setSetting('screenShake', shake.checked);
     if (rf) rf.onchange = () => this.save.setSetting('reduceFlash', rf.checked);
     dmg.onchange = () => this.save.setSetting('showDamage', dmg.checked);
+    if (rm) rm.onchange = () => this.save.setSetting('renderMode', rm.value);
 
     const wipe = $('#btnWipe');
     wipe.onclick = () => {

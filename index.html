@@ -25,7 +25,7 @@
   "offers": {"@type": "Offer", "price": "0", "priceCurrency": "JPY"}
 }
 </script>
-<link rel="stylesheet" href="css/style.css?v=1.80">
+<link rel="stylesheet" href="css/style.css?v=1.81">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>刀</text></svg>">
 <link rel="apple-touch-icon" href="assets/logo-180.png">
 
@@ -119,6 +119,7 @@
 
 <div id="app">
   <canvas id="game" aria-label="ゲーム画面"></canvas>
+  <canvas id="glview" aria-hidden="true"></canvas>
 
   <!-- ═══ HUD ═══════════════════════════════════════════════════════════ -->
   <div id="hud" class="layer hud" hidden>
@@ -315,7 +316,7 @@
         <div><b id="recBroken">0</b><span>文を崩した数</span></div>
       </div>
 
-      <div class="title-version">Ver. 1.80</div>
+      <div class="title-version">Ver. 1.81</div>
       <nav class="title-version" style="margin-top:8px;line-height:1.9" aria-label="Mifronのブラウザゲーム">
         Mifronのブラウザゲーム：
         <a href="https://bakudance.mct-official.com/">bakudance（爆弾パス）</a> ・
@@ -1101,6 +1102,15 @@
           <span>ダメージ数値</span>
           <input type="checkbox" id="setDamage" checked>
         </label>
+        <label class="set-row">
+          <span>描画方式</span>
+          <select id="setRenderMode">
+            <option value="auto">自動 (WebGL 優先)</option>
+            <option value="gl">WebGL</option>
+            <option value="2d">Canvas 2D</option>
+          </select>
+        </label>
+        <p class="set-note">WebGL ではシェーダで光と質感を仕上げます。使えない環境では自動で Canvas 2D になります。変更は再読み込みで反映されます。</p>
         <label class="set-row set-row-danger">
           <span>記録を消去</span>
           <button class="btn btn-danger" id="btnWipe">消去する</button>
@@ -1147,6 +1157,6 @@ document.addEventListener('wheel', (e) => { if (e.ctrlKey) e.preventDefault(); }
 document.documentElement.addEventListener('touchmove', (e) => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
 document.addEventListener('contextmenu', (e) => { if (e.target?.closest?.('.sen-word, .pword, .sen-conn')) e.preventDefault(); }, false);
 </script>
-<script type="module" src="js/main.js?v=1.80"></script>
+<script type="module" src="js/main.js?v=1.81"></script>
 </body>
 </html>

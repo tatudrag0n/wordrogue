@@ -2,20 +2,22 @@
 // ワードローグ — 起動とメインループ
 // ============================================================================
 
-import { $, clamp } from './core/util.js?v=1.80';
-import { Input } from './core/input.js?v=1.80';
-import { Audio } from './core/audio.js?v=1.80';
-import { Save } from './core/save.js?v=1.80';
-import { submitScore } from './core/net.js?v=1.80';
-import { Run } from './game/run.js?v=1.80';
-import { Renderer } from './ui/render.js?v=1.80';
-import { Hud } from './ui/hud.js?v=1.80';
-import { Forge } from './ui/forge.js?v=1.80';
-import { Menus } from './ui/menus.js?v=1.80';
+import { $, clamp } from './core/util.js?v=1.81';
+import { Input } from './core/input.js?v=1.81';
+import { Audio } from './core/audio.js?v=1.81';
+import { Save } from './core/save.js?v=1.81';
+import { submitScore } from './core/net.js?v=1.81';
+import { Run } from './game/run.js?v=1.81';
+import { Renderer } from './ui/render.js?v=1.81';
+import { GLPresenter } from './ui/glpresenter.js?v=1.81';
+import { normalizeRenderMode, decideRenderMode } from './core/rendermode.js?v=1.81';
+import { Hud } from './ui/hud.js?v=1.81';
+import { Forge } from './ui/forge.js?v=1.81';
+import { Menus } from './ui/menus.js?v=1.81';
 
-import { STAGES } from './data/stages.js?v=1.80';
-import { dailyRng } from './core/daily.js?v=1.80';
-import { WORDS, makeWord, CONNECTOR_SET, segment } from './data/words.js?v=1.80';
+import { STAGES } from './data/stages.js?v=1.81';
+import { dailyRng } from './core/daily.js?v=1.81';
+import { WORDS, makeWord, CONNECTOR_SET, segment } from './data/words.js?v=1.81';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // 状態
@@ -25,6 +27,8 @@ const app = {
   audio: new Audio(),
   input: null,
   renderer: null,
+  presenter: null,     // WebGL 提示 (1.81)。null なら Canvas 2D 提示
+  renderMode: '2d',    // 実際に使っている方式 ('gl' | '2d')
   hud: null,
   forge: null,
   menus: null,
@@ -43,8 +47,72 @@ let devReturnMode = 'title';
 // ─────────────────────────────────────────────────────────────────────────────
 // 初期化
 // ─────────────────────────────────────────────────────────────────────────────
+// WebGL 提示が続かないときの受け皿。土台の Canvas 2D (#game) は常に
+// 生きているので、GL オーバーレイ (#glview) を消すだけで 2D 提示に戻る。
+// (GL コンテキストを取ったキャンバスでは 2D コンテキストを取り直せない
+// ため、レンダラーの作り直しはしない。それがこの分離の理由。)
+function fallbackTo2d() {
+  if (app.presenter) {
+    try { app.presenter.dispose(); } catch { /* noop */ }
+    app.presenter = null;
+  }
+  app.renderMode = '2d';
+  const gv = $('#glview');
+  if (gv) gv.style.display = 'none';
+}
+
+// 1 フレーム分を WebGL で提示する。失敗したら 2D に落とす。
+let glSlowAcc = 0;
+let glSlowTime = 0;
+function presentFrame(dt) {
+  const p = app.presenter;
+  if (!p) return;
+  const r = app.renderer;
+  const run = app.run;
+  const ok = p.present(r.cv, {
+    lights: r.frameLights,
+    camX: r.camX, camY: r.camY,
+    cssW: r.w, cssH: r.h,
+    time: run ? run.t : 0,
+    quality: r.qualityLevel,
+    reduceFlash: run ? !!run.reduceFlash : true,
+  });
+  if (!ok) { fallbackTo2d(); return; }
+  // 低速ウォッチドッグ: 起動 6 秒を過ぎてから、4 秒窓の平均が 18 FPS を
+  // 下回る状態が続いたら、このセッションは 2D 提示に切り替える
+  // (ソフトウェア GL など、シェーダ提示が実質的に重い環境の安全弁)。
+  glSlowTime += dt;
+  if (glSlowTime > 6) {
+    glSlowAcc += dt;
+    if (glSlowAcc >= 4) {
+      // この 4 秒で描いたフレーム数は数えていないので、判定は
+      // noteFrame 側の品質段階が最軽量 (3) に張り付いているかで行う。
+      if (r.qualityLevel >= 3) { fallbackTo2d(); return; }
+      glSlowAcc = 0;
+    }
+  }
+}
+
 function boot() {
+  // 描画方式 (1.81): 設定と WebGL 可用性から決める。土台の Canvas 2D
+  // レンダラーは常に #game に描き、GL が使えるときだけ、その上に
+  // オーバーレイ (#glview) のシェーダ提示を重ねる。
   app.renderer = new Renderer(canvas);
+  const modeSetting = normalizeRenderMode(app.save.setting('renderMode'));
+  const glCanvas = $('#glview');
+  let presenter = null;
+  if (glCanvas) {
+    try {
+      const cand = new GLPresenter(glCanvas);
+      if (cand.ok) presenter = cand;
+    } catch { presenter = null; }
+  }
+  if (presenter && decideRenderMode(modeSetting, true) === 'gl') {
+    app.presenter = presenter;
+    app.renderMode = 'gl';
+    presenter.onLost = () => fallbackTo2d();
+    glCanvas.style.display = 'block';
+  }
   app.input = new Input(canvas);
   app.input.attachTouch();
   app.hud = new Hud();
@@ -687,6 +755,7 @@ function step(now) {
     applyAccessibility(run);
     app.renderer.noteFrame(dt);
     app.renderer.draw(run, app.input.stickState());
+    presentFrame(dt);
     app.hud.update(run, (wi) => {
       if (app.mode === 'play') toggleForge();
     });
@@ -707,6 +776,7 @@ function step(now) {
   } else if (run && app.mode === 'pause') {
     app.renderer.noteFrame(dt);
     app.renderer.draw(run, app.input.stickState());
+    presentFrame(dt);
   } else if (app.input.stickState().active) {
     // メニュー中は操作しない。
   }

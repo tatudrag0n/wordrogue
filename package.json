@@ -18,6 +18,7 @@
     "test:feel": "node test/feel.test.js",
     "test:realism": "node test/realism.test.js",
     "test:materials": "node test/materials.test.js",
+    "test:gl": "node test/gl.test.js",
     "test:worker": "node test/worker.email.test.mjs",
     "test:audio": "node test/audio.test.mjs",
     "test:browser": "node test/browser.test.js",

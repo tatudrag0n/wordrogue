@@ -27,10 +27,10 @@
 
 import {
   WORDS, ELEMENTS, CONNECTOR_SET, CONNECTORS,
-} from '../data/words.js?v=1.80';
+} from '../data/words.js?v=1.81';
 import { clamp } from '../core/util.js';
 import { evaluatePart, normPartEntries } from './parts.js';
-import { rankMul } from '../data/ranks.js?v=1.80';
+import { rankMul } from '../data/ranks.js?v=1.81';
 
 /** 素の能力。 */
 export const BASE_PLAYER = {

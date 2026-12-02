@@ -684,6 +684,7 @@ failed += await run('test/daily.test.js');
 failed += await run('test/feel.test.js');
 failed += await run('test/realism.test.js');
 failed += await run('test/materials.test.js');
+failed += await run('test/gl.test.js');
 failed += await run('test/forge.drag.test.js');
 failed += await run('test/grow.menu.test.js');
 failed += await run('test/worker.email.test.mjs');

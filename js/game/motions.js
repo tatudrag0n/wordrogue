@@ -740,17 +740,21 @@ export function crescentGeom(m, pose) {
   const arc = (m && m.arc > 0.02) ? m.arc : 1.8;
   const half = arc / 2;
   const fly = clamp(pose && Number.isFinite(pose.fly) ? pose.fly : 1, 0, 1);
-  // 飛ぶほど大きくなる。届いた瞬間、中心 + 半径 = 間合い ちょうどに重なる。
-  const R = reach * 0.30 * cres.len * (0.45 + 0.55 * fly);
-  const d = Math.max(0, (reach - R) * fly);
+  // 1.84: 三日月は「刃の先端に沿った帯」に置く。振り始めから振り抜けまで
+  // 刃先のすぐ外側をなぞるので、刃から切り離された鉤 (かぎ) に見えない。
+  // 先端 (中心 + 半径) が刃先の半径に重なり、間合いの内側に収まる。
+  const R = reach * 0.30 * cres.len;
+  const apex = reach * 0.66;
+  const d = Math.max(0, apex - R);
   // 回転ぶんを差し引いて、先端が扇の外へ出ない広がりに丸める。
   const dir = Math.sign(((m && m.to) || 0) - ((m && m.from) || 0)) || 1;
   const rot = dir * cres.spin * (fly - 0.45) * 0.7;
   const maxTip = Math.max(0.05, half * 0.94 - Math.abs(rot));
-  let span = Math.min(2.5, Math.max(0.4, arc * 0.85 * cres.len));
+  // 広がりは「弧」ではなく「斬撃の筋」に見える幅に抑える (1.84 で 0.85 → 0.55)。
+  let span = Math.min(2.1, Math.max(0.4, arc * 0.55 * cres.len));
   const tip = Math.atan2(R * Math.sin(span / 2), d + R * Math.cos(span / 2));
   if (tip > maxTip && tip > 0) span *= maxTip / tip;
-  const thick = reach * cres.thick * (0.5 + 0.5 * fly);
+  const thick = reach * cres.thick * 1.55;
   return { d, R, span, thick, rot, fly };
 }
 

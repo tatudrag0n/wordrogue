@@ -5,12 +5,12 @@
 // ============================================================================
 
 import { TAU, clamp, lerp, dist2 } from '../core/util.js';
-import { ELEMENTS, blendElementPalette } from '../data/words.js?v=1.83';
-import { FUSION_PALETTES } from '../data/fusion.js?v=1.83';
-import { KIND_GLYPH } from '../data/weapons.js?v=1.83';
-import { motionPose, crescentGeom } from '../game/motions.js?v=1.83';
-import { initialQuality, decideQuality, effectiveDpr, particleCapFor, decorFor, decalCapFor, lightBudgetFor } from '../core/quality.js?v=1.83';
-import { groundMaterialFor, materialDetailFor, materialSeedFor, generateGroundTexture, inkPlan } from './materials.js?v=1.83';
+import { ELEMENTS, blendElementPalette } from '../data/words.js?v=1.84';
+import { FUSION_PALETTES } from '../data/fusion.js?v=1.84';
+import { KIND_GLYPH } from '../data/weapons.js?v=1.84';
+import { motionPose, crescentGeom, wrapAngle } from '../game/motions.js?v=1.84';
+import { initialQuality, decideQuality, effectiveDpr, particleCapFor, decorFor, decalCapFor, lightBudgetFor } from '../core/quality.js?v=1.84';
+import { groundMaterialFor, materialDetailFor, materialSeedFor, generateGroundTexture, inkPlan } from './materials.js?v=1.84';
 
 const NO_GHOSTS = [];
 
@@ -4532,7 +4532,7 @@ export class Renderer {
    * 武器 1 つの絵。原点が握り、+X が切っ先。
    * 画像ファイルを使わず、墨の線と紙色の面だけで描く。
    */
-  drawWeaponGlyph(g, glyph, scale = 1, color = '#d4a94e', alpha = 1) {
+  drawWeaponGlyph(g, glyph, scale = 1, color = '#d4a94e', alpha = 1, inkK = 1) {
     const s = Math.max(0.4, scale);
     const ink = 'rgba(28, 35, 49, .92)';
     const pale = 'rgba(255, 253, 247, .96)';
@@ -4542,7 +4542,8 @@ export class Renderer {
     g.lineCap = 'round';
     g.lineJoin = 'round';
     g.strokeStyle = ink;
-    g.lineWidth = 1.2;
+    // 紙色の刃は背景に溶ける。振っている間は墨の縁を太くして形を立てる。
+    g.lineWidth = 1.2 * inkK;
     g.fillStyle = pale;
 
     const blade = (len, width = 2.4, curve = 0.08) => {
@@ -4572,6 +4573,12 @@ export class Renderer {
     };
 
     switch (glyph) {
+      case '刃':
+        // 汎用の片刃。刀ほど反らず、剣より短い。1.84 まで絵が無く、
+        // 刃の武器だけ手元に何も持っていないように見えていた。
+        g.fillStyle = color;
+        blade(24, 2.5, 0.06);
+        break;
       case '刀':
         // 反りの強い日本刀。剣 (諸刃) と見分けがつくよう、片刃の曲線で描く。
         g.beginPath();
@@ -5057,26 +5064,36 @@ export class Renderer {
    */
   drawSwingWeapon(g, s, m, pose, reach, color, fade) {
     const fam = m.family || 'slash';
+    const style = m.style || 'arc';
     if (fam !== 'slash' && fam !== 'smash' && fam !== 'claw' && fam !== 'bite' && fam !== 'punch') return;
-    const scale = Math.max(0.4, (reach * 0.62) / 30);
+    // 間合いが広い武器 (槌・大斧) でも、絵が画面を埋めるほど大きくならない
+    // よう上限を置く (1.84)。間合いそのものは当たり判定側の値。
+    const scale = clamp((reach * 0.74) / 30, 0.4, 3.4);
     const head = pose.angle;
     const baseAlpha = pose.phase === 'windup' ? 0.5 : 0.95;
+    // 斬撃の軌跡は、刃と同じ瞬間に描く。打撃の瞬間に初めて置くと、
+    // 振り終わった刃の隣に棒が 1 本出ただけに見えていた (1.84)。
+    if (style === 'wave' && fam === 'slash') {
+      this.drawWaveSwing(g, s, m, pose, reach, color, fade);
+    }
     // スマッジ: 速い振りの残像を、少し遅れた角度に引き伸ばして重ねる。
     // 12 の原則の squash & stretch。pose.smear は打撃中の速さから決まる。
-    if (pose.phase === 'strike' && pose.smear > 0.05 && pose.ghosts.length) {
+    // wave は軌跡の帯が残像の役目を果たす。刃の形のゴーストを重ねると
+    // 「もう 1 本の刃」に見えるので描かない (1.84)。
+    if (style !== 'wave' && pose.phase === 'strike' && pose.smear > 0.05 && pose.ghosts.length) {
       const gh = pose.ghosts[0];
       g.save();
       g.translate(s.x, s.y);
       g.rotate(m.baseAim + gh.rel);
       g.scale(scale * (1 + pose.smear * 0.5), scale);
-      this.drawWeaponGlyph(g, m.glyph, 1, color, 0.32 * pose.smear * fade);
+      this.drawWeaponGlyph(g, m.glyph, 1, color, 0.24 * pose.smear * fade, 1.4);
       g.restore();
     }
     g.save();
     g.translate(s.x, s.y);
     g.rotate(head);
     g.scale(scale, scale);
-    this.drawWeaponGlyph(g, m.glyph, 1, color, baseAlpha * fade);
+    this.drawWeaponGlyph(g, m.glyph, 1, color, baseAlpha * fade, 1.15);
     g.restore();
   }
 
@@ -5117,7 +5134,6 @@ export class Renderer {
     // 武器そのものも薄く見せる。構えが見えると、振りかぶりが読める。
     if (pose.phase === 'windup') {
       const a = aFrom;
-      this.drawSwingWeapon(g, s, m, pose, reach, color, 1);
       g.globalAlpha = 0.38 * pose.phaseT;
       g.fillStyle = '#fffdf7';
       g.beginPath();
@@ -5172,7 +5188,7 @@ export class Renderer {
     }
 
     // 当たる範囲。扇の外周を細い一線で示す。軌跡はこの内側だけを走る。
-    g.globalAlpha = 0.15 * fade * (1 + pose.flash * 0.5);
+    g.globalAlpha = (style === 'wave' ? 0.07 : 0.15) * fade * (1 + pose.flash * 0.5);
     g.strokeStyle = color;
     g.lineWidth = 1;
     g.beginPath();
@@ -5218,9 +5234,6 @@ export class Renderer {
     } else {
       this.drawArcTrail(g, s, m, pose, reach, color, aFrom, head, dir, style, family, fade);
     }
-
-    // 武器そのもの。弧の帯だけでなく、手に持った武器が振れる姿を描く。
-    this.drawSwingWeapon(g, s, m, pose, reach, color, fade);
 
     // 刃先の光。打撃中ほど強い。
     if (!(style === 'wave' && pose.fly < 0.9) && (pose.phase === 'strike' || pose.impact > 0.03)) {
@@ -5338,65 +5351,95 @@ export class Renderer {
   }
 
   /**
-   * 三日月の形そのもの (パスだけ作る)。外周の弧と内側の弧で挟んだ細い月形で、
-   * 両端は厚みが 0 になって尖る。中心 (cx, cy) から aMid 方向へ膨らむ。
-   *   R … 外周の半径 / span … 広がり (弧の角度) / thick … 中央の厚み
+   * 三日月の形そのもの (パスだけ作る)。外周 r の弧と、内側へ厚み w だけ
+   * 入った弧で挟んだ帯で、両端は厚み 0 に尖る。真ん中より頭寄りが一番太い。
+   * 中心 (cx, cy) は「振っている人」で、刃の通る円に沿わせる。
    */
-  crescentPath(g, cx, cy, R, span, thick, aMid) {
-    const N = 14;
+  bandPath(g, cx, cy, r, span, w, aMid) {
+    const N = 20;
     g.beginPath();
     for (let i = 0; i <= N; i++) {
-      const th = -span / 2 + span * (i / N);
-      const a = aMid + th;
-      const x = cx + Math.cos(a) * R, y = cy + Math.sin(a) * R;
-      if (i === 0) g.moveTo(x, y); else g.lineTo(x, y);
+      const t = i / N;
+      const a = aMid - span / 2 + span * t;
+      const px = cx + Math.cos(a) * r, py = cy + Math.sin(a) * r;
+      if (i === 0) g.moveTo(px, py); else g.lineTo(px, py);
     }
     for (let i = N; i >= 0; i--) {
-      const th = -span / 2 + span * (i / N);
-      const w = thick * Math.pow(Math.max(0, Math.cos(Math.PI * th / Math.max(span, 1e-6))), 0.75);
-      const a = aMid + th;
-      const rr = Math.max(0, R - w);
+      const t = i / N;
+      const a = aMid - span / 2 + span * t;
+      // 端は厚み 0、頭寄り (t=0.62) で最大。筆の入りと抜きに見せる。
+      const prof = Math.pow(Math.sin(Math.PI * t), 0.55) * (0.66 + 0.34 * t);
+      const rr = Math.max(0, r - w * prof);
       g.lineTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr);
     }
     g.closePath();
   }
 
   /**
-   * 三日月を属性の 3 層パレットで描く。外 (outer の滲み) → 体 (mid) → 芯 (core)。
-   * 層数は適応品質 (elLayers) と連動する。pal が無ければ mid 色から作る。
+   * 三日月 (= 斬撃の帯)。振っている人のまわり、外周 r に沿って span だけ
+   * 払い、太さ thick の筆致にする。墨の縁 → 属性色の体 → 紙の照り。
+   * 中心を刃の円に合わせるので、刃から切り離された鉤に見えない。
    */
-  drawCrescent(g, cx, cy, geom, aMid, pal, color, alpha) {
+  drawCrescent(g, cx, cy, r, span, thick, aMid, pal, color, alpha) {
     const p = pal || { core: '#fffdf7', mid: color, outer: color };
     const layers = this.elLayers();
-    // 外の滲み。少しだけ大きく、厚く。
-    this.crescentPath(g, cx, cy, geom.R * 1.05, geom.span, geom.thick * 1.3, aMid);
-    g.globalAlpha = alpha * 0.45;
-    g.fillStyle = p.outer;
+    // 墨の縁。帯の外側と内側の両方に 1 歩だけはみ出させる。
+    this.bandPath(g, cx, cy, r + 1.15, span, thick + 2.3, aMid);
+    g.globalAlpha = alpha * 0.62;
+    g.fillStyle = 'rgba(28, 35, 49, .92)';
     g.fill();
-    if (layers >= 2) {
-      this.crescentPath(g, cx, cy, geom.R, geom.span, geom.thick, aMid);
-      g.globalAlpha = alpha * 0.92;
-      g.fillStyle = p.mid;
-      g.fill();
-    }
-    if (layers >= 3) {
-      this.crescentPath(g, cx, cy, geom.R * 0.97, geom.span, geom.thick * 0.45, aMid);
-      g.globalAlpha = alpha * 0.95;
+    // 体。縁の内側を属性色 (無属性は刃の色) で埋める。
+    this.bandPath(g, cx, cy, r, span, thick, aMid);
+    g.globalAlpha = alpha * 0.94;
+    g.fillStyle = layers >= 2 ? p.mid : p.outer;
+    g.fill();
+    // 照りは属性のある武器だけ。無属性で白い芯を入れると、刃の照りと
+    // 見分けが付かず「もう 1 本の刃」に見えた (1.84)。
+    if (pal && layers >= 3) {
+      this.bandPath(g, cx, cy, r - 0.8, span, thick * 0.22, aMid);
+      g.globalAlpha = alpha * 0.7;
       g.fillStyle = p.core;
       g.fill();
     }
-    // 墨の縁。外周だけを細く締めて、紙の上で形を立てる。
-    g.globalAlpha = alpha * 0.5;
-    g.strokeStyle = 'rgba(28, 35, 49, .55)';
-    g.lineWidth = 1.1;
-    g.beginPath();
-    const N = 12;
-    for (let i = 0; i <= N; i++) {
-      const a = aMid - geom.span / 2 + geom.span * (i / N);
-      const x = cx + Math.cos(a) * geom.R * 1.01, y = cy + Math.sin(a) * geom.R * 1.01;
-      if (i === 0) g.moveTo(x, y); else g.lineTo(x, y);
+  }
+
+  /**
+   * 振りの軌跡 (wave)。予備動作の終わりの角度から、いまの刃の角度までを
+   * 細い筆致でつなぐ。刃と同時に毎フレーム描くので、振るほど帯が伸びる。
+   * 刃先の半径に沿わせ、扇の外へは出さない (判定は扇のまま)。
+   */
+  drawWaveSwing(g, s, m, pose, reach, color, fade) {
+    if (pose.phase === 'windup') return;
+    let aStart = m._swingStart;
+    if (aStart == null) {
+      const sp = motionPose({ ...m, elapsed: m.windup });
+      aStart = m._swingStart = sp ? sp.angle : m.baseAim + (m.from || 0);
     }
-    g.stroke();
+    const head = pose.angle;
+    const swept = head - aStart;
+    if (Math.abs(swept) < 0.05) return;
+    const arc = Number(m.arc) > 0.02 ? m.arc : Math.PI / 1.5;
+    const k = clamp(Math.abs(swept) / Math.max(0.25, arc * 0.8), 0.15, 1);
+    const rec = pose.phase === 'recover' ? 1 - pose.phaseT * 0.85 : 1;
+    // 帯は刃先のちょうど真上を通す。内側に置くと刃と帯が二股に分かれて
+    // 別々の刃のように見えていた (1.84)。
+    const rTip = reach * 0.73;
+    // 振りかぶりは扇の外まで大きく引かれる。そのまま帯にすると、体の
+    // まわりを一周する輪に見えたので、刃先の後ろ 60° ぶんだけ引く。
+    const dir = Math.sign(swept) || 1;
+    const tail = head - dir * Math.min(Math.abs(swept), 1.05);
+    this.taperArc(s.x, s.y, rTip, tail, head, 0.85 + 0.55 * k, color,
+      0.95 * fade * k * rec, 12, 0.5);
+    // 振り切った先に、墨の飛沫。
+    g.globalAlpha = 0.4 * fade * k * rec;
+    g.fillStyle = 'rgba(28, 35, 49, .8)';
+    for (let i = 0; i < 3; i++) {
+      const aa = head + dir * (0.06 + i * 0.05);
+      const rr = rTip + 4 + i * 4;
+      g.beginPath();
+      g.arc(s.x + Math.cos(aa) * rr, s.y + Math.sin(aa) * rr, 1.5 - i * 0.35, 0, TAU);
+      g.fill();
+    }
   }
 
   /**
@@ -5408,43 +5451,46 @@ export class Renderer {
   drawWaveTrail(g, s, m, pose, reach, arc, color, fade) {
     const geom = crescentGeom(m, pose);
     const pal = (m.el && m.el !== 'none') ? this.palFor(m.el, m.elSub || null) : null;
-    const aMid = m.baseAim + geom.rot;
-    const cx = s.x + Math.cos(m.baseAim) * geom.d;
-    const cy = s.y + Math.sin(m.baseAim) * geom.d;
-    // 飛んだ跡を薄く残す。切った範囲がそのまま読める。
-    if (geom.fly > 0.04) {
-      g.globalAlpha = 0.07 * fade * geom.fly;
-      g.fillStyle = color;
-      g.beginPath();
-      g.moveTo(s.x, s.y);
-      g.arc(s.x, s.y, geom.d + geom.R, m.baseAim - arc / 2, m.baseAim + arc / 2);
-      g.closePath();
-      g.fill();
+    const head = pose.angle;
+    // 振り始め (予備動作の終わり) の角度。刃が通った道をここから引く。
+    let aStart = m._swingStart;
+    if (aStart == null) {
+      const sp = motionPose({ ...m, elapsed: m.windup });
+      aStart = m._swingStart = sp ? sp.angle : m.baseAim + (m.from || 0);
     }
-    // 尾。手元から三日月の背へ、細い筋を 1 本 (装飾 off では出さない)。
-    if (this.decor !== 'off' && geom.fly > 0.1 && geom.d > 6) {
-      g.globalAlpha = 0.3 * fade * (1 - geom.fly * 0.4);
-      g.strokeStyle = pal ? pal.mid : color;
-      g.lineWidth = 1.3;
-      g.beginPath();
-      g.moveTo(s.x + Math.cos(m.baseAim) * geom.d * 0.25, s.y + Math.sin(m.baseAim) * geom.d * 0.25);
-      g.lineTo(cx - Math.cos(aMid) * geom.R * 0.7, cy - Math.sin(aMid) * geom.R * 0.7);
-      g.stroke();
+    // 三日月の位置。先端 (leading tip) が刃の角度に来るように置き、
+    // 扇をはみ出さない範囲へ丸める。
+    const swingSign = Math.sign(head - aStart) || Math.sign(m.to - m.from) || 1;
+    const relHead = clamp(wrapAngle(head - m.baseAim), -arc / 2, arc / 2);
+    const aMidMax = Math.max(0.02, arc / 2 - geom.span / 2 - 0.01);
+    const aMid = m.baseAim + clamp(
+      relHead - swingSign * geom.span * 0.45 + geom.rot, -aMidMax, aMidMax);
+    // ここに来るのは打撃の瞬間から。刃はもう振り終わっているので、
+    // 描くのは刃を離れて飛ぶ三日月だけ。刃先から間合いの内側へ、
+    // 寿命のあいだに外へ滑らせる。尾は刃先に残して「離れた」と読ませる。
+    const age = clamp(1 - s.life / Math.max(0.06, s.maxLife || 0.3), 0, 1);
+    const fly = clamp(age * 1.9, 0, 1);
+    const rFrom = reach * 0.6;
+    const rTo = reach * 0.93;
+    const rOut = rFrom + (rTo - rFrom) * (fly * (2 - fly) * 0.5);
+    const dir = Math.sign(head - aStart) || swingSign;
+    const span = Math.min(geom.span, 0.85) * (0.7 + 0.3 * fly);
+    const aMidW = head - dir * (span * 0.5 + 0.02);
+    const fade2 = fade * (1 - clamp((age - 0.55) / 0.45, 0, 1));
+    if (fade2 > 0.01) {
+      this.drawCrescent(g, s.x, s.y, rOut, span,
+        geom.thick * (0.85 - 0.25 * fly), aMidW, pal, color, 0.9 * fade2);
+      // 飛沫は三日月の外側へ、少し遅れて付いてくる。
+      g.globalAlpha = 0.35 * fade2;
+      g.fillStyle = 'rgba(28, 35, 49, .8)';
+      for (let i = 0; i < 3; i++) {
+        const aa = aMidW + dir * (span * 0.5 + 0.05 + i * 0.05);
+        const rr = rOut + 3 + i * 3;
+        g.beginPath();
+        g.arc(s.x + Math.cos(aa) * rr, s.y + Math.sin(aa) * rr, 1.4 - i * 0.3, 0, TAU);
+        g.fill();
+      }
     }
-    // 残像三日月。少し遅れた fly で同じ幾何を薄く重ねる。
-    const trailN = this.decor === 'off' ? 0
-      : Math.min((m.cres && m.cres.trail) || 0, this.decor === 'reduced' ? 1 : 3);
-    for (let k = trailN; k >= 1; k--) {
-      const f2 = geom.fly - k * 0.15;
-      if (f2 <= 0.03) continue;
-      const g2 = crescentGeom(m, { ...pose, fly: f2 });
-      this.drawCrescent(g,
-        s.x + Math.cos(m.baseAim) * g2.d, s.y + Math.sin(m.baseAim) * g2.d,
-        g2, m.baseAim + g2.rot, pal, color, fade * 0.30 / k);
-    }
-    // 本体。飛ぶほど濃く、大きく。
-    this.drawCrescent(g, cx, cy, geom, aMid, pal, color,
-      fade * (0.35 + 0.65 * geom.fly));
     // 飛び出す瞬間、手元に残る残光。
     g.globalAlpha = (1 - geom.fly) * 0.5 * fade;
     g.fillStyle = '#fffdf7';
@@ -5589,7 +5635,7 @@ export class Renderer {
         this.drawCrescent(g,
           s.x + Math.cos(m.baseAim + aOff) * dMini,
           s.y + Math.sin(m.baseAim + aOff) * dMini,
-          { R: rMini, span: cg.span * 0.7, thick: cg.thick * 0.8 },
+          rMini, cg.span * 0.7, cg.thick * 0.8,
           m.baseAim + aOff + cg.rot * 0.5, pal, color, 0.75 * fade);
       }
     }
@@ -5702,18 +5748,44 @@ export class Renderer {
     }
   }
 
-  /** 振り始めから刃先までの帯。頭ほど濃く太く、尾ほど薄く細い。 */
-  taperArc(x, y, r, from, head, wK, color, alpha, segs = 7) {
+  /** 振り始めから刃先までの帯。頭ほど濃く太く、尾ほど薄く細い。
+   *  1 本の連続した筆致として塗る (小区間に分けると継ぎ目が鎖状に見えた)。 */
+  taperArc(x, y, r, from, head, wK, color, alpha, segs = 7, bodyA = 0.92) {
     const span = head - from;
     if (!(alpha > 0.002) || Math.abs(span) < 1e-4) return;
-    for (let i = 0; i < segs; i++) {
-      const t0 = i / segs;
-      const t1 = (i + 1) / segs;
-      const mid = (t0 + t1) / 2;
-      const b0 = from + span * t0;
-      const b1 = from + span * t1;
-      const k = 0.35 + 0.65 * mid;
-      this.bandArc(x, y, r, b0, b1, wK * (0.55 + 0.45 * mid), color, alpha * k);
+    const N = Math.max(8, Math.min(28, Math.round(segs * 2)));
+    const g = this.ctx;
+    // 層の順番は 墨 (太) → 色 (中) → 紙の照り (細)。紙を中に置くと、白い
+    // 紙の上で帯が白く飛んで、軌跡がほとんど見えなかった (1.84 で入れ替え)。
+    const layers = [
+      [13.0 * wK, 'rgba(28, 35, 49, .58)', 0.5],
+      [8.6 * wK, color, bodyA],
+      [1.1 * wK, 'rgba(255, 253, 247, .95)', 0.9],
+    ];
+    const edge = (t) => {
+      // 両端は尖らせ、頭 (t=1) を太く。筆の入りと抜きに見せる。
+      const e = Math.sin(Math.PI * clamp(t, 0, 1));
+      return (0.18 + 0.82 * Math.pow(e, 0.55)) * (0.55 + 0.45 * t);
+    };
+    for (const [w, col, a] of layers) {
+      g.globalAlpha = alpha * a;
+      g.fillStyle = col;
+      g.beginPath();
+      for (let i = 0; i <= N; i++) {
+        const t = i / N;
+        const aa = from + span * t;
+        const rr = r + w * 0.5 * edge(t);
+        const px = x + Math.cos(aa) * rr, py = y + Math.sin(aa) * rr;
+        if (i === 0) g.moveTo(px, py); else g.lineTo(px, py);
+      }
+      for (let i = N; i >= 0; i--) {
+        const t = i / N;
+        const aa = from + span * t;
+        const rr = Math.max(0, r - w * 0.5 * edge(t));
+        g.lineTo(x + Math.cos(aa) * rr, y + Math.sin(aa) * rr);
+      }
+      g.closePath();
+      g.fill();
     }
   }
 
@@ -5733,8 +5805,10 @@ export class Renderer {
       ? this.palFor(s.el, s.elSub || s.st?.elSub || null).mid
       : (s.color || '#d4a94e');
     // 渦の先端から、少し後ろまでを描く。尻尾ほど細く薄い。
+    // 見せるのは先端から 0.42 周ぶんだけ。渦の 1 周を全部描くと、
+    // 細い同心円が 2 本出ただけの「輪」に見えていた (1.84)。
     const head = p;
-    const tail = Math.max(0, head - 0.5);
+    const tail = Math.max(0, head - 0.42);
     const pt = (f) => {
       const a = (s.baseAim || 0) + turns * TAU * f;
       const r = reach * f;
@@ -5743,23 +5817,27 @@ export class Renderer {
     g.save();
     g.lineCap = 'round';
     g.lineJoin = 'round';
-    const N = 30;
+    const N = 26;
     // 墨の縁 → 紙を抜く白 → 色の芯。鞭のしなりを 3 本のらせんで作る。
-    for (const [lw, col, al] of [
-      [6.2, 'rgba(28, 35, 49, .48)', 0.5],
-      [4.4, 'rgba(255, 253, 247, .92)', 0.82],
-      [2.1, color, 0.9],
+    // 根元は細く、走る先端ほど太く描くと、線が「動いて」見える。
+    for (const [w0, w1, col, al] of [
+      [2.4, 7.4, 'rgba(28, 35, 49, .5)', 0.5],
+      [1.5, 5.0, 'rgba(255, 253, 247, .92)', 0.82],
+      [0.8, 2.4, color, 0.92],
     ]) {
       g.globalAlpha = al * fade;
       g.strokeStyle = col;
-      g.lineWidth = lw;
-      g.beginPath();
-      for (let i = 0; i <= N; i++) {
+      let prev = pt(tail);
+      for (let i = 1; i <= N; i++) {
         const f = tail + (head - tail) * (i / N);
         const q = pt(f);
-        if (i === 0) g.moveTo(q.x, q.y); else g.lineTo(q.x, q.y);
+        g.lineWidth = w0 + (w1 - w0) * (i / N);
+        g.beginPath();
+        g.moveTo(prev.x, prev.y);
+        g.lineTo(q.x, q.y);
+        g.stroke();
+        prev = q;
       }
-      g.stroke();
     }
     // 鞭先。先ほど濃く、光る。
     const tip = pt(head);
@@ -5775,12 +5853,12 @@ export class Renderer {
     g.arc(tip.x, tip.y, 4.6, 0, TAU);
     g.stroke();
     // 通った跡。渦全体を、うっすらと一本で締める。
-    g.globalAlpha = 0.14 * fade;
+    g.globalAlpha = 0.12 * fade;
     g.strokeStyle = color;
     g.lineWidth = 1;
     g.beginPath();
-    for (let i = 0; i <= 60; i++) {
-      const f = (i / 60) * head;
+    for (let i = 0; i <= 30; i++) {
+      const f = (i / 30) * Math.min(head, 0.45);
       const q = pt(f);
       if (i === 0) g.moveTo(q.x, q.y); else g.lineTo(q.x, q.y);
     }
@@ -5815,19 +5893,23 @@ export class Renderer {
     const whipPal = (m.el && m.el !== 'none') ? this.palFor(m.el, m.elSub || null) : null;
     const color = whipPal ? whipPal.mid : (s.color || m.color || '#d4a94e');
     const dir = Math.sign(m.to - m.from) || 1;
-    // 振り始めから現在までの角度。鞭は腕より先に走る。
-    const sweep = pose.phase === 'windup'
-      ? 0.25 + pose.phaseT * 0.35
-      : (pose.phase === 'strike' ? 0.6 + pose.swing * 4.3 : 4.9 + pose.follow * 0.5);
-    const a0 = m.baseAim + m.from;
-    const reach = Math.max(28, s.r * (0.72 + 0.28 * Math.min(1, sweep / 5)));
+    // 鞭は「輪」ではなく「しなり」。以前は 4.9 rad まで回していたので、
+    // 体のまわりに細い円が 1 本出るだけに見えていた (1.84)。
+    // 構えでは後ろに垂れ、打撃で一気に的まで走り、振り抜きで先が伸びる。
+    const aimA = m.baseAim + (m.from + m.to) / 2;
+    const L = pose.phase === 'windup'
+      ? 0.5 + pose.phaseT * 0.5
+      : (pose.phase === 'strike' ? 1.0 + pose.swing * 0.9 : 1.9 + pose.follow * 0.15);
+    const tipA = aimA + dir * 0.12;
+    const tailA = tipA - dir * L;
+    const reach = Math.max(28, s.r * (0.78 + 0.22 * Math.min(1, L / 1.9)));
     const link = m.key === 'chain';
     // 鎖はリンクごとに波打つ位相をずらし、鞭は先端で弾ける (pose.crack)。
 
     const point = (f) => {
-      const aa = a0 + dir * sweep * f;
-      const rr = reach * (0.32 + 0.68 * f);
-      const wob = Math.sin(f * Math.PI * (link ? 4 : 3) + run.t * 9) * reach * 0.035 * f;
+      const aa = tailA + (tipA - tailA) * f;
+      const rr = reach * (0.3 + 0.7 * f);
+      const wob = Math.sin(f * Math.PI * (link ? 4 : 3) + run.t * 9) * reach * 0.022 * f;
       return { x: s.x + Math.cos(aa) * (rr + wob), y: s.y + Math.sin(aa) * (rr + wob), a: aa };
     };
 
@@ -5835,21 +5917,26 @@ export class Renderer {
       g.save();
       g.lineCap = 'round';
       g.lineJoin = 'round';
-      // 墨の縁 → 紙の白 → 色の芯。鞭のしなりを 3 本の曲線で作る。
-      for (const [lw, col, al] of [
-        [7.5, 'rgba(28, 35, 49, .42)', 0.55],
-        [4.6, 'rgba(255, 253, 247, .95)', 0.85],
-        [2.3, color, 0.9],
+      // 墨の縁 → 紙の白 → 色の芯。根元は太く、先へ行くほど細い。鞭が
+      // 1 本の糸に見えないよう、線を区間ごとに絞って描く。
+      const N = 18;
+      for (const [w0, w1, col, al] of [
+        [8.6, 3.0, 'rgba(28, 35, 49, .42)', 0.55],
+        [5.3, 1.7, 'rgba(255, 253, 247, .95)', 0.85],
+        [2.5, 0.9, color, 0.9],
       ]) {
         g.globalAlpha = al * fade;
         g.strokeStyle = col;
-        g.lineWidth = lw;
-        g.beginPath();
-        for (let i = 0; i <= 18; i++) {
-          const pt = point(i / 18);
-          if (i === 0) g.moveTo(pt.x, pt.y); else g.lineTo(pt.x, pt.y);
+        let prev = point(0);
+        for (let i = 1; i <= N; i++) {
+          const pt = point(i / N);
+          g.lineWidth = w0 + (w1 - w0) * (i / N);
+          g.beginPath();
+          g.moveTo(prev.x, prev.y);
+          g.lineTo(pt.x, pt.y);
+          g.stroke();
+          prev = pt;
         }
-        g.stroke();
       }
 
       if (link) {
@@ -5941,7 +6028,21 @@ export class Renderer {
     const p = run.player;
     for (const wi of run.weapons) {
       const m = wi.motion;
-      if (!m || (m.family !== 'ranged' && m.family !== 'cast' && m.family !== 'throw')) continue;
+      if (!m) continue;
+      const fam = m.family || 'slash';
+      if (fam === 'slash' || fam === 'smash' || fam === 'claw' || fam === 'bite' || fam === 'punch') {
+        // 手に持った武器そのもの。斬撃の軌跡 (slash) は打撃の瞬間まで
+        // 存在しないので、ここで予備動作から振り抜けまで武器を動かす。
+        if (!m.glyph) continue;
+        const pose = motionPose(m);
+        if (!pose) continue;
+        const sPal = (m.el && m.el !== 'none') ? this.palFor(m.el, m.elSub || null) : null;
+        const sColor = sPal ? sPal.mid : (m.color || '#d4a94e');
+        const sFade = pose.phase === 'recover' ? 1 - pose.phaseT * 0.7 : 1;
+        this.drawSwingWeapon(g, p, m, pose, Math.max(18, m.reach || 40), sColor, sFade);
+        continue;
+      }
+      if (fam !== 'ranged' && fam !== 'cast' && fam !== 'throw') continue;
       const pose = motionPose(m);
       if (!pose) continue;
       // 詠唱・射撃の色も 3 層パレットの mid に統一 (副属性は芯に混ざる)。

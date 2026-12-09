@@ -6,16 +6,16 @@ import { $, el, clear, fmtNum } from '../core/util.js';
 import { STAGES } from '../data/stages.js';
 import { storyFor, chapterFor, EPILOGUE } from '../data/story.js';
 import { ENEMIES } from '../data/enemies.js';
-import { WEAPONS, BASIC_WEAPONS, startingWeaponsFor, KIND_LABEL, WEAPON_MAX } from '../data/weapons.js?v=1.83';
-import { WORDS, CATEGORIES, CONNECTOR_SET, PHRASE_BONUS } from '../data/words.js?v=1.83';
+import { WEAPONS, BASIC_WEAPONS, startingWeaponsFor, KIND_LABEL, WEAPON_MAX } from '../data/weapons.js?v=1.84';
+import { WORDS, CATEGORIES, CONNECTOR_SET, PHRASE_BONUS } from '../data/words.js?v=1.84';
 import { evaluatePart, partConnChoices } from '../game/parts.js';
 import { partEffectRows, partTotalRows } from '../game/stats.js';
 import { GrowPad } from './growpad.js';
-import { Tips } from './tips.js?v=1.83';
+import { Tips } from './tips.js?v=1.84';
 import { fetchLeaderboard } from '../core/net.js';
 import { FX_LABEL, PS_LABEL } from './labels.js';
-import { todayJST, dailyStageId, dailyLabel } from '../core/daily.js?v=1.83';
-import { buildShareCardData, buildShareText, drawShareCard } from './sharecard.js?v=1.83';
+import { todayJST, dailyStageId, dailyLabel } from '../core/daily.js?v=1.84';
+import { buildShareCardData, buildShareText, drawShareCard } from './sharecard.js?v=1.84';
 import {
   PARTS, DECK_MIN, DECK_MAX, GACHA_COST, GACHA_REFUND,
 } from '../core/save.js';
@@ -1216,10 +1216,12 @@ export class Menus {
     this.loadoutGo.disabled = !picked;
   }
 
+  /** 武器は必ず 1 つ。押した武器に置き換える (選択中のものは外さない)。
+   *  以前は「選択中なら外す / 空なら入れる」だったため、最初から 1 つ
+   *  選ばれている今は、別の武器を押しても何も起きなかった。 */
   togglePick(id) {
-    const i = this.picked.indexOf(id);
-    if (i >= 0) this.picked.splice(i, 1);
-    else if (this.picked.length < 1) this.picked.push(id);
+    if (this.picked[0] === id) return;
+    this.picked = [id];
     this.renderLoadout();
   }
 

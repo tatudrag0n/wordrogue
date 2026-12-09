@@ -271,11 +271,24 @@ sec('タイトル画面の記録に「文を崩した数」が出る');
 }
 
 sec('ステージ選択へ');
-await evalJs('document.getElementById("btnStart").click()');
+ok(await evalJs('(document.getElementById("startNote")?.textContent || "").length > 0'),
+  'タイトルの主ボタンの下に、続きのステージ名が出ない');
+await evalJs('document.getElementById("btnStages").click()');
 await sleep(300);
 ok(await evalJs('!document.getElementById("stages").hidden'), 'ステージ選択が開いた');
 const stageCards = await evalJs('document.querySelectorAll("#stageList .stage-card").length');
 ok(stageCards === STAGES.length, `ステージカード数: ${stageCards} (定義 ${STAGES.length})`);
+const nextInfo = await evalJs(`(() => {
+  const cards = [...document.querySelectorAll("#stageList .stage-card")];
+  const save = window.__wordrogue?.save;
+  return {
+    next: cards.filter((c) => c.classList.contains('next')).length,
+    cleared: save?.d?.clearedStages?.length || 0,
+    total: ${STAGES.length},
+  };
+})()`);
+ok(nextInfo.next === 1 || nextInfo.cleared >= nextInfo.total,
+  `次に進むステージが 1 枚だけ金で示されない (next: ${nextInfo.next})`);
 
 sec('武器選択へ');
 await evalJs('document.querySelectorAll("#stageList .stage-card")[0].click()');

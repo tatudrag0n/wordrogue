@@ -25,7 +25,7 @@
   "offers": {"@type": "Offer", "price": "0", "priceCurrency": "JPY"}
 }
 </script>
-<link rel="stylesheet" href="css/style.css?v=1.82">
+<link rel="stylesheet" href="css/style.css?v=1.83">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>刀</text></svg>">
 <link rel="apple-touch-icon" href="assets/logo-180.png">
 
@@ -176,7 +176,7 @@
         <span class="hud-choice-title" id="choiceTitle">ことばを 1 つ選べ</span>
         <span class="hud-choice-timer" id="choiceTimer">7</span>
       </div>
-      <div class="hud-choice-sub">ゲームは止まっています</div>
+      <div class="hud-choice-sub">時間切れで左端を自動で選ぶ</div>
       <div class="hud-choice-list" id="choiceList"></div>
       <!-- 語彙が満杯のとき、何を捨てるか選ばせる。 -->
       <div class="hud-choice-forget" id="choiceForget" hidden>
@@ -206,11 +206,11 @@
         </div>
         <!-- 操作の早見。一時停止は「今の操作を確かめる場所」でもある。 -->
         <dl class="pause-keys">
-          <div><dt><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></dt><dd>移動（スマホは左スティック）</dd></div>
+          <div><dt><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></dt><dd>移動（スマホは画面をドラッグ）</dd></div>
           <div><dt><kbd>Space</kbd></dt><dd>ダッシュ。離すと止まり、スタミナを使う</dd></div>
           <div><dt>攻撃</dt><dd>自動。文が成立していれば手数が多いほど強い</dd></div>
           <div><dt><kbd>Q</kbd> / <kbd>Tab</kbd></dt><dd>言葉鍛冶。語を並べて武器の文を組む</dd></div>
-          <div><dt>語 / 辞</dt><dd>画面右下のボタン。鍛冶と辞書を開く</dd></div>
+          <div><dt>語 / 辞</dt><dd>画面右上のボタン。鍛冶と辞書を開く</dd></div>
         </dl>
         <button class="btn btn-ghost pause-quit" id="btnPauseTitle" type="button">タイトルへ戻る</button>
         <div class="pause-hint"><kbd>Esc</kbd> 再開 ／ <kbd>Q</kbd> 言葉鍛冶</div>
@@ -279,32 +279,21 @@
 
       <div class="title-menu">
         <button class="btn btn-primary btn-lg title-start" id="btnStart">はじめる</button>
-        <button class="btn btn-daily btn-lg" id="btnDaily" type="button">今日の挑戦</button>
+        <p class="title-start-note" id="startNote"></p>
+        <button class="btn btn-daily title-daily" id="btnDaily" type="button">今日の挑戦</button>
         <p class="title-daily-note" id="dailyNote"></p>
-        <div class="title-group">
-          <p class="title-group-label">冒険</p>
-          <div class="title-group-btns">
-            <button class="btn" id="btnStages">ステージ選択</button>
-            <button class="btn" id="btnGrow">強化</button>
-            <button class="btn" id="btnWords">書庫</button>
-          </div>
-        </div>
-        <div class="title-group">
-          <p class="title-group-label">情報</p>
-          <div class="title-group-btns">
-            <button class="btn" id="btnHowto">遊び方</button>
-            <button class="btn" id="btnTutorial">チュートリアル</button>
-            <button class="btn" id="btnDict">辞書</button>
-            <button class="btn" id="btnRank">ランキング</button>
-          </div>
-        </div>
-        <div class="title-group">
-          <p class="title-group-label">その他</p>
-          <div class="title-group-btns">
-            <button class="btn" id="btnSettings">設定</button>
-            <a class="btn" href="feedback.html" style="text-decoration:none;display:inline-block">フィードバック</a>
-            <a class="btn btn-donate" href="donate.html" style="text-decoration:none;display:inline-block">支援する</a>
-          </div>
+
+        <div class="title-quick" role="group" aria-label="メニュー">
+          <button class="tq" id="btnStages" type="button"><span class="tq-seal">地</span><span class="tq-label">ステージ</span></button>
+          <button class="tq" id="btnGrow" type="button"><span class="tq-seal">強</span><span class="tq-label">強化</span></button>
+          <button class="tq" id="btnWords" type="button"><span class="tq-seal">書</span><span class="tq-label">書庫</span></button>
+          <button class="tq" id="btnHowto" type="button"><span class="tq-seal">遊</span><span class="tq-label">遊び方</span></button>
+          <button class="tq" id="btnTutorial" type="button"><span class="tq-seal">教</span><span class="tq-label">チュートリアル</span></button>
+          <button class="tq" id="btnDict" type="button"><span class="tq-seal">辞</span><span class="tq-label">辞書</span></button>
+          <button class="tq" id="btnRank" type="button"><span class="tq-seal">順</span><span class="tq-label">ランキング</span></button>
+          <button class="tq" id="btnSettings" type="button"><span class="tq-seal">設</span><span class="tq-label">設定</span></button>
+          <a class="tq" href="feedback.html"><span class="tq-seal">声</span><span class="tq-label">フィードバック</span></a>
+          <a class="tq tq-donate" href="donate.html"><span class="tq-seal">援</span><span class="tq-label">支援する</span></a>
         </div>
       </div>
 
@@ -316,8 +305,8 @@
         <div><b id="recBroken">0</b><span>文を崩した数</span></div>
       </div>
 
-      <div class="title-version">Ver. 1.82</div>
-      <nav class="title-version" style="margin-top:8px;line-height:1.9" aria-label="Mifronのブラウザゲーム">
+      <div class="title-version">Ver. 1.83</div>
+      <nav class="title-credits" aria-label="Mifronのブラウザゲーム">
         Mifronのブラウザゲーム：
         <a href="https://bakudance.mct-official.com/">bakudance（爆弾パス）</a> ・
         <a href="https://otogun.mct-official.com/">音撃 OTOGUN（リズム×シューティング）</a> ・
@@ -845,7 +834,7 @@
         <section class="tut-step" data-step="1">
           <h3>1. 言葉を並べて、武器にする</h3>
           <p>
-          戦闘中に <span class="k">Q</span>（スマホは右下の <strong>語</strong> ボタン）で<strong>言葉鍛冶</strong>を開く。
+          戦闘中に <span class="k">Q</span>（スマホは右上の <strong>語</strong> ボタン）で<strong>言葉鍛冶</strong>を開く。
           持っている語を自由に並べて<strong>文</strong>にすると、その文が<strong>そのまま武器の名前</strong>になり、強さも文しだい。
           武器は<strong>自動で攻撃</strong>する。敵の頭の上の「敵の文」をこちらの文で崩していこう。
           </p>
@@ -1157,7 +1146,7 @@ document.addEventListener('wheel', (e) => { if (e.ctrlKey) e.preventDefault(); }
 document.documentElement.addEventListener('touchmove', (e) => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
 document.addEventListener('contextmenu', (e) => { if (e.target?.closest?.('.sen-word, .pword, .sen-conn')) e.preventDefault(); }, false);
 </script>
-<script type="module" src="js/main.js?v=1.82"></script>
+<script type="module" src="js/main.js?v=1.83"></script>
 <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "2ebbe5653b6d48cbb2184d3127fb109c"}'></script><!-- End Cloudflare Web Analytics -->
 </body>
 </html>

@@ -6,16 +6,16 @@ import { $, el, clear, fmtNum } from '../core/util.js';
 import { STAGES } from '../data/stages.js';
 import { storyFor, chapterFor, EPILOGUE } from '../data/story.js';
 import { ENEMIES } from '../data/enemies.js';
-import { WEAPONS, BASIC_WEAPONS, startingWeaponsFor, KIND_LABEL, WEAPON_MAX } from '../data/weapons.js?v=1.82';
-import { WORDS, CATEGORIES, CONNECTOR_SET, PHRASE_BONUS } from '../data/words.js?v=1.82';
+import { WEAPONS, BASIC_WEAPONS, startingWeaponsFor, KIND_LABEL, WEAPON_MAX } from '../data/weapons.js?v=1.83';
+import { WORDS, CATEGORIES, CONNECTOR_SET, PHRASE_BONUS } from '../data/words.js?v=1.83';
 import { evaluatePart, partConnChoices } from '../game/parts.js';
 import { partEffectRows, partTotalRows } from '../game/stats.js';
 import { GrowPad } from './growpad.js';
-import { Tips } from './tips.js?v=1.82';
+import { Tips } from './tips.js?v=1.83';
 import { fetchLeaderboard } from '../core/net.js';
 import { FX_LABEL, PS_LABEL } from './labels.js';
-import { todayJST, dailyStageId, dailyLabel } from '../core/daily.js?v=1.82';
-import { buildShareCardData, buildShareText, drawShareCard } from './sharecard.js?v=1.82';
+import { todayJST, dailyStageId, dailyLabel } from '../core/daily.js?v=1.83';
+import { buildShareCardData, buildShareText, drawShareCard } from './sharecard.js?v=1.83';
 import {
   PARTS, DECK_MIN, DECK_MAX, GACHA_COST, GACHA_REFUND,
 } from '../core/save.js';
@@ -150,7 +150,9 @@ export class Menus {
   bind() {
     const tap = () => this.audio?.resume?.();
 
-    $('#btnStart').addEventListener('click', () => { tap(); this.showStages(); });
+    // 「はじめる」は、次に進むステージの武器選択へ直接入る。
+    // ステージを選び直したいときは、すぐ下の「ステージ」から。
+    $('#btnStart').addEventListener('click', () => { tap(); this.showLoadout(this.nextStageId()); });
     $('#btnDaily')?.addEventListener('click', () => { tap(); this.startDaily(); });
     $('#btnStages').addEventListener('click', () => { tap(); this.showStages(); });
     $('#btnHowto').addEventListener('click', () => { tap(); this.show('howto'); });
@@ -1005,9 +1007,28 @@ export class Menus {
   }
 
   // ── タイトル ────────────────────────────────────────────────────────────
+  /** 次に挑むステージ。まだクリアしていない、いちばん小さい番号。 */
+  nextStageId() {
+    const max = this.save.maxStage;
+    for (const st of STAGES) {
+      if (st.id <= max && !this.save.isCleared(st.id)) return st.id;
+    }
+    return Math.max(1, Math.min(max, STAGES.length));
+  }
+
   renderTitle() {
     this.dailyDate = null;
     const d = this.save.d;
+    // 主ボタンは「つづきから」。どこへ続くかを、ボタンのすぐ下に書く。
+    const nextId = this.nextStageId();
+    const nextSt = STAGES.find((s) => s.id === nextId);
+    const progressed = d.clearedStages.length > 0 || this.save.maxStage > 1;
+    const startBtn = $('#btnStart');
+    if (startBtn) startBtn.textContent = progressed ? 'つづきから' : 'はじめる';
+    const startNote = $('#startNote');
+    if (startNote) {
+      startNote.textContent = nextSt ? `第 ${nextId} 戦・${nextSt.name}` : '';
+    }
     // 今日の挑戦ボタンに、その日の日付とステージを見せておく。
     const dailyBtn = $('#btnDaily');
     if (dailyBtn) {
@@ -1034,12 +1055,29 @@ export class Menus {
     this.renderStages();
     this.hideAll();
     this.stages.hidden = false;
+    // 長い一覧でも、次に進む 1 枚が最初から見えるところまで送る。
+    // 章の見出し (固定) のぶんだけ上を空けて、カードの頭を隠さない。
+    const card = this._nextCard;
+    if (card && this.stageList.scrollHeight > this.stageList.clientHeight + 4) {
+      const go = () => {
+        const list = this.stageList;
+        const lr = list.getBoundingClientRect();
+        const cr = card.getBoundingClientRect();
+        const header = list.querySelector('.stage-chapter');
+        const headH = header ? header.getBoundingClientRect().height + 8 : 0;
+        list.scrollTop = Math.max(0, list.scrollTop + (cr.top - lr.top) - headH);
+      };
+      if (typeof requestAnimationFrame === 'function') requestAnimationFrame(go);
+      else go();
+    }
   }
 
   renderStages() {
     const list = this.stageList;
     clear(list);
     const maxStage = this.save.maxStage;
+    const nextId = this.nextStageId();
+    this._nextCard = null;
 
     for (const st of STAGES) {
       const locked = st.id > maxStage;
@@ -1050,30 +1088,53 @@ export class Menus {
         list.append(el('div', { class: 'stage-chapter' }, `${ch.name}（${ch.from}〜${ch.to}戦）`));
       }
       const story = storyFor(st.id);
+      const isNext = !locked && !cleared && st.id === nextId;
+      const m = Math.floor(st.time / 60);
+      const s = String(st.time % 60).padStart(2, '0');
 
-      const card = el('button', {
-        class: 'stage-card', type: 'button', disabled: locked,
-      },
-        el('span', { class: 'stage-num' }, String(st.id)),
-        el('span', { class: 'stage-meta' },
-          el('div', { class: 'stage-name' }, st.name),
-          (!locked && story) ? el('div', { class: 'stage-story-title' }, story.title) : null,
-          el('div', { class: 'stage-intro' }, locked ? 'まだ開いてない。' : st.intro),
-          el('div', { class: 'stage-tags' },
-            el('span', { class: 'tag' }, `${Math.floor(st.time / 60)}分${st.time % 60}秒`),
-            boss ? el('span', { class: 'tag boss' }, boss.name) : null,
-            ch ? el('span', { class: 'tag chapter' }, ch.name) : null,
-            cleared ? el('span', { class: 'tag done' }, 'クリア済み') : null,
-          ),
-        ),
-        el('span', { class: 'stage-stars' }, cleared ? '★' : ''),
+      const tags = el('div', { class: 'stage-tags' },
+        el('span', { class: 'tag' }, `${m}分${s}秒`),
+        boss ? el('span', { class: 'tag boss' }, boss.name) : null,
       );
+      const card = el('div', {
+        class: 'stage-card'
+          + (locked ? ' locked' : '')
+          + (cleared ? ' cleared' : '')
+          + (isNext ? ' next' : ''),
+      },
+        locked ? null : el('button', {
+          class: 'stage-hit', type: 'button',
+          'aria-label': `第 ${st.id} 戦・${st.name} を選ぶ`,
+        }),
+        el('span', { class: 'stage-badge' }, String(st.id)),
+        el('span', { class: 'stage-meta' },
+          el('span', { class: 'stage-name-row' },
+            el('span', { class: 'stage-name' }, st.name),
+            isNext ? el('span', { class: 'stage-flag' }, '次はここ') : null,
+            cleared ? el('span', { class: 'stage-flag done' }, 'クリア') : null,
+          ),
+          (!locked && story) ? el('div', { class: 'stage-story-title' }, story.title) : null,
+          el('div', { class: 'stage-intro' },
+            locked ? `第 ${st.id - 1} 戦をクリアで解放` : st.intro),
+          tags,
+        ),
+        el('span', { class: 'stage-go', 'aria-hidden': 'true' }, locked ? '🔒' : '›'),
+      );
+
       if (!locked && story) {
-        const read = el('span', { class: 'stage-read', role: 'button', title: '物語を読む' }, '物語を読む');
-        read.addEventListener('click', (e) => { e.stopPropagation?.(); this.audio?.tap?.(); this.showStory(st.id, null, { readonly: true }); });
-        card.append(read);
+        const read = el('button', { class: 'stage-read', type: 'button', title: '物語を読む' }, '物語');
+        read.addEventListener('click', (e) => {
+          e.stopPropagation?.();
+          this.audio?.tap?.();
+          this.showStory(st.id, null, { readonly: true });
+        });
+        tags.append(read);
       }
-      if (!locked) card.addEventListener('click', () => { this.audio?.tap?.(); this.showLoadout(st.id); });
+      if (!locked) {
+        // カード全体を押せるようにする透明なボタン (最初の子)。「物語」はその上。
+        card.addEventListener('click', () => { this.audio?.tap?.(); this.showLoadout(st.id); });
+        if (isNext) this._nextCard = card;
+      }
       list.append(card);
     }
   }
@@ -1093,8 +1154,7 @@ export class Menus {
       ? `${dailyLabel(this.dailyDate)}・第 ${stageId} 戦・${st.name}`
       : `第 ${stageId} 戦・${st.name}`;
     this.loadoutSub.textContent = (opt.daily ? '今日は全員が同じステージ・同じ単語で挑む。' : '')
-      + '基本武器を 1 つ選択。開始時の文は武器名だけ。'
-      + '戦闘中はデッキの語を選び、文を組み立てる。';
+      + '開始時の文は武器名だけ（10 文字まで）。戦闘中に語を足して、文を伸ばす。';
 
     this.renderLoadout();
     this.hideAll();
@@ -1105,39 +1165,55 @@ export class Menus {
     const list = this.loadoutList;
     clear(list);
     const avail = startingWeaponsFor(this.stageId);
+    const ids = Object.keys(WEAPONS).filter((id) => BASIC_WEAPONS.has(WEAPONS[id].tail));
+    // 選べる武器を先に、未解放は後ろへ。選ぶまでにスクロールさせない。
+    ids.sort((a, b) => {
+      const ua = avail.includes(a) ? 0 : 1;
+      const ub = avail.includes(b) ? 0 : 1;
+      return ua - ub;
+    });
 
-    for (const id of Object.keys(WEAPONS)) {
+    for (const id of ids) {
       const d = WEAPONS[id];
-      // 基本武器 (武器語) のみ選択可能。武器語でない語を末尾にした武器は除外。
-      if (!BASIC_WEAPONS.has(d.tail)) continue;
       const usable = avail.includes(id);
       const on = this.picked.includes(id);
-      const lockedByProgress = !!d.unlock && d.unlock.stage > this.stageId;
+      const unlockAt = d.unlock?.stage;
+
+      if (!usable) {
+        // 未解放は 1 行に畳む。説明を並べると、選べる武器が下へ落ちる。
+        const card = el('button', {
+          class: 'lo-card locked', type: 'button', disabled: true,
+          title: unlockAt ? `第 ${unlockAt} 戦で解放` : d.desc,
+        },
+          el('span', { class: 'lo-name' },
+            el('span', {}, d.name),
+            el('span', { class: 'lo-kind' }, KIND_LABEL[d.kind] || d.kind)),
+          el('span', { class: 'lo-lock' }, unlockAt ? `第 ${unlockAt} 戦で解放` : '使用不可'),
+        );
+        list.append(card);
+        continue;
+      }
 
       const card = el('button', {
-        class: `lo-card${on ? ' on' : ''}`, type: 'button',
-        disabled: !usable,
-        title: lockedByProgress ? `第 ${d.unlock.stage} 戦で解放` : d.desc,
+        class: `lo-card${on ? ' on' : ''}`, type: 'button', title: d.desc,
       },
         el('div', { class: 'lo-name' },
           el('span', {}, d.name),
           el('span', { class: 'lo-kind' }, KIND_LABEL[d.kind] || d.kind)),
-        el('div', { class: 'lo-core' },
-          `初期文「${d.name}」・文 10 文字`),
-        el('div', { class: 'lo-desc' },
-          lockedByProgress ? `第 ${d.unlock.stage} 戦で解放される` : (usable ? d.desc : '使用不可')),
+        el('div', { class: 'lo-desc' }, d.desc),
       );
       if (on) card.append(el('span', { class: 'lo-check' }, '✓'));
-      else if (this.save.hasWeapon(id)) card.append(el('span', { class: 'lo-lv' }, '所持'));
 
-      if (usable) {
-        card.addEventListener('click', () => { this.audio?.tap?.(); this.togglePick(id); });
-      }
+      card.addEventListener('click', () => { this.audio?.tap?.(); this.togglePick(id); });
       list.append(card);
     }
 
-    this.loadoutCount.textContent = `${this.picked.length} / 1`;
-    this.loadoutGo.disabled = this.picked.length === 0;
+    // フッターには「何を選んだか」を出す。1 / 1 では分からない。
+    const picked = this.picked[0] ? WEAPONS[this.picked[0]] : null;
+    this.loadoutCount.textContent = picked
+      ? `選択：${picked.name}（${KIND_LABEL[picked.kind] || picked.kind}）`
+      : '武器を 1 つ選べ';
+    this.loadoutGo.disabled = !picked;
   }
 
   togglePick(id) {

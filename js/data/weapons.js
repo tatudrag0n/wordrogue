@@ -13,8 +13,8 @@
 // level を上げるほど基礎値が伸びる。文の長さは武器レベルとは無関係で 10 文字まで。
 // ============================================================================
 
-import { WEAPON_WORD_SET } from './words.core.js?v=1.81';
-import { WORDS, weaponHeadKind } from './words.js?v=1.81';
+import { WEAPON_WORD_SET } from './words.core.js?v=1.82';
+import { WORDS, weaponHeadKind } from './words.js?v=1.82';
 
 /**
  * kind の種類と挙動:

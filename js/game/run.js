@@ -12,14 +12,14 @@ import { ENEMIES } from '../data/enemies.js';
 import {
   makeWord, drawWord, drawSimple, drawWeaponWord, ELEMENTS, CONNECTOR_SET, CONNECTOR_LIST,
   WORDS, isWeaponWord, weaponHeadKind,
-} from '../data/words.js?v=1.81';
+} from '../data/words.js?v=1.82';
 import { isConnector } from '../data/words.connect.js';
-import { WEAPONS, startingWeaponsFor, WEAPON_MAX, defForForm, canCraftFrom } from '../data/weapons.js?v=1.81';
+import { WEAPONS, startingWeaponsFor, WEAPON_MAX, defForForm, canCraftFrom } from '../data/weapons.js?v=1.82';
 import { resolvePlayerStats, BASE_PLAYER } from './stats.js';
 import { normPartEntries } from './parts.js';
-import { WeaponInst } from './weapon.js?v=1.81';
-import { startWeaponMotion, motionLead, advanceWeaponMotion, motionPose, isImpactFrame } from './motions.js?v=1.81';
-import { fireWeapon, fireSubAction, damage as damageEnemy, attackShape } from './combat.js?v=1.81';
+import { WeaponInst } from './weapon.js?v=1.82';
+import { startWeaponMotion, motionLead, advanceWeaponMotion, motionPose, isImpactFrame } from './motions.js?v=1.82';
+import { fireWeapon, fireSubAction, damage as damageEnemy, attackShape } from './combat.js?v=1.82';
 import {
   makeEnemy, makeBullet, makePickup, makeField,
   updateEnemy, updateBullet, hitsEnemy, ensureHitSet, applyKnock,
@@ -1250,29 +1250,38 @@ export class Run {
   }
 
   /**
-   * 箱庭の縁から湧く座標を返す。
+   * 敵が湧く座標を返す。
    *
-   * 開いたフィールドのように庭の外へ出すことはできない (外は闇だから)。
-   * だから壁の内側から、プレイヤーの画面外 (庭が画面より広ければ) に湧く。
-   * 円ではなく「庭の外接矩形」上から位置を選ぶ — 円だと横・縁の端で
-   * ちょうど壁に接して見えてしまうため。
+   * 庭の外へは出せない (外は闇だから)。だから **プレイヤーの視界のすぐ外**、
+   * 庭の内側に湧かせる。壁まで歩かせる旧方式だと、広い庭では敵が
+   * 届くまで 10 秒以上かかり、画面に何も居ない時間ができてしまう。
+   * 視界の外に置くので「突然目の前に現れる」ことはなく、
+   * 出現の輪 (drawEnemies) が「今から来る」ことを伝える。
+   * 庭が狭くて視界の外が取れないときは、いちばん遠い点に落とす。
    */
   edgeSpawn(pad = 0) {
     const p = this.player;
     const a = this.arenaRect;
     const inset = 40 + pad;                 // 壁の厚み (26) と体の分を空ける
-    const hw = Math.max(40, a.w / 2 - inset);
-    const hh = Math.max(40, a.h / 2 - inset);
+    const vw = this.viewW || 960;
+    const vh = this.viewH || 600;
+    // 画面の外接円より少し外。広い画面でも狭い画面でも同じ理屈で外に出る。
+    const ring = Math.max(vw, vh) * 0.56 + 70;
     const min = 300;
     let best = null, bestD = -1;
-    for (let i = 0; i < 12; i++) {
-      const pt = this.arenaEdgePoint(hw, hh);
+    for (let i = 0; i < 16; i++) {
+      const ang = this.rand() * TAU;
+      const rad = ring * (0.9 + this.rand() * 0.22);
+      const raw = { x: p.x + Math.cos(ang) * rad, y: p.y + Math.sin(ang) * rad };
+      const pt = this.clampToArena(raw, inset);
       const d = Math.hypot(pt.x - p.x, pt.y - p.y);
-      if (d >= min) return pt;
+      // 画面矩形の外に出ているか (端ちょうどは外とみなす)。
+      const outside = Math.abs(pt.x - p.x) >= vw / 2 || Math.abs(pt.y - p.y) >= vh / 2;
+      if (outside && d >= min) return pt;
       if (d > bestD) { bestD = d; best = pt; }
     }
-    // 全部近すぎた (狭い庭でプレイヤーが壁際)。いちばん遠い縁から湧く。
-    return best || { x: 0, y: -hh };
+    // 全部画面内だった (狭い庭で壁際)。いちばん遠い点から湧く。
+    return best || { x: 0, y: -(a.h / 2 - inset) };
   }
 
   /** ボス・中ボスの出現位置。プレイヤーからいちばん遠い縁に置く。 */

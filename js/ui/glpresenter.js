@@ -20,7 +20,7 @@
 // ポストで正立させる)。
 // ============================================================================
 
-import { postProfileFor } from '../core/rendermode.js?v=1.81';
+import { postProfileFor } from '../core/rendermode.js?v=1.82';
 
 export const GL_SHADERS = {
   quadVs: `
@@ -276,8 +276,9 @@ export class GLPresenter {
         for (const L of opts.lights) {
           if (m >= 290) break;
           const [r, g, b] = hexToRgb(L.color);
-          const sx = L.x - opts.camX, sy = L.y - opts.camY;
-          m = this._pushQuad(m, sx - L.r, sy - L.r, L.r * 2, L.r * 2, opts.cssW, opts.cssH, r, g, b, L.alpha);
+          const z = opts.zoom || 1;
+          const sx = (L.x - opts.camX) * z, sy = (L.y - opts.camY) * z;
+          m = this._pushQuad(m, sx - L.r * z, sy - L.r * z, L.r * 2 * z, L.r * 2 * z, opts.cssW, opts.cssH, r, g, b, L.alpha);
         }
         if (m) {
           gl.enable(gl.BLEND);

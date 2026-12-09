@@ -3,8 +3,8 @@
 // ============================================================================
 
 import { $, el, clear, clamp, fmtNum, fmtTime } from '../core/util.js';
-import { KIND_LABEL } from '../data/weapons.js?v=1.81';
-import { WORDS, CATEGORIES } from '../data/words.js?v=1.81';
+import { KIND_LABEL } from '../data/weapons.js?v=1.82';
+import { WORDS, CATEGORIES } from '../data/words.js?v=1.82';
 import { statRows } from '../game/stats.js';
 import { FX_LABEL, fxLine as makeFxLine } from './labels.js';
 
@@ -266,7 +266,10 @@ export class Hud {
       this._chipNodes = report.map(({ wi }) => {
         const node = el('button', { class: 'wchip', type: 'button' },
           el('span', { class: 'wchip-lv' }, `Lv${wi.level}`),
-          el('span', { class: 'wchip-txt' }, ''),
+          el('span', { class: 'wchip-body' },
+            el('span', { class: 'wchip-txt' }, ''),
+            el('span', { class: 'wchip-meta' }, ''),
+          ),
         );
         node.addEventListener('click', () => onChipClick?.(wi));
         this.hudWeapons.append(node);
@@ -282,12 +285,12 @@ export class Hud {
         + (res.active && res.grade === 'great' ? ' great' : '')
         + (res.active && res.grade === 'idiom' ? ' idiom' : '');
       node.querySelector('.wchip-lv').textContent = `Lv${wi.level}`;
-      // 出すのは文面だけ。武器の「区分」(刃・銃などの基本の型) は出さない。
-      // 文から作った武器は頭の語が型を決めるので、区分を添えると
-      // 空の文で「刃」と出るなど、実際の攻撃とずれる。
       node.querySelector('.wchip-txt').textContent = res.active
-        ? wi.title
+        ? (wi.title || '')
         : (wi.title ? `${wi.title} — ${res.reasonText}` : res.reasonText);
+      node.querySelector('.wchip-meta').textContent = res.active
+        ? `${KIND_LABEL[res.kind] || res.kind}　威力 ${Math.round(res.stats.dmg)}`
+        : '不成文 — 語を足すか、並べ替えて';
       node.title = res.active
         ? `${res.fullText} — ${res.gradeInfo.name} / `
           + `${KIND_LABEL[res.kind] || res.kind} / 威力 ${res.stats.dmg.toFixed(0)}`

@@ -5,12 +5,12 @@
 // ============================================================================
 
 import { TAU, clamp, lerp, dist2 } from '../core/util.js';
-import { ELEMENTS, blendElementPalette } from '../data/words.js?v=1.81';
-import { FUSION_PALETTES } from '../data/fusion.js?v=1.81';
-import { KIND_GLYPH } from '../data/weapons.js?v=1.81';
-import { motionPose, crescentGeom } from '../game/motions.js?v=1.81';
-import { initialQuality, decideQuality, effectiveDpr, particleCapFor, decorFor, decalCapFor, lightBudgetFor } from '../core/quality.js?v=1.81';
-import { groundMaterialFor, materialDetailFor, materialSeedFor, generateGroundTexture, inkPlan } from './materials.js?v=1.81';
+import { ELEMENTS, blendElementPalette } from '../data/words.js?v=1.82';
+import { FUSION_PALETTES } from '../data/fusion.js?v=1.82';
+import { KIND_GLYPH } from '../data/weapons.js?v=1.82';
+import { motionPose, crescentGeom } from '../game/motions.js?v=1.82';
+import { initialQuality, decideQuality, effectiveDpr, particleCapFor, decorFor, decalCapFor, lightBudgetFor } from '../core/quality.js?v=1.82';
+import { groundMaterialFor, materialDetailFor, materialSeedFor, generateGroundTexture, inkPlan } from './materials.js?v=1.82';
 
 const NO_GHOSTS = [];
 
@@ -655,6 +655,10 @@ export class Renderer {
     this.dpr = dpr;
     this.w = w;
     this.h = h;
+    // 画面が広いほど世界を拡大して見せる。PC の大きな窓で個体が
+    // 米粒のように小さくなるのを防ぎ、紙と墨の描き込みを見せる。
+    // 小さい画面では 1 倍のまま (スマホで視界を狭めすぎない)。
+    this.zoom = zoomFor(w, h);
     this.cv.width = Math.round(w * dpr);
     this.cv.height = Math.round(h * dpr);
     this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -690,8 +694,11 @@ export class Renderer {
     return rg;
   }
 
-  /** 画面中心から端までの距離。湧き位置の計算に使う。 */
-  get viewR() { return Math.hypot(this.w, this.h) / 2; }
+  /** 画面中心から端までの距離 (ワールド座標)。湧き位置の計算に使う。 */
+  get viewR() { return Math.hypot(this.w / (this.zoom || 1), this.h / (this.zoom || 1)) / 2; }
+  /** 画面に見えている世界の幅・高さ (ワールド座標)。 */
+  get viewW() { return this.w / (this.zoom || 1); }
+  get viewH() { return this.h / (this.zoom || 1); }
 
   begin() {
     const g = this.ctx;
@@ -729,18 +736,24 @@ export class Renderer {
     // 庭の外へはカメラが出さない。庭が画面より小さければ、庭を丸ごと
     // 中央に見せる (箱庭としての外形が最初から見える)。
     const a = stageArena(run);
-    const tx = p.x - this.w / 2;
-    const ty = p.y - this.h / 2;
+    const z = this.zoom || 1;
+    const vw = this.w / z, vh = this.h / z;
+    // 向いている方向へ、ほんの少しだけ先を見せる。視界の中心が
+    // 常に体の上だと窮屈で、前方の敵が見えにくい。
+    const lead = 18;
+    const tx = p.x - vw / 2 + Math.cos(p.faceVis) * lead;
+    const ty = p.y - vh / 2 + Math.sin(p.faceVis) * lead;
     if (this._camBX == null) { this._camBX = tx; this._camBY = ty; }
     this._camBX += (tx - this._camBX) * 0.28;
     this._camBY += (ty - this._camBY) * 0.28;
-    this._camBX = clampCam(this._camBX, a.w, this.w);
-    this._camBY = clampCam(this._camBY, a.h, this.h);
+    this._camBX = clampCam(this._camBX, a.w, vw);
+    this._camBY = clampCam(this._camBY, a.h, vh);
     this.camX = this._camBX + sx;
     this.camY = this._camBY + sy;
 
     this.begin();
     g.save();
+    g.scale(z, z);
     g.translate(-this.camX, -this.camY);
     // 壁より外側は描かない。外は闇なので、壁の帯までが世界の限界。
     g.beginPath();
@@ -3283,9 +3296,42 @@ export class Renderer {
         g.fillRect(e.x - w / 2, e.y - e.r - 14, w * clamp(e.hp / e.maxHp, 0, 1), 4);
       }
 
-      this.drawEnemySentence(e, run);
     }
     g.globalAlpha = 1;
+
+    // 文の札は、体の上から別の工程で描く。敵の体に札が隠れない。
+    // 近い敵から順に置き、重なる札は省く (群れても読める札だけが残る)。
+    this.drawEnemySentences(run);
+  }
+
+  /**
+   * 見えている敵の文の札を、近い順にまとめて描く。
+   * 札どうしが重なると読めなくなるので、先に置いた札と重なるものは省く。
+   * 画面が狭い (電話の縦) ときは、出す枚数と範囲を絞る。
+   */
+  drawEnemySentences(run) {
+    const p = run.player;
+    const vw = this.w / (this.zoom || 1);
+    const range = clamp(vw * 0.55, 320, 440);
+    const list = [];
+    for (const e of run.enemies) {
+      if (e.spawned < 1 || !e.words || !e.words.length) continue;
+      const d = Math.hypot(e.x - p.x, e.y - p.y);
+      const always = e.boss || e.midBoss;
+      if (!always && d > range) continue;
+      list.push({ e, d: e.boss ? -2 : e.midBoss ? -1 : d });
+    }
+    if (!list.length) return;
+    list.sort((a, b) => a.d - b.d);
+    this._tagRects = [];
+    // 札は多く出すと群れで読めなくなる。いま攻撃している敵 (最寄り) を
+    // 含めて数枚だけ。ボス・中ボスは必ず出す。
+    const maxTags = 3;
+    this._tagTarget = run.nearestEnemy?.(p.x, p.y) || null;
+    for (let i = 0; i < list.length && i < maxTags; i++) {
+      this.drawEnemySentence(list[i].e, run);
+    }
+    this._tagTarget = null;
   }
 
   /**
@@ -3427,20 +3473,19 @@ export class Renderer {
   }
 
   /**
-   * 敵が持つ文を頭の上に描く。斬られるたびに短くなっていく。
-   * 崩れた敵は「不成文」と出る。
+   * 敵が持つ文を、頭上の「紙札」に描く。斬られるたびに短くなっていく。
+   * 崩れた敵は札が破れて「不成文」と出る。
+   *
+   * 言葉そのものが敵の正体なので、ただの小さい文字ではなく、
+   * 墨で書いた札として見せる。遠くの敵は省略し、近い敵ほど大きく読める。
    */
   drawEnemySentence(e, run) {
-    if (!e.words || !e.words.length) return;
-    // 近い敵・中ボス・ボスだけ描く。全部描くと画面が読めなくなる。
-    // dist2 は二乗距離なので、しきい値も二乗で比べる。
-    const near = dist2(e.x, e.y, run.player.x, run.player.y) <= 280 * 280;
-    if (!near && !e.boss && !e.midBoss) return;
+    if (!e.words || !e.words.length) return false;
 
     const g = this.ctx;
     const text = e.words.join('');
-    const size = e.boss ? 16 : e.midBoss ? 15 : 13;
-    const font = (px) => `700 ${px}px "Hiragino Sans", "Noto Sans JP", system-ui, sans-serif`;
+    const size = e.boss ? 20 : e.midBoss ? 18 : 15;
+    const font = (px) => `800 ${px}px "Hiragino Sans", "Noto Sans JP", system-ui, sans-serif`;
     g.save();
 
     // 突進の予備動作。赤い輪で「来る」ことを先に伝える。
@@ -3454,33 +3499,142 @@ export class Renderer {
       g.globalAlpha = 1;
     }
 
-    // canvas の font に var() は書けない。実体名を直接入れる。
+    const padX = size * 0.62;
+    const padY = size * 0.38;
+    const tw = Math.max(size + padX * 2, text.length * size * 1.02 + padX * 2);
+    const th = size + padY * 2;
+    let tagY = e.y - e.r - 18 - th / 2;
+    // 札がプレイヤーの体に重なると、自機が見えなくなる。そのときは
+    // 敵の下側へ回す (糸は下向きにつなぎ直す)。
+    const pl = run.player;
+    const coversPlayer = (cy) => Math.abs(pl.x - e.x) < tw / 2 + pl.r + 4
+      && Math.abs(pl.y - cy) < th / 2 + pl.r + 4;
+    let belowTag = false;
+    if (coversPlayer(tagY)) {
+      const below = e.y + e.r + 18 + th / 2;
+      if (!coversPlayer(below)) { tagY = below; belowTag = true; }
+    }
+    const tilt = Math.sin(e.uid * 1.7) * 0.045
+      + (e.cutFlash > 0.02 ? Math.sin(run.t * 70) * 0.03 * e.cutFlash : 0);
+    // 画面の端の敵でも、札ごと切れないように横位置を画面内へ寄せる。
+    let tagX = e.x;
+    {
+      const vw = this.w / (this.zoom || 1);
+      const lo = this.camX + tw / 2 + 6;
+      const hi = this.camX + vw - tw / 2 - 6;
+      if (hi > lo) tagX = clamp(tagX, lo, hi);
+    }
+
+    // すでに置いた札と重なるなら、この札は省く (重なった文は読めない)。
+    // ボスと中ボスは、重なっても必ず見せる。
+    const rect = { x: tagX - tw / 2 - 2, y: tagY - th / 2 - 2, w: tw + 4, h: th + 4 };
+    if (!e.boss && !e.midBoss) {
+      for (const r of this._tagRects || []) {
+        if (rect.x < r.x + r.w && rect.x + rect.w > r.x
+          && rect.y < r.y + r.h && rect.y + rect.h > r.y) {
+          g.restore();
+          return false;
+        }
+      }
+    }
+    if (!this._tagRects) this._tagRects = [];
+    this._tagRects.push(rect);
+
+    // 札と体をつなぐ糸。札が「浮いている紙」であることを示す。
+    g.globalAlpha *= 0.55;
+    g.strokeStyle = 'rgba(28, 35, 49, .55)';
+    g.lineWidth = 1;
+    g.beginPath();
+    g.moveTo(e.x, belowTag ? e.y + e.r + 2 : e.y - e.r - 2);
+    g.lineTo(tagX, belowTag ? tagY - th / 2 - 2 : tagY + th / 2 + 2);
+    g.stroke();
+    g.globalAlpha = (g.globalAlpha / 0.55);
+
+    g.translate(tagX, tagY);
+    g.rotate(tilt);
+
+    // 紙の札。少し焼けた縁と、右下の折れ。
+    // いま攻撃している敵の札は、金の縁で「狙っている相手」だと示す。
+    const isTarget = !!this._tagTarget && this._tagTarget === e;
+    const broken = !!e.broken;
+    g.fillStyle = broken ? 'rgba(244, 226, 220, .96)' : 'rgba(255, 252, 242, .97)';
+    g.strokeStyle = isTarget ? '#c99b2e'
+      : broken ? 'rgba(184, 51, 43, .8)' : 'rgba(28, 35, 49, .42)';
+    g.lineWidth = isTarget ? 2.2 : broken ? 1.6 : 1.1;
+    g.beginPath();
+    g.rect(-tw / 2, -th / 2, tw, th);
+    g.fill();
+    g.stroke();
+    // 紙の繊維を 2 本。札らしさを出す。
+    if (this.decor !== 'off') {
+      g.globalAlpha *= 0.18;
+      g.strokeStyle = '#8a6a3a';
+      g.lineWidth = 0.8;
+      for (let i = 0; i < 2; i++) {
+        const fy = (-0.2 + i * 0.42) * th;
+        g.beginPath();
+        g.moveTo(-tw / 2 + 3, fy);
+        g.lineTo(tw / 2 - 3, fy + 1.5);
+        g.stroke();
+      }
+      g.globalAlpha = (g.globalAlpha / 0.18);
+    }
+    // 朱の落款。崩れたら × に変わる。
+    g.globalAlpha *= 0.9;
+    g.fillStyle = broken ? '#b8332b' : '#c1432b';
+    const sh = Math.min(th * 0.5, 9);
+    const sx = tw / 2 - sh * 0.85;
+    g.beginPath();
+    g.rect(sx, -sh / 2, sh, sh);
+    g.fill();
+    g.fillStyle = '#fffdf7';
+    if (broken) {
+      g.strokeStyle = '#fffdf7';
+      g.lineWidth = 1.2;
+      g.beginPath();
+      g.moveTo(sx + sh * 0.28, -sh * 0.22);
+      g.lineTo(sx + sh * 0.72, sh * 0.22);
+      g.moveTo(sx + sh * 0.72, -sh * 0.22);
+      g.lineTo(sx + sh * 0.28, sh * 0.22);
+      g.stroke();
+    } else {
+      // 落款の中は、白い菱。文字を描くと 9px では潰れて読めない。
+      g.beginPath();
+      g.moveTo(sx + sh * 0.5, -sh * 0.26);
+      g.lineTo(sx + sh * 0.76, 0);
+      g.lineTo(sx + sh * 0.5, sh * 0.26);
+      g.lineTo(sx + sh * 0.24, 0);
+      g.closePath();
+      g.fill();
+    }
+    g.globalAlpha = (g.globalAlpha / 0.9);
+
+    // 本文。斬った瞬間は朱に染まる。
     g.font = font(size);
     g.textAlign = 'center';
-    g.textBaseline = 'bottom';
-    const y = e.y - e.r - (e.boss ? 22 : e.midBoss ? 20 : 16);
+    g.textBaseline = 'middle';
+    g.fillStyle = broken ? '#b8332b'
+      : e.cutFlash > 0.02 ? '#c1432b' : '#1c2331';
+    g.fillText(text, -sh * 0.35, 0.5);
 
-    // 滲み。紙なので、文字のまわりを白く抜いてから墨で書く。
-    g.lineWidth = 4.5;
-    g.strokeStyle = 'rgba(255, 253, 247, .95)';
-    g.lineJoin = 'round';
-    g.strokeText(text, e.x, y);
-
-    if (e.broken) {
+    if (broken) {
+      // 札の端を破れた鋸歯にする。
+      g.strokeStyle = 'rgba(184, 51, 43, .9)';
+      g.lineWidth = 1.8;
+      g.beginPath();
+      g.moveTo(-tw * 0.18, th / 2);
+      g.lineTo(-tw * 0.10, th / 2 - 4);
+      g.lineTo(-tw * 0.02, th / 2 + 2);
+      g.lineTo(tw * 0.08, th / 2 - 4);
+      g.stroke();
+      // 「不成文」の小札。
+      g.font = font(Math.max(9, size - 5));
       g.fillStyle = '#b8332b';
-      g.fillText(text, e.x, y);
-      g.font = font(size - 1);
-      const tag = '不成文';
-      const ty = y - size - 4;
-      g.lineWidth = 3.5;
-      g.strokeText(tag, e.x, ty);
-      g.fillText(tag, e.x, ty);
-    } else {
-      // 斬った直後は黄色く光らせる。
-      g.fillStyle = e.cutFlash > 0.02 ? '#c1432b' : '#1c2331';
-      g.fillText(text, e.x, y);
+      g.textBaseline = 'top';
+      g.fillText('不成文', 0, th / 2 + 3);
     }
     g.restore();
+    return true;
   }
 
   drawBullets(run) {
@@ -6707,6 +6861,18 @@ function stageArena(run) {
   const a = run && run.stage && run.stage.arena;
   if (a && a.w > 0 && a.h > 0) return { w: a.w, h: a.h };
   return { w: 4800, h: 3600 };
+}
+
+/** 画面の広さから、世界を何倍に拡大して見せるかを決める。 */
+function zoomFor(w, h) {
+  if (!(w > 0 && h > 0)) return 1;
+  // 1000×640 を基準に、面積の平方根でなめらかに拡大する。
+  // スマホ (狭い) では 1 倍、フル HD では 1.5 倍で頭打ち。
+  const base = clamp(Math.sqrt((w * h) / (1000 * 640)), 1, 1.5);
+  // 縦長の画面は、そのまま見せると上下が空いて戦場が遠い。
+  // 少しだけ寄せて、個体と言葉を大きく見せる。
+  const portrait = h > w * 1.25 ? 1.22 : 1;
+  return clamp(base * portrait, 1, 1.55);
 }
 
 /** カメラを庭の内側に留める。庭が画面より小さければ庭を中央に見せる。 */

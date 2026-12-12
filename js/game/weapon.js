@@ -14,9 +14,9 @@
 // 武器語が文に無いときは、その武器の既定の型を使う。
 // ============================================================================
 
-import { WEAPONS, baseStatsForLevel, lookupDef, ELEMENT_KIND, WORD_KIND, FORM_SHAPE, KIND_SHAPE, BASIC_WEAPONS, SPECIAL_SHAPE, ELEMENT_SHAPE, VERB_SHAPE, VERB_SLASH_STYLE, COMPOUND_WEAPON_KINDS, COMPOSE_KINDS, COMPOSE_PAIRS, SUB_ACTION_MUL } from '../data/weapons.js?v=1.86';
-import { evaluate, makeWord, ELEMENTS, WORDS, GRADES, PHRASE_BONUS, inCompoundSpan, isShapeWord } from '../data/words.js?v=1.86';
-import { fusionOf } from '../data/fusion.js?v=1.86';
+import { WEAPONS, baseStatsForLevel, lookupDef, ELEMENT_KIND, WORD_KIND, FORM_SHAPE, KIND_SHAPE, BASIC_WEAPONS, SPECIAL_SHAPE, ELEMENT_SHAPE, VERB_SHAPE, VERB_SLASH_STYLE, COMPOUND_WEAPON_KINDS, COMPOSE_KINDS, COMPOSE_PAIRS, SUB_ACTION_MUL } from '../data/weapons.js?v=1.87';
+import { evaluate, makeWord, ELEMENTS, WORDS, GRADES, PHRASE_BONUS, inCompoundSpan, isShapeWord } from '../data/words.js?v=1.87';
+import { fusionOf } from '../data/fusion.js?v=1.87';
 import { clamp } from '../core/util.js';
 import { Sentence, MAX_SENTENCE_LEN } from './sentence.js';
 
@@ -395,6 +395,15 @@ export class WeaponInst {
     const verbKind = special ? (PHYSICAL_VERB_KINDS.has(rawVerbKind) ? rawVerbKind : null) : rawVerbKind;
     let kind = verbKind || (compHit ? compHit.kind : null)
       || elementKind || (info && info[1]) || this.def.kind;
+    // 武器に合わない攻撃にしない (1.87)。剣から弾は飛ばない。
+    // 近接武器語の文は、動詞が射撃系でも近接の型へ戻す。威力・間隔は変えない。
+    const MELEE_KIND = {
+      刃: 'slash', 剣: 'slash', 刀: 'slash', 斧: 'smash', 槌: 'smash',
+      爪: 'slash', 牙: 'slash', 拳: 'flurry', 鋏: 'snip', 鋸: 'grind',
+      鎖: 'whip', 鞭: 'whip',
+    };
+    const RANGED_KINDS = new Set(['shot', 'pierce', 'beam', 'chain', 'bomb', 'arrow', 'bolt', 'rain']);
+    if (tail && MELEE_KIND[tail] && RANGED_KINDS.has(kind)) kind = MELEE_KIND[tail];
     // 武器語も属性語も無い文は、頭の熟語 (爆裂・貫通) が何をする文かを決める。
     if (!tail && !verb) {
       const head = (e.segments || []).find((t) => WORDS[t]?.cat !== 'connect') || null;

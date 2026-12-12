@@ -5,12 +5,12 @@
 // ============================================================================
 
 import { TAU, clamp, lerp, dist2 } from '../core/util.js';
-import { ELEMENTS, blendElementPalette } from '../data/words.js?v=1.86';
-import { FUSION_PALETTES } from '../data/fusion.js?v=1.86';
-import { KIND_GLYPH } from '../data/weapons.js?v=1.86';
-import { motionPose, crescentGeom, wrapAngle } from '../game/motions.js?v=1.86';
-import { initialQuality, decideQuality, effectiveDpr, particleCapFor, decorFor, decalCapFor, lightBudgetFor } from '../core/quality.js?v=1.86';
-import { groundMaterialFor, materialDetailFor, materialSeedFor, generateGroundTexture, inkPlan } from './materials.js?v=1.86';
+import { ELEMENTS, blendElementPalette } from '../data/words.js?v=1.87';
+import { FUSION_PALETTES } from '../data/fusion.js?v=1.87';
+import { KIND_GLYPH } from '../data/weapons.js?v=1.87';
+import { motionPose, crescentGeom, wrapAngle } from '../game/motions.js?v=1.87';
+import { initialQuality, decideQuality, effectiveDpr, particleCapFor, decorFor, decalCapFor, lightBudgetFor } from '../core/quality.js?v=1.87';
+import { groundMaterialFor, materialDetailFor, materialSeedFor, generateGroundTexture, inkPlan } from './materials.js?v=1.87';
 
 const NO_GHOSTS = [];
 
@@ -4363,6 +4363,9 @@ export class Renderer {
     // 1.79: 光の向き (左上) に合わせ、影は右下へずらす。
     this.drawSoftShadow(g, p.x + moveK * 3 + p.r * 0.22, p.y + p.r * 0.92, p.r * 1.05, p.r * 0.4, 0.55);
 
+    // 手に持っている武器。攻撃していない間も描き、いま何を持っているかを示す。
+    this.drawHeldWeapon(run, face);
+
     // 手の属性のオーラ。炎の右手なら、自機のまわりがうっすらその色になる。
     // 1.67: 単色ではなく 3 層 (芯 core → 体 mid → 縁 outer) のにじみにし、
     // 属性の象徴も小さく添える。
@@ -5246,6 +5249,41 @@ export class Renderer {
   }
 
   /**
+   * 常時表示する手元の武器。握りを手の位置に置き、刃先を向ける。
+   * 近接は構え (斜め下)、振っている間は刃の角度。射撃・術は狙いへ向ける。
+   */
+  drawHeldWeapon(run, face) {
+    const p = run.player;
+    const rep = run.weaponReport ? run.weaponReport() : [];
+    if (!rep.length) return;
+    const isOn = (r) => r.active ?? r.ok ?? r.res?.active;
+    const main = rep.find(isOn) || rep[0];
+    const res = main?.res;
+    if (!res) return;
+    const glyph = res.tail || main.wi?.def?.glyph || '刃';
+    const lv = Number(main.wi?.level) || 1;
+    const tier = lv >= 7 ? 2 : lv >= 4 ? 1 : 0;
+    const melee = ['刃', '剣', '刀', '斧', '槌', '槍', '矛', '牙', '爪', '拳', '鋏', '鋸', '鎖', '鞭'].includes(glyph);
+    const m = main.wi?.motion;
+    const pose = m ? motionPose(m) : null;
+    const attacking = pose && (pose.phase === 'windup' || pose.phase === 'strike' || pose.phase === 'follow');
+    const aim = attacking && m ? p.faceVis ?? p.face
+      : (p.castDir ?? p.faceVis ?? p.face);
+    let ang = aim;
+    if (melee) ang = attacking && pose ? pose.angle : aim + 0.85;
+    const hand = p.r * 0.72;
+    const hx = p.x + Math.cos(aim) * hand * 0.7 - Math.sin(aim) * hand * 0.42;
+    const hy = p.y + Math.sin(aim) * hand * 0.7 + Math.cos(aim) * hand * 0.42;
+    const g = this.ctx;
+    g.save();
+    g.translate(hx, hy);
+    g.rotate(ang);
+    g.scale(0.62, 0.62);
+    this.drawWeaponGlyph(g, glyph, 1, res.elementInfo?.color || '#b8381f', 0.92, 1.15, tier);
+    g.restore();
+  }
+
+  /**
    * 振る武器そのもの (drawWeaponGlyph の絵を、振りの角度に置く)。
    * 弧の帯だけでは「何で斬ったか」が読めないので、手元の武器を描く。
    * 予備動作では薄く (構えが見える)、打撃ではスマッジの残像を重ねる。
@@ -5660,10 +5698,11 @@ export class Renderer {
     // 描くのは刃を離れて飛ぶ三日月だけ。刃先から間合いの内側へ、
     // 寿命のあいだに外へ滑らせる。尾は刃先に残して「離れた」と読ませる。
     const age = clamp(1 - s.life / Math.max(0.06, s.maxLife || 0.3), 0, 1);
-    const fly = clamp(age * 1.9, 0, 1);
+    // 近接武器は刃を離さない (飛ぶ三日月 = 弾に見える)。刃の角度に沿わせる。
+    const fly = m.melee ? 0 : clamp(age * 1.9, 0, 1);
     const rFrom = reach * 0.6;
     const rTo = reach * 0.93;
-    const rOut = rFrom + (rTo - rFrom) * (fly * (2 - fly) * 0.5);
+    const rOut = m.melee ? reach * 0.86 : rFrom + (rTo - rFrom) * (fly * (2 - fly) * 0.5);
     const dir = Math.sign(head - aStart) || swingSign;
     const span = Math.min(geom.span, 0.85) * (0.7 + 0.3 * fly);
     const aMidW = head - dir * (span * 0.5 + 0.02);

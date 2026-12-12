@@ -403,6 +403,8 @@ export function startWeaponMotion(wi, res, aim, opt = {}) {
     glyph: res?.tail || wi?.def?.glyph || wi?.def?.name || '刃',
     // 見た目だけの段階 (素 / 練 / 極)。数値には使わない。
     tier: (Number(wi?.level) || 1) >= 7 ? 2 : (Number(wi?.level) || 1) >= 4 ? 1 : 0,
+    // 近接武器は軌跡を刃に付けたままにする (飛ぶ三日月にしない)。
+    melee: MELEE_GLYPHS.has(res?.tail || wi?.def?.glyph || ''),
   };
   syncMotionShape(m, reach, arc);
   wi.motionSeq = seq;
@@ -489,6 +491,9 @@ function familyOf(base, res) {
   if (kind === 'boomerang') return 'throw';
   return base.family;
 }
+
+/** 振って戦う武器語。ここに載る武器は投射物を出さない。 */
+export const MELEE_GLYPHS = new Set(['刃', '剣', '刀', '斧', '槌', '槍', '矛', '牙', '爪', '拳', '鋏', '鋸', '鎖', '鞭']);
 
 /** モーションの元になる武器の持ち方。 */
 export function motionKey(wi, res) {

@@ -5,12 +5,12 @@
 // ============================================================================
 
 import { TAU, clamp, lerp, dist2 } from '../core/util.js';
-import { ELEMENTS, blendElementPalette } from '../data/words.js?v=1.87';
-import { FUSION_PALETTES } from '../data/fusion.js?v=1.87';
-import { KIND_GLYPH } from '../data/weapons.js?v=1.87';
-import { motionPose, crescentGeom, wrapAngle } from '../game/motions.js?v=1.87';
-import { initialQuality, decideQuality, effectiveDpr, particleCapFor, decorFor, decalCapFor, lightBudgetFor } from '../core/quality.js?v=1.87';
-import { groundMaterialFor, materialDetailFor, materialSeedFor, generateGroundTexture, inkPlan } from './materials.js?v=1.87';
+import { ELEMENTS, blendElementPalette } from '../data/words.js?v=1.88';
+import { FUSION_PALETTES } from '../data/fusion.js?v=1.88';
+import { KIND_GLYPH } from '../data/weapons.js?v=1.88';
+import { motionPose, crescentGeom, wrapAngle } from '../game/motions.js?v=1.88';
+import { initialQuality, decideQuality, effectiveDpr, particleCapFor, decorFor, decalCapFor, lightBudgetFor } from '../core/quality.js?v=1.88';
+import { groundMaterialFor, materialDetailFor, materialSeedFor, generateGroundTexture, inkPlan } from './materials.js?v=1.88';
 
 const NO_GHOSTS = [];
 
@@ -5271,14 +5271,14 @@ export class Renderer {
       : (p.castDir ?? p.faceVis ?? p.face);
     let ang = aim;
     if (melee) ang = attacking && pose ? pose.angle : aim + 0.85;
-    const hand = p.r * 0.72;
+    const hand = p.r * 0.62;
     const hx = p.x + Math.cos(aim) * hand * 0.7 - Math.sin(aim) * hand * 0.42;
     const hy = p.y + Math.sin(aim) * hand * 0.7 + Math.cos(aim) * hand * 0.42;
     const g = this.ctx;
     g.save();
     g.translate(hx, hy);
     g.rotate(ang);
-    g.scale(0.62, 0.62);
+    g.scale(0.4, 0.4);
     this.drawWeaponGlyph(g, glyph, 1, res.elementInfo?.color || '#b8381f', 0.92, 1.15, tier);
     g.restore();
   }
@@ -5297,7 +5297,8 @@ export class Renderer {
     if (fam !== 'slash' && fam !== 'smash' && fam !== 'claw' && fam !== 'bite' && fam !== 'punch') return;
     // 間合いが広い武器 (槌・大斧) でも、絵が画面を埋めるほど大きくならない
     // よう上限を置く (1.84)。間合いそのものは当たり判定側の値。
-    const scale = clamp((reach * 0.74) / 30, 0.4, 3.4);
+    // 自機 (半径 13) より武器が大きく見えないよう、振りでも 1.35 倍を上限にする。
+    const scale = clamp((reach * 0.42) / 30, 0.32, 1.35);
     const head = pose.angle;
     const baseAlpha = pose.phase === 'windup' ? 0.5 : 0.95;
     // 斬撃の軌跡は、刃と同じ瞬間に描く。打撃の瞬間に初めて置くと、
@@ -6469,7 +6470,7 @@ export class Renderer {
         g.save();
         g.translate(gx, gy);
         g.rotate(aim + (pose.spin || 0));
-        this.drawWeaponGlyph(g, m.glyph, 0.9, color, 0.9 * fade * tAlpha, 1, m.tier || 0);
+        this.drawWeaponGlyph(g, m.glyph, 0.55, color, 0.9 * fade * tAlpha, 1, m.tier || 0);
         g.restore();
       } else if (m.key === 'spear') {
         // 槍 (穂先を扇状に投げる shard のとき): 引き絞って放つ所作。
@@ -6481,7 +6482,7 @@ export class Renderer {
         g.save();
         g.translate(gx, gy);
         g.rotate(aim);
-        this.drawWeaponGlyph(g, m.glyph, 0.95, color, 0.9 * fade, 1, m.tier || 0);
+        this.drawWeaponGlyph(g, m.glyph, 0.6, color, 0.9 * fade, 1, m.tier || 0);
         g.restore();
       } else if (m.key === 'staff' || m.key === 'orb') {
         // 詠唱: 足元 (玉は手元) にサークルが広がり、打撃で放出の輪になる。

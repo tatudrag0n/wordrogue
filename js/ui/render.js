@@ -5,12 +5,12 @@
 // ============================================================================
 
 import { TAU, clamp, lerp, dist2 } from '../core/util.js';
-import { ELEMENTS, blendElementPalette } from '../data/words.js?v=1.85';
-import { FUSION_PALETTES } from '../data/fusion.js?v=1.85';
-import { KIND_GLYPH } from '../data/weapons.js?v=1.85';
-import { motionPose, crescentGeom, wrapAngle } from '../game/motions.js?v=1.85';
-import { initialQuality, decideQuality, effectiveDpr, particleCapFor, decorFor, decalCapFor, lightBudgetFor } from '../core/quality.js?v=1.85';
-import { groundMaterialFor, materialDetailFor, materialSeedFor, generateGroundTexture, inkPlan } from './materials.js?v=1.85';
+import { ELEMENTS, blendElementPalette } from '../data/words.js?v=1.86';
+import { FUSION_PALETTES } from '../data/fusion.js?v=1.86';
+import { KIND_GLYPH } from '../data/weapons.js?v=1.86';
+import { motionPose, crescentGeom, wrapAngle } from '../game/motions.js?v=1.86';
+import { initialQuality, decideQuality, effectiveDpr, particleCapFor, decorFor, decalCapFor, lightBudgetFor } from '../core/quality.js?v=1.86';
+import { groundMaterialFor, materialDetailFor, materialSeedFor, generateGroundTexture, inkPlan } from './materials.js?v=1.86';
 
 const NO_GHOSTS = [];
 
@@ -729,7 +729,8 @@ export class Renderer {
     const p = run.player;
     let sx = 0, sy = 0;
     if (run.shakeAmt > 0) {
-      const s = run.shakeAmt;
+      // 画面振動は 4px まで（契約）。強さは情報、揺れすぎは読めなさ。
+      const s = Math.min(4, run.shakeAmt * 0.32);
       sx = (Math.random() - 0.5) * s;
       sy = (Math.random() - 0.5) * s;
     }
@@ -774,6 +775,7 @@ export class Renderer {
     this.step('beams', () => this.drawBeams(run));
     this.step('enemies', () => this.drawEnemies(run));
     this.step('bullets', () => this.drawBullets(run));
+    this.step('impacts', () => this.drawImpacts(run));
     this.step('wind', () => this.drawWind(run));
     this.step('player', () => this.drawPlayer(run));
     this.step('weapon-spirits', () => this.drawWeaponSpirits(run));
@@ -3637,6 +3639,102 @@ export class Renderer {
     return true;
   }
 
+  /**
+   * 着弾の形（1.86）。系統ごとに 1 つだけ。
+   * 斬 = 三日月の切れ / 打 = 放射ひび / 突 = 一文字の穴 / 射 = 薬莢と閃光 /
+   * 鞭 = 先端のしなり / 術 = 紋の輪。色だけでなく形で当たりを伝える。
+   */
+  drawImpacts(run) {
+    const list = run.impactMarks;
+    if (!list || !list.length) return;
+    const g = this.ctx;
+    const LIFE = 0.3;
+    let w = 0;
+    for (const m of list) {
+      const age = (run.t || 0) - (m.born || 0);
+      if (age < 0 || age > LIFE) continue;
+      list[w++] = m;
+      const k = 1 - age / LIFE;
+      const a = k * k;
+      const s = (m.scale || 1) * (0.7 + k * 0.6);
+      const kind = m.kind;
+      g.save();
+      g.translate(m.x, m.y);
+      g.globalAlpha = a;
+      g.lineCap = 'round';
+      if (kind === 'pierce') {
+        // 突 = 一文字の穴。
+        g.strokeStyle = 'rgba(28, 35, 49, .9)';
+        g.lineWidth = 2.2;
+        g.beginPath(); g.moveTo(-18 * s, 0); g.lineTo(18 * s, 0); g.stroke();
+        g.strokeStyle = '#fffdf7';
+        g.lineWidth = 0.9;
+        g.beginPath(); g.moveTo(-14 * s, 0); g.lineTo(14 * s, 0); g.stroke();
+        g.fillStyle = m.color;
+        g.beginPath(); g.arc(0, 0, 2.2 * s, 0, TAU); g.fill();
+      } else if (kind === 'shot' || kind === 'chain') {
+        // 射 = 薬莢と閃光 / 連鎖 = 稲妻。
+        if (kind === 'shot') {
+          g.fillStyle = '#fffdf7';
+          g.beginPath(); g.arc(0, 0, 6 * s, 0, TAU); g.fill();
+          g.strokeStyle = 'rgba(28, 35, 49, .8)';
+          g.lineWidth = 1.2;
+          g.beginPath(); g.arc(0, 0, 7 * s, 0, TAU); g.stroke();
+          g.strokeStyle = m.color;
+          g.lineWidth = 1.6;
+          for (const dx of [-10, 10]) {
+            g.beginPath(); g.moveTo(dx * s, -3 * s); g.lineTo(dx * s, 3 * s); g.stroke();
+          }
+        } else {
+          g.strokeStyle = m.color;
+          g.lineWidth = 1.8;
+          g.beginPath();
+          g.moveTo(-14 * s, -4 * s); g.lineTo(-4 * s, 1 * s); g.lineTo(-8 * s, 5 * s); g.lineTo(12 * s, -2 * s);
+          g.stroke();
+        }
+      } else if (kind === 'bomb' || kind === 'aura') {
+        // 爆 = 放射ひび / 術 = 紋の輪。
+        if (kind === 'bomb') {
+          g.strokeStyle = 'rgba(28, 35, 49, .85)';
+          g.lineWidth = 1.4;
+          for (let i = 0; i < 6; i++) {
+            const aa = (i / 6) * TAU + 0.3;
+            g.beginPath();
+            g.moveTo(Math.cos(aa) * 5 * s, Math.sin(aa) * 5 * s);
+            g.lineTo(Math.cos(aa) * 15 * s, Math.sin(aa) * 15 * s);
+            g.stroke();
+          }
+        } else {
+          g.strokeStyle = m.color;
+          g.lineWidth = 1.4;
+          g.beginPath(); g.arc(0, 0, 12 * s, 0, TAU); g.stroke();
+          g.beginPath(); g.arc(0, 0, 6 * s, 0, TAU); g.stroke();
+        }
+      } else if (kind === 'whip') {
+        // 鞭 = 先端のしなり。
+        g.strokeStyle = m.color;
+        g.lineWidth = 1.8;
+        g.beginPath();
+        g.moveTo(-14 * s, 6 * s);
+        g.quadraticCurveTo(0, -10 * s, 14 * s, 4 * s);
+        g.stroke();
+      } else {
+        // 斬 = 三日月の切れ。
+        g.strokeStyle = 'rgba(28, 35, 49, .9)';
+        g.lineWidth = 2.4;
+        g.beginPath(); g.arc(0, 0, 14 * s, -1.1, 1.1); g.stroke();
+        g.strokeStyle = '#fffdf7';
+        g.lineWidth = 1.2;
+        g.beginPath(); g.arc(0, 0, 14 * s, -0.9, 0.9); g.stroke();
+        g.strokeStyle = m.color;
+        g.lineWidth = 0.9;
+        g.beginPath(); g.arc(0, 0, 11 * s, -0.8, 0.8); g.stroke();
+      }
+      g.restore();
+    }
+    list.length = w;
+  }
+
   drawBullets(run) {
     const g = this.ctx;
     // 弾が多いときは細部を落として矩形描画にフォールバックする。
@@ -4532,7 +4630,7 @@ export class Renderer {
    * 武器 1 つの絵。原点が握り、+X が切っ先。
    * 画像ファイルを使わず、墨の線と紙色の面だけで描く。
    */
-  drawWeaponGlyph(g, glyph, scale = 1, color = '#d4a94e', alpha = 1, inkK = 1) {
+  drawWeaponGlyph(g, glyph, scale = 1, color = '#d4a94e', alpha = 1, inkK = 1, tier = 0) {
     const s = Math.max(0.4, scale);
     const ink = 'rgba(28, 35, 49, .92)';
     const pale = 'rgba(255, 253, 247, .96)';
@@ -4573,12 +4671,31 @@ export class Renderer {
     };
 
     switch (glyph) {
-      case '刃':
-        // 汎用の片刃。刀ほど反らず、剣より短い。1.84 まで絵が無く、
-        // 刃の武器だけ手元に何も持っていないように見えていた。
-        g.fillStyle = color;
-        blade(24, 2.5, 0.06);
+      case '刃': {
+        // 幅広の片刃 (鉈寄り)。峰は真っ直ぐ、刃だけが膨らむ。柄は短い。
+        // 剣 (細い諸刃 + 鍔) と 24px でも見分けられることを優先する。
+        g.fillStyle = pale;
+        g.beginPath();
+        g.moveTo(2, -4.8);
+        g.lineTo(16, -5.4);
+        g.quadraticCurveTo(25, -4.2, 30, 0.4);
+        g.quadraticCurveTo(22, 3.4, 15.5, 3.2);
+        g.lineTo(2, 2.8);
+        g.closePath();
+        g.fill(); g.stroke();
+        // 峰の線は 1 本だけ。刃側を濃くして片刃に見せる。
+        g.beginPath(); g.moveTo(3, -4.2); g.lineTo(27.6, -0.6); g.stroke();
+        g.beginPath(); g.moveTo(0.6, -5); g.lineTo(0.6, 5); g.stroke();
+        // 短い柄と柄巻き。
+        g.beginPath();
+        g.moveTo(-6.6, -1.8); g.lineTo(0.6, -1.4); g.lineTo(0.6, 1.4); g.lineTo(-6.6, 1.8);
+        g.closePath(); g.fill(); g.stroke();
+        g.globalAlpha *= 0.6;
+        for (let i = 0; i < 3; i++) {
+          g.beginPath(); g.moveTo(-5.4 + i * 1.9, -1.5); g.lineTo(-4.4 + i * 1.9, 1.5); g.stroke();
+        }
         break;
+      }
       case '刀':
         // 反りの強い日本刀。剣 (諸刃) と見分けがつくよう、片刃の曲線で描く。
         g.beginPath();
@@ -4594,10 +4711,27 @@ export class Renderer {
           g.beginPath(); g.moveTo(-7 + i * 2, -1); g.lineTo(-5.8 + i * 2, 1.6); g.stroke();
         }
         break;
-      case '剣':
+      case '剣': {
+        // 細い諸刃。幅広の刃 (刃) と分けるため、鍔と柄頭を必ず足す。
+        g.fillStyle = pale;
+        g.beginPath();
+        g.moveTo(2, -1.9);
+        g.quadraticCurveTo(15, -2.2, 27, 0);
+        g.quadraticCurveTo(15, 2.2, 2, 1.9);
+        g.closePath();
+        g.fill(); g.stroke();
+        // 峰の線 (両刃)。
+        g.beginPath(); g.moveTo(3, 0); g.lineTo(26, 0); g.stroke();
+        // 十字鍔。
+        g.beginPath(); g.moveTo(1.2, -5.2); g.lineTo(1.2, 5.2); g.stroke();
+        g.beginPath(); g.moveTo(-0.2, -4.2); g.lineTo(2.6, -4.2); g.stroke();
+        g.beginPath(); g.moveTo(-0.2, 4.2); g.lineTo(2.6, 4.2); g.stroke();
+        // 柄と柄頭。
+        g.beginPath(); g.moveTo(-8, 0); g.lineTo(1.2, 0); g.stroke();
         g.fillStyle = color;
-        blade(25, 2.3, 0.04);
+        g.beginPath(); g.arc(-8.4, 0, 1.6, 0, TAU); g.fill(); g.stroke();
         break;
+      }
       case '斧': {
         // 柄の先に、背の平らな大斧。刃こぼれは墨の線で刻む。
         g.beginPath(); g.moveTo(-11, 4); g.lineTo(11, -2); g.stroke();
@@ -4919,9 +5053,7 @@ export class Renderer {
         }
         break;
       }
-      case '還':
-      case '玉':
-      case '球': {
+      case '還': {
         g.fillStyle = pale;
         g.beginPath(); g.arc(7, 0, 6, 0, TAU); g.fill(); g.stroke();
         g.fillStyle = color;
@@ -4929,12 +5061,46 @@ export class Renderer {
         g.beginPath(); g.arc(7, 0, 3, 0, TAU); g.fill();
         break;
       }
-      case '弾':
-      case '爆': {
+      case '玉': {
+        // 玉 = 単体の球。核は 1 つ。
         g.fillStyle = pale;
-        g.beginPath(); g.ellipse(4, 0, 7, 4.5, 0, 0, TAU); g.fill(); g.stroke();
+        g.beginPath(); g.arc(7, 0, 6, 0, TAU); g.fill(); g.stroke();
         g.fillStyle = color;
-        g.beginPath(); g.arc(-1, -1, 1.8, 0, TAU); g.fill();
+        g.beginPath(); g.arc(7, 0, 2.6, 0, TAU); g.fill();
+        break;
+      }
+      case '球': {
+        // 球 = 分裂する球。核を 2 つ置き、割れる線を入れる。
+        g.fillStyle = pale;
+        g.beginPath(); g.arc(7, 0, 6.4, 0, TAU); g.fill(); g.stroke();
+        g.fillStyle = color;
+        g.beginPath(); g.arc(4.6, -1.8, 2.1, 0, TAU); g.fill();
+        g.beginPath(); g.arc(9.4, 1.8, 2.1, 0, TAU); g.fill();
+        g.beginPath(); g.moveTo(2.6, -5.4); g.lineTo(11.4, 5.4); g.stroke();
+        break;
+      }
+      case '弾': {
+        // 弾 = 弾丸。楕円 + 薬莢の縁。
+        g.fillStyle = pale;
+        g.beginPath(); g.ellipse(5, 0, 7, 4.2, 0, 0, TAU); g.fill(); g.stroke();
+        g.fillStyle = color;
+        g.beginPath(); g.arc(-1.4, 0, 1.9, 0, TAU); g.fill();
+        g.beginPath(); g.moveTo(-5.6, -3.4); g.lineTo(-5.6, 3.4); g.stroke();
+        break;
+      }
+      case '爆': {
+        // 爆 = 破裂する弾。楕円の外へ 6 本の棘。
+        g.fillStyle = pale;
+        g.beginPath(); g.ellipse(4, 0, 6.4, 4.4, 0, 0, TAU); g.fill(); g.stroke();
+        g.strokeStyle = color;
+        g.lineWidth = 1.4;
+        for (let i = 0; i < 6; i++) {
+          const aa = (i / 6) * TAU;
+          g.beginPath();
+          g.moveTo(4 + Math.cos(aa) * 5.6, Math.sin(aa) * 4.0);
+          g.lineTo(4 + Math.cos(aa) * 9.2, Math.sin(aa) * 6.8);
+          g.stroke();
+        }
         break;
       }
       case '光': {
@@ -5051,6 +5217,31 @@ export class Renderer {
         blade(23, 2.2, 0.06);
         break;
     }
+
+    // 練 (Lv4–6) = 柄に沿う属性色の象嵌 1 本。極 (Lv7–8) = 金の縁と菱形 2 つ。
+    if (tier >= 1) {
+      g.save();
+      g.globalAlpha *= 0.9;
+      g.strokeStyle = color;
+      g.lineWidth = 0.9;
+      g.beginPath(); g.moveTo(-6.6, 0); g.lineTo(0.4, 0); g.stroke();
+      g.beginPath(); g.moveTo(2.2, -3.2); g.lineTo(2.2, 3.2); g.stroke();
+      g.restore();
+    }
+    if (tier >= 2) {
+      g.save();
+      g.globalAlpha *= 0.95;
+      g.strokeStyle = '#8a5f00';
+      g.fillStyle = '#8a5f00';
+      g.lineWidth = 1;
+      g.beginPath(); g.moveTo(-7.4, -2.2); g.lineTo(-7.4, 2.2); g.stroke();
+      for (const [dx, dy] of [[-5.2, 0], [4.0, 0]]) {
+        g.beginPath();
+        g.moveTo(dx, dy - 1.1); g.lineTo(dx + 1.1, dy); g.lineTo(dx, dy + 1.1); g.lineTo(dx - 1.1, dy);
+        g.closePath(); g.fill();
+      }
+      g.restore();
+    }
     g.restore();
   }
 
@@ -5086,14 +5277,14 @@ export class Renderer {
       g.translate(s.x, s.y);
       g.rotate(m.baseAim + gh.rel);
       g.scale(scale * (1 + pose.smear * 0.5), scale);
-      this.drawWeaponGlyph(g, m.glyph, 1, color, 0.24 * pose.smear * fade, 1.4);
+      this.drawWeaponGlyph(g, m.glyph, 1, color, 0.24 * pose.smear * fade, 1.4, m.tier || 0);
       g.restore();
     }
     g.save();
     g.translate(s.x, s.y);
     g.rotate(head);
     g.scale(scale, scale);
-    this.drawWeaponGlyph(g, m.glyph, 1, color, baseAlpha * fade, 1.15);
+    this.drawWeaponGlyph(g, m.glyph, 1, color, baseAlpha * fade, 1.15, m.tier || 0);
     g.restore();
   }
 
@@ -6239,7 +6430,7 @@ export class Renderer {
         g.save();
         g.translate(gx, gy);
         g.rotate(aim + (pose.spin || 0));
-        this.drawWeaponGlyph(g, m.glyph, 0.9, color, 0.9 * fade * tAlpha);
+        this.drawWeaponGlyph(g, m.glyph, 0.9, color, 0.9 * fade * tAlpha, 1, m.tier || 0);
         g.restore();
       } else if (m.key === 'spear') {
         // 槍 (穂先を扇状に投げる shard のとき): 引き絞って放つ所作。
@@ -6251,7 +6442,7 @@ export class Renderer {
         g.save();
         g.translate(gx, gy);
         g.rotate(aim);
-        this.drawWeaponGlyph(g, m.glyph, 0.95, color, 0.9 * fade);
+        this.drawWeaponGlyph(g, m.glyph, 0.95, color, 0.9 * fade, 1, m.tier || 0);
         g.restore();
       } else if (m.key === 'staff' || m.key === 'orb') {
         // 詠唱: 足元 (玉は手元) にサークルが広がり、打撃で放出の輪になる。
@@ -6360,7 +6551,7 @@ export class Renderer {
           const gs1 = this.glowSprite(wPal.outer);
           if (gs1) { g.globalAlpha = 0.55; g.drawImage(gs1, -17, -17, 34, 34); g.globalAlpha = 1; }
           g.rotate((ball.a || 0) + run.t * 4);
-          this.drawWeaponGlyph(g, glyph, 1.2, glyphColor, 0.95);
+          this.drawWeaponGlyph(g, glyph, 1.2, glyphColor, 0.95, 1, (Number(wi.level) || 1) >= 7 ? 2 : (Number(wi.level) || 1) >= 4 ? 1 : 0);
           g.restore();
         }
         continue;
@@ -6381,7 +6572,7 @@ export class Renderer {
           if (gs2) { g.globalAlpha = 0.5; g.drawImage(gs2, -15, -15, 30, 30); g.globalAlpha = 1; }
           g.rotate(a + run.t * 5.5);
           g.scale(0.95 + orbitScale, 0.95 + orbitScale);
-          this.drawWeaponGlyph(g, glyph, 0.9 + reachK * 0.5, glyphColor, 0.9);
+          this.drawWeaponGlyph(g, glyph, 0.9 + reachK * 0.5, glyphColor, 0.9, 1, (Number(wi.level) || 1) >= 7 ? 2 : (Number(wi.level) || 1) >= 4 ? 1 : 0);
           g.restore();
         }
         continue;
@@ -6406,7 +6597,7 @@ export class Renderer {
         const a = aim + Math.PI * 0.5 + Math.sin(run.t * 1.3 + i) * 0.3;
         g.translate(p.x + Math.cos(a) * radius, p.y + Math.sin(a) * radius);
         g.rotate(a + Math.sin(run.t * 2) * 0.25);
-        this.drawWeaponGlyph(g, glyph, 0.72 + reachK * 0.3, glyphColor, 0.9);
+        this.drawWeaponGlyph(g, glyph, 0.72 + reachK * 0.3, glyphColor, 0.9, 1, (Number(wi.level) || 1) >= 7 ? 2 : (Number(wi.level) || 1) >= 4 ? 1 : 0);
         g.restore();
         continue;
       }

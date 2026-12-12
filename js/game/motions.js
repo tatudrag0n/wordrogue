@@ -401,6 +401,8 @@ export function startWeaponMotion(wi, res, aim, opt = {}) {
     elSub: res?.subElement || null,
     shape: res?.shape || 'blade',
     glyph: res?.tail || wi?.def?.glyph || wi?.def?.name || '刃',
+    // 見た目だけの段階 (素 / 練 / 極)。数値には使わない。
+    tier: (Number(wi?.level) || 1) >= 7 ? 2 : (Number(wi?.level) || 1) >= 4 ? 1 : 0,
   };
   syncMotionShape(m, reach, arc);
   wi.motionSeq = seq;

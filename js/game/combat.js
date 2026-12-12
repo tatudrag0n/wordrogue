@@ -7,9 +7,9 @@
 
 import { TAU, clamp, dist2, rng } from '../core/util.js';
 import { makeBullet, makeField, ensureHitSet, hitsEnemy, cutEnemyWords, applyKnock } from './entities.js';
-import { ELEMENTS, elementPalette } from '../data/words.js?v=1.85';
-import { VERB_SLASH_STYLE, KIND_SHAPE, SUB_ACTION_MUL, SUB_ACTION_DELAY } from '../data/weapons.js?v=1.85';
-import { startWeaponMotion, syncMotionShape } from './motions.js?v=1.85';
+import { ELEMENTS, elementPalette } from '../data/words.js?v=1.86';
+import { VERB_SLASH_STYLE, KIND_SHAPE, SUB_ACTION_MUL, SUB_ACTION_DELAY } from '../data/weapons.js?v=1.86';
+import { startWeaponMotion, syncMotionShape } from './motions.js?v=1.86';
 
 /** 秒間あたりの攻撃回数からクールダウンを計算。 */
 const cdOf = (rate) => 1 / Math.max(0.05, rate);
@@ -100,6 +100,7 @@ function elementHitFx(run, e, el, crit, elSub = null) {
       color: info.color, hit: new Set(), thin: true,
     });
   }
+
   // 風は「斬った風が抜ける」輪をひとつ。属性の意味を形にする。
   if (el === 'wind' && run.rings) {
     run.rings.push({
@@ -1415,6 +1416,19 @@ export function damage(run, e, st, opt = {}) {
   // 状態異常。
   const el = opt.element || 'none';
   const info = ELEMENTS[el];
+
+  // 着弾の形（1.86）。系統ごとに 1 つだけ残す。表示用で、計算には関与しない。
+  if (run) {
+    if (!run.impactMarks) run.impactMarks = [];
+    run.impactMarks.push({
+      x: e.x, y: e.y,
+      kind: st.kind || 'slash',
+      color: info?.color || '#b8381f',
+      born: run.t || 0,
+      scale: opt.crit ? 1.35 : 1,
+    });
+    if (run.impactMarks.length > 40) run.impactMarks.shift();
+  }
   if (info?.status) {
     switch (info.status) {
       case 'burn':

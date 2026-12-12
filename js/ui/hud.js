@@ -3,10 +3,11 @@
 // ============================================================================
 
 import { $, el, clear, clamp, fmtNum, fmtTime } from '../core/util.js';
-import { KIND_LABEL } from '../data/weapons.js?v=1.84';
-import { WORDS, CATEGORIES } from '../data/words.js?v=1.84';
+import { KIND_LABEL } from '../data/weapons.js?v=1.85';
+import { WORDS, CATEGORIES } from '../data/words.js?v=1.85';
 import { statRows } from '../game/stats.js';
 import { FX_LABEL, fxLine as makeFxLine } from './labels.js';
+import { hudAlert, hudNext, choicePreview } from './ux.js?v=1.85';
 
 export class Hud {
   constructor() {
@@ -53,6 +54,20 @@ export class Hud {
     this._chipNodes = [];
     this._statNodes = null;
     this._lastHint = '';
+    this._dangerShown = '';
+    // 3 択をキーボードでも選べる（1 / 2 / 3）。
+    window.addEventListener('keydown', (e) => {
+      if (!this.choiceBox || this.choiceBox.hidden) return;
+      if (e.ctrlKey || e.altKey || e.metaKey) return;
+      const t = e.target;
+      if (t && /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) return;
+      const n = Number(e.key);
+      if (!(n >= 1 && n <= 3)) return;
+      const card = this.choiceList?.querySelectorAll('.choice-card')[n - 1];
+      if (!card) return;
+      e.preventDefault();
+      card.click();
+    });
   }
 
   show(on) { this.root.hidden = !on; }
@@ -147,6 +162,10 @@ export class Hud {
     this.hpText.textContent = p.shield > 0.5
       ? `${Math.ceil(p.hp)} / ${p.maxHp}  (+${Math.ceil(p.shield)})`
       : `${Math.ceil(p.hp)} / ${p.maxHp}`;
+
+    // 危険と「次の一手」。3 秒見れば「まずい」と「次にすること」が分かる形で。
+    this._danger(run, hpPct);
+    this._nextAction(run, p);
 
     // 経験値
     this.xpFill.style.width = `${clamp(p.xp / p.xpNext, 0, 1) * 100}%`;
@@ -374,11 +393,15 @@ export class Hud {
         type: 'button',
         style: { borderColor: cat.color, animationDelay: `${i * 55}ms` },
         title: this.fxLine(w),
+        'aria-label': `${i + 1} 番。${w.text}（${cat.name}）${this.fxLine(w)}`,
       },
         el('span', {}, w.text),
         el('span', { class: 'choice-card-cat' }, cat.name),
         el('span', { class: 'choice-card-fx' }, this.fxLine(w)),
       );
+      const preview = choicePreview(run, w, (x) => this.fxLine(x));
+      if (preview) node.append(el('span', { class: 'ux-choice-preview' }, preview));
+      node.append(el('span', { class: 'ux-key', 'aria-hidden': 'true' }, String(i + 1)));
       if (w.cat === 'connect') node.append(el('span', { class: 'conn-mark' }, '結'));
       node.addEventListener('click', () => {
         if (full && this.forgetIndex === null) {
@@ -394,6 +417,42 @@ export class Hud {
       });
       this.choiceList.append(node);
     });
+  }
+
+  /** 危険の帯。色だけでなく「!」と文字で伝える。 */
+  _danger(run, hpPct) {
+    let text = '';
+    if (hpPct <= 15) text = `危険 — 体力 ${Math.ceil(hpPct)}%。回復か距離を`;
+    else if (hpPct <= 30) text = `体力 ${Math.ceil(hpPct)}% — 無理をしない`;
+    else if (run.boss && (run.boss.windup || 0) > 0.25) text = 'ボスの予備動作 — ダッシュで外へ';
+    else if (run.midBoss && (run.midBoss.windup || 0) > 0.25) text = '中ボスの予備動作 — 離れる';
+    if (!text) {
+      if (this._dangerShown) { hudAlert('', 'warn', 0); this._dangerShown = ''; }
+      return;
+    }
+    if (text === this._dangerShown) return;
+    this._dangerShown = text;
+    hudAlert(text, 'warn', 0);
+  }
+
+  /** 「次にすること」を 1 つだけ。用が済んだら消える。 */
+  _nextAction(run, p) {
+    const report = run.weaponReport();
+    const isOn = (r) => r.active ?? r.ok ?? r.res?.active;
+    const broken = report.filter((r) => !isOn(r)).length;
+    if (broken) { hudNext(`<b>文が崩れている</b> — <kbd>Q</kbd> で語を足す`); return; }
+    if (run.pendingChoices?.length) { hudNext(''); return; }
+    if (run.lexiconFreeCount > 0 && typeof run.canCraftFromWord === 'function'
+      && run.weapons.length < 3 && run.lexicon.some((w) => w && run.canCraftFromWord(w))) {
+      hudNext('<b>新しい武器を作れる</b> — <kbd>Q</kbd> で文を組む');
+      return;
+    }
+    if (p.stamina < 12) { hudNext('スタミナ切れ — 少し待つと回復'); return; }
+    if (!run.stage.boss && !run.endless) {
+      const left = run.stage.time - run.time;
+      if (left > 0 && left <= 10) { hudNext(`あと <b>${Math.ceil(left)} 秒</b> — 生き残る`); return; }
+    }
+    hudNext('');
   }
 
   /** 語の効果を 1 行にまとめる (3 択のカードと詳細)。 */

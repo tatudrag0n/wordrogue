@@ -6,16 +6,16 @@ import { $, el, clear, fmtNum } from '../core/util.js';
 import { STAGES } from '../data/stages.js';
 import { storyFor, chapterFor, EPILOGUE } from '../data/story.js';
 import { ENEMIES } from '../data/enemies.js';
-import { WEAPONS, BASIC_WEAPONS, startingWeaponsFor, KIND_LABEL, WEAPON_MAX } from '../data/weapons.js?v=1.84';
-import { WORDS, CATEGORIES, CONNECTOR_SET, PHRASE_BONUS } from '../data/words.js?v=1.84';
+import { WEAPONS, BASIC_WEAPONS, startingWeaponsFor, KIND_LABEL, WEAPON_MAX } from '../data/weapons.js?v=1.85';
+import { WORDS, CATEGORIES, CONNECTOR_SET, PHRASE_BONUS } from '../data/words.js?v=1.85';
 import { evaluatePart, partConnChoices } from '../game/parts.js';
 import { partEffectRows, partTotalRows } from '../game/stats.js';
 import { GrowPad } from './growpad.js';
-import { Tips } from './tips.js?v=1.84';
+import { Tips } from './tips.js?v=1.85';
 import { fetchLeaderboard } from '../core/net.js';
 import { FX_LABEL, PS_LABEL } from './labels.js';
-import { todayJST, dailyStageId, dailyLabel } from '../core/daily.js?v=1.84';
-import { buildShareCardData, buildShareText, drawShareCard } from './sharecard.js?v=1.84';
+import { todayJST, dailyStageId, dailyLabel } from '../core/daily.js?v=1.85';
+import { buildShareCardData, buildShareText, drawShareCard } from './sharecard.js?v=1.85';
 import {
   PARTS, DECK_MIN, DECK_MAX, GACHA_COST, GACHA_REFUND,
 } from '../core/save.js';
@@ -1226,7 +1226,7 @@ export class Menus {
   }
 
   // ── 結算 ────────────────────────────────────────────────────────────────
-  showResult({ cleared, run, save, isLast, ink = 0, rec = null, localRank = 0 }) {
+  showResult({ cleared, run, save, isLast, ink = 0, rec = null, localRank = 0, verdict = null }) {
     const st = run.stage;
     this._lastRec = rec;
     this._lastCleared = cleared;
@@ -1236,6 +1236,37 @@ export class Menus {
     this.resultSub.textContent = cleared
       ? `第 ${st.id} 戦・${st.name} を制した。`
       : `第 ${st.id} 戦・${st.name} で倒れた。`;
+    // 負けた理由を 1 つだけ。次の一手もここに置く。
+    const vbox = $('#resultVerdict');
+    if (vbox) {
+      clear(vbox);
+      if (verdict) {
+        vbox.hidden = false;
+        vbox.className = 'ux-verdict' + (verdict.kind === 'clear' ? ' is-clear' : '');
+        vbox.append(
+          el('span', { class: 'ux-verdict-kicker' }, verdict.kicker || ''),
+          el('h3', {}, verdict.title || ''),
+          el('p', {}, verdict.body || ''),
+        );
+        if (verdict.next && verdict.next.length) {
+          const row = el('div', { class: 'result-next' });
+          for (const [i, n] of verdict.next.entries()) {
+            const b = el('button', { class: 'btn' + (i === 0 ? ' btn-primary' : ''), type: 'button' }, n.label);
+            b.addEventListener('click', () => {
+              this.audio?.tap?.();
+              if (n.id === 'retry') this.cb.onRetry?.();
+              else if (n.id === 'howto') this.show('howto');
+              else if (n.id === 'stages') this.showStages();
+            });
+            row.append(b);
+          }
+          vbox.append(row);
+        }
+      } else {
+        vbox.hidden = true;
+      }
+    }
+
     const dailyBadge = $('#resultDaily');
     if (dailyBadge) {
       dailyBadge.hidden = !this._lastDaily;
@@ -1277,6 +1308,11 @@ export class Menus {
     const native = $('#btnShareNative');
     if (native) native.hidden = !(navigator.share && navigator.canShare);
 
+    if (verdict && verdict.next && verdict.next.length) {
+      this.resultNext.classList.remove('btn-primary');
+      const retryBtn = $('#resultRetry');
+      retryBtn?.classList.remove('btn-primary');
+    }
     const hasNext = cleared && !isLast && st.id < STAGES.length;
     this._resultHasNext = hasNext;
     this.resultNext.hidden = false;
@@ -1618,13 +1654,57 @@ export class Menus {
     dmg.onchange = () => this.save.setSetting('showDamage', dmg.checked);
     if (rm) rm.onchange = () => this.save.setSetting('renderMode', rm.value);
 
+    // 表示設定（1.85）。変えた瞬間に全画面へ効かせる。
+    const uiText = $('#setUiText');
+    const contrast = $('#setContrast');
+    const reduceMotion = $('#setReduceMotion');
+    if (uiText) {
+      uiText.value = ['sm', 'md', 'lg', 'xl'].includes(s.uiText) ? s.uiText : 'md';
+      uiText.onchange = () => {
+        this.save.setSetting('uiText', uiText.value);
+        window.__wrUx?.applyDisplaySettings?.();
+      };
+    }
+    if (contrast) {
+      contrast.checked = s.highContrast === true;
+      contrast.onchange = () => {
+        this.save.setSetting('highContrast', contrast.checked);
+        window.__wrUx?.applyDisplaySettings?.();
+      };
+    }
+    if (reduceMotion) {
+      reduceMotion.checked = s.reduceMotion === true;
+      reduceMotion.onchange = () => {
+        this.save.setSetting('reduceMotion', reduceMotion.checked);
+        window.__wrUx?.applyDisplaySettings?.();
+      };
+    }
+
+    // 破壊的操作は 2 段。1 回目で「もう一度押すと消える」、3.5 秒で戻る。
     const wipe = $('#btnWipe');
+    let wipeArmed = 0;
+    const disarm = () => {
+      clearTimeout(wipeArmed);
+      wipeArmed = 0;
+      wipe.classList.remove('armed');
+      wipe.textContent = '消去する';
+    };
     wipe.onclick = () => {
-      if (!confirm('記録をすべて消去します。よろしいですか?')) return;
+      if (!wipeArmed) {
+        wipe.classList.add('armed');
+        wipe.textContent = 'もう一度押すと消える';
+        wipeArmed = setTimeout(disarm, 3500);
+        return;
+      }
+      clearTimeout(wipeArmed);
+      wipeArmed = 0;
+      wipe.classList.remove('armed');
+      wipe.textContent = '消去する';
       this.save.reset();
       this.audio?.setVolume(0.5);
       this.renderSettings();
       this.renderTitle();
+      window.__wrUx?.announce?.('記録を消去しました');
     };
   }
 }

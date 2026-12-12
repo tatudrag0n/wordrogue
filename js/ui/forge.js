@@ -18,12 +18,12 @@
 import { $, el, clear } from '../core/util.js';
 import {
   WORDS, CATEGORIES, CONNECTOR_LIST, possibleCompounds, evaluate, makeWord,
-} from '../data/words.js?v=1.84';
+} from '../data/words.js?v=1.85';
 import { rankIndex } from '../data/ranks.js';
 import { CONNECTORS, CONNECT_ORDER } from '../data/words.connect.js';
-import { KIND_LABEL, WEAPON_MAX } from '../data/weapons.js?v=1.84';
+import { KIND_LABEL, WEAPON_MAX } from '../data/weapons.js?v=1.85';
 import { FX_LABEL, PS_LABEL } from './labels.js';
-import { keyStats } from '../game/weapon.js?v=1.84';
+import { keyStats } from '../game/weapon.js?v=1.85';
 import { SenPad } from './senpad.js';
 
 const round = (v) => (Number.isInteger(v) ? v : Math.round(v * 100) / 100);
@@ -69,6 +69,7 @@ export class Forge extends SenPad {
     // conn-pool は削除し、接続詞は語チップの直後に表示する。
     this.lexiconCount = $('#lexiconCount');
     this.detailEl = $('#forgeDetail');
+    this.statusEl = $('#forgeStatus');
     this.hintEl = $('#forgeHint');
     this.hintBtn = $('#btnForgeHint');
     this.forgetBtn = $('#btnForgeForget');
@@ -221,7 +222,50 @@ export class Forge extends SenPad {
     this.renderWeapons();
     this.renderLexicon();
     this.renderDetail();
+    this.renderStatus();
     if (this.hintOn) this.renderHint();
+  }
+
+  /**
+   * 文の状態を 1 行で。成立 / 不成文・攻撃型・届く距離・扇・理由。
+   * 語を置いた瞬間に変わる。1 本でも不成文なら「不成文」を主にする。
+   */
+  renderStatus() {
+    const box = this.statusEl;
+    if (!box || !this.run) return;
+    const report = this.run.weaponReport();
+    const isOn = (r) => r.active ?? r.ok ?? r.res?.active;
+    const broken = report.filter((r) => !isOn(r));
+    const res = broken.length ? broken[0].res : report[0]?.res;
+    if (!res) {
+      box.dataset.state = 'ng';
+      box.textContent = '武器が無い。語を並べて文を作る。';
+      return;
+    }
+    const ok = broken.length === 0 && !!res.active;
+    box.textContent = '';
+    box.append(el('b', {}, ok ? '成立' : '不成文'));
+    const title = res.title || (res.text || '').trim() || '（空の文）';
+    box.append(el('span', {}, title));
+    if (ok) {
+      box.append(el('span', { class: 'ux-fs-tag is-shu' }, KIND_LABEL[res.kind] || res.kind));
+      const reach = Math.max(0, Number(res.stats.range) || 0);
+      const bar = el('span', { class: 'ux-fs-reach', title: `届く距離 ${Math.round(reach)}` },
+        el('i', { style: { width: `${Math.min(100, Math.round((reach / 200) * 100))}%` } }));
+      box.append(el('span', {}, '届く'), bar, el('span', {}, String(Math.round(reach))));
+      const arc = Number(res.stats.arc);
+      if (Number.isFinite(arc) && arc > 0) {
+        box.append(el('span', { class: 'ux-fs-arc' }, `扇 ${Math.round((arc * 180) / Math.PI)}°`));
+      }
+      if (res.gradeInfo?.name) box.append(el('span', { class: 'ux-fs-tag' }, res.gradeInfo.name));
+    } else {
+      const why = res.reasonText || '日本語として通らない。';
+      box.append(el('span', { class: 'ux-fs-reason' },
+        `${why} — 語を足すか、接続詞を変える。`
+        + (broken.length > 1 ? `（不成文の武器が ${broken.length} 本）` : '')));
+    }
+    box.dataset.state = ok ? 'ok' : 'ng';
+    box.setAttribute('aria-label', `${ok ? '成立' : '不成文'}: ${title}`);
   }
 
   /** 置き場が属する文 (武器の文)。 */
@@ -441,7 +485,7 @@ export class Forge extends SenPad {
 
     if (this.run.weapons.length < WEAPON_MAX) {
       const row = el('div', { class: 'wrow wrow-empty' });
-      const btn = el('button', { class: 'btn btn-primary', type: 'button' },
+      const btn = el('button', { class: 'btn', type: 'button' },
         `＋ 新しい武器を作る（あと ${WEAPON_MAX - this.run.weapons.length} つ）`);
       this.makeTappable(btn, () => {
         const r = this.run.createBlankWeapon();

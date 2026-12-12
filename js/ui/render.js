@@ -5,12 +5,12 @@
 // ============================================================================
 
 import { TAU, clamp, lerp, dist2 } from '../core/util.js';
-import { ELEMENTS, blendElementPalette } from '../data/words.js?v=1.84';
-import { FUSION_PALETTES } from '../data/fusion.js?v=1.84';
-import { KIND_GLYPH } from '../data/weapons.js?v=1.84';
-import { motionPose, crescentGeom, wrapAngle } from '../game/motions.js?v=1.84';
-import { initialQuality, decideQuality, effectiveDpr, particleCapFor, decorFor, decalCapFor, lightBudgetFor } from '../core/quality.js?v=1.84';
-import { groundMaterialFor, materialDetailFor, materialSeedFor, generateGroundTexture, inkPlan } from './materials.js?v=1.84';
+import { ELEMENTS, blendElementPalette } from '../data/words.js?v=1.85';
+import { FUSION_PALETTES } from '../data/fusion.js?v=1.85';
+import { KIND_GLYPH } from '../data/weapons.js?v=1.85';
+import { motionPose, crescentGeom, wrapAngle } from '../game/motions.js?v=1.85';
+import { initialQuality, decideQuality, effectiveDpr, particleCapFor, decorFor, decalCapFor, lightBudgetFor } from '../core/quality.js?v=1.85';
+import { groundMaterialFor, materialDetailFor, materialSeedFor, generateGroundTexture, inkPlan } from './materials.js?v=1.85';
 
 const NO_GHOSTS = [];
 

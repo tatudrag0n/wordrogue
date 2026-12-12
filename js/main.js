@@ -2,22 +2,23 @@
 // ワードローグ — 起動とメインループ
 // ============================================================================
 
-import { $, clamp } from './core/util.js?v=1.84';
-import { Input } from './core/input.js?v=1.84';
-import { Audio } from './core/audio.js?v=1.84';
-import { Save } from './core/save.js?v=1.84';
-import { submitScore } from './core/net.js?v=1.84';
-import { Run } from './game/run.js?v=1.84';
-import { Renderer } from './ui/render.js?v=1.84';
-import { GLPresenter } from './ui/glpresenter.js?v=1.84';
-import { normalizeRenderMode, decideRenderMode } from './core/rendermode.js?v=1.84';
-import { Hud } from './ui/hud.js?v=1.84';
-import { Forge } from './ui/forge.js?v=1.84';
-import { Menus } from './ui/menus.js?v=1.84';
+import { $, clamp } from './core/util.js?v=1.85';
+import { Input } from './core/input.js?v=1.85';
+import { Audio } from './core/audio.js?v=1.85';
+import { Save } from './core/save.js?v=1.85';
+import { submitScore } from './core/net.js?v=1.85';
+import { Run } from './game/run.js?v=1.85';
+import { Renderer } from './ui/render.js?v=1.85';
+import { GLPresenter } from './ui/glpresenter.js?v=1.85';
+import { normalizeRenderMode, decideRenderMode } from './core/rendermode.js?v=1.85';
+import { Hud } from './ui/hud.js?v=1.85';
+import { Forge } from './ui/forge.js?v=1.85';
+import { Menus } from './ui/menus.js?v=1.85';
+import { installUx, applyDisplaySettings, hudAlert, hudNext, announce } from './ui/ux.js?v=1.85';
 
-import { STAGES } from './data/stages.js?v=1.84';
-import { dailyRng } from './core/daily.js?v=1.84';
-import { WORDS, makeWord, CONNECTOR_SET, segment } from './data/words.js?v=1.84';
+import { STAGES } from './data/stages.js?v=1.85';
+import { dailyRng } from './core/daily.js?v=1.85';
+import { WORDS, makeWord, CONNECTOR_SET, segment } from './data/words.js?v=1.85';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // 状態
@@ -119,6 +120,7 @@ function boot() {
   app.hud = new Hud();
   app.hud.bindDash(app.input);
   app.menus = new Menus({ save: app.save, audio: app.audio });
+  installUx();
   // クリア報酬は言玉の直接払い。三択の報酬画面は廃止した。
 
   // 音は最初のユーザ操作で鳴らす。
@@ -348,6 +350,8 @@ function startRun(weaponIds) {
     ...(daily ? { rng: dailyRng(daily), daily } : {}),
   });
   applyAccessibility(run);
+  hudAlert('', 'warn', 0);
+  hudNext('');
   run.viewR = app.renderer.viewR;
 
   run.onDeath = () => onRunEnd(false);
@@ -363,6 +367,8 @@ function startRun(weaponIds) {
   run.onWordChoice = (list) => {
     app.hud.forgetIndex = null;
     app.hud._choiceSig = '';
+    // 3 択が出たら初回説明を閉じる（二重モーダル禁止）。
+    if (list && list.length) app.menus?.tips?.close?.();
     if (!list.length) app.audio.tap?.();
   };
   run.onWordChoiceExpired = () => {
@@ -405,12 +411,75 @@ function startRun(weaponIds) {
 const REDUCED_MQ = (typeof window !== 'undefined' && window.matchMedia)
   ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
 function applyAccessibility(run) {
-  const reduced = !!(REDUCED_MQ && REDUCED_MQ.matches);
+  const reduced = !!(REDUCED_MQ && REDUCED_MQ.matches) || app.save.setting('reduceMotion') === true;
+  applyDisplaySettings();
   run.reducedMotion = reduced;
   run.shakeOn = !reduced && app.save.setting('screenShake') === true;
   run.reduceFlash = reduced || app.save.setting('reduceFlash') !== false;
   run.fxScale = reduced ? 0.5 : 1;
   run.showDamage = app.save.setting('showDamage') !== false;
+}
+
+/**
+ * 負けた理由を 1 つだけ決める。実測（成立・時間・被弾・討伐）から選ぶ。
+ */
+function runVerdict(run, cleared) {
+  if (!run) return null;
+  if (cleared) {
+    return {
+      kind: 'clear', kicker: '勝因',
+      title: '文が最後まで成立していた',
+      body: '武器の文が崩れないまま押し切れた。次の深度でも同じ組み方から始められる。',
+      next: [],
+    };
+  }
+  const t = Math.round(run.time || 0);
+  const kills = run.kills || 0;
+  const dmgTaken = Math.round(run.dmgTaken || 0);
+  const maxHp = Math.round(run.player?.maxHp || 1);
+  const broken = (run.weapons || []).filter((wi) => {
+    try { return !wi.resolve(run.player.stats).active; } catch { return false; }
+  }).length;
+  const seconds = t >= 60 ? `${Math.floor(t / 60)} 分 ${t % 60} 秒` : `${t} 秒`;
+  const retry = { id: 'retry', label: 'もう一戦' };
+  if (broken > 0) {
+    return {
+      kind: 'dead', kicker: '負けた理由',
+      title: '文が崩れたまま戦っていた',
+      body: `武器 ${broken} 本が不成文。${seconds}・討伐 ${kills}。語を 1 つ足せば成立する。`,
+      next: [retry, { id: 'howto', label: '組み方を見る' }],
+    };
+  }
+  if (run.boss) {
+    return {
+      kind: 'dead', kicker: '負けた理由',
+      title: 'ボスの攻撃を避けきれなかった',
+      body: `${seconds}・討伐 ${kills}。ボスの予備動作が見えたら、ダッシュで外へ。`,
+      next: [retry, { id: 'howto', label: '避け方を読む' }],
+    };
+  }
+  if (t < 25) {
+    return {
+      kind: 'dead', kicker: '負けた理由',
+      title: '立ち上がる前に囲まれた',
+      body: `${seconds}・討伐 ${kills}。序盤は広い方へ回り、敵の列を 1 本にする。`,
+      next: [retry, { id: 'stages', label: 'ステージを選ぶ' }],
+    };
+  }
+  if (dmgTaken > maxHp * 3) {
+    return {
+      kind: 'dead', kicker: '負けた理由',
+      title: '被弾が多かった',
+      body: `${seconds}・被弾 ${dmgTaken}。体力が 3 割を切ったら、回復か距離を選ぶ。`,
+      next: [retry, { id: 'howto', label: '立ち回りを読む' }],
+    };
+  }
+  return {
+    kind: 'dead', kicker: '負けた理由',
+    title: '火力が足りず長引いた',
+    body: `${seconds}・討伐 ${kills}。語を 1 つ足すか、武器をもう 1 本作ると速い。`,
+    next: [retry, { id: 'howto', label: '組み方を見る' }],
+  };
 }
 
 function onRunEnd(cleared) {
@@ -451,6 +520,7 @@ function onRunEnd(cleared) {
   });
 
   app.mode = 'result';
+  announce(cleared ? 'ステージクリア' : '力尽きた');
   // 戦闘を離れるので BGM も止める。結果画面は静かに読ませる。
   app.audio.bgmStop?.();
   app.menus.showResult({
@@ -460,12 +530,14 @@ function onRunEnd(cleared) {
     ink,
     isLast: app.run.stage.id >= STAGES.length,
     rec, localRank,
+    verdict: runVerdict(app.run, cleared),
   });
 }
 
 function openForge() {
   if (!app.run || (app.mode !== 'play' && app.mode !== 'pause')) return;
   app.input?.clear?.();
+  hudNext('');
   app.mode = 'forge';
   app.acc = 0;
   resetQuitButton();

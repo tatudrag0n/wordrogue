@@ -201,7 +201,6 @@ if (syntaxBad) {
   //   妙な刃 = 妙 + な + 刃 / 静かな刃 = 静 + かな + 刃
   // どちらも同じ文なので、「な」を な / かな に置き換えた分割が通るなら例として認める。
   const segOf = (w) => segment(w)
-    || segment(w.replace(/な/g, 'な'))
     || segment(w.replace(/な/g, 'かな'));
 
   const problems = [];

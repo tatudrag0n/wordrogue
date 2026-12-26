@@ -90,5 +90,5 @@
 - 変更は `css/uiux.css`、`js/ui/ux.js`、`index.html` の表示要素、`js/ui/{hud,forge,menus}.js`、`js/main.js` の表示フックだけ。
 - ゲームの数値・判定・経済・抽選率は変えない。
 - セーブ形式は `version: 1` のまま。設定キー（uiText / highContrast / reduceMotion）は任意。
-- `legal/`・`worker/`・`support.html`・`donate.html` は触らない。
+- `legal/`・`worker/`・`support.html` は触らない。
 - push / deploy はしない。

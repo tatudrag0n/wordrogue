@@ -1452,7 +1452,6 @@ body.touch .hud-choice-title { font-size: 1rem; }
   line-height: 1.1;
   white-space: nowrap;
 }
-.tq-donate .tq-seal { border-color: rgba(192, 138, 16, .6); color: #8a6410; }
 
 .title-record {
   display: grid;
@@ -3470,10 +3469,6 @@ html, body {
   .grow-pool { padding: 8px; }
   .grow-words { min-height: 0; }
 }
-
-/* 支援ボタン (タイトル) */
-.btn.btn-donate { border-color: var(--accent); color: var(--accent-ink); background: rgba(224,72,45,.07); }
-.btn.btn-donate:hover { background: rgba(224,72,45,.14); }
 
 /* 言葉デッキの一括操作ボタン */
 .grow-deck-actions { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }

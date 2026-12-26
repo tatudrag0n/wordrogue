@@ -13,24 +13,6 @@ CREATE INDEX IF NOT EXISTS idx_submissions_type ON submissions(type);
 CREATE INDEX IF NOT EXISTS idx_submissions_status ON submissions(status);
 CREATE INDEX IF NOT EXISTS idx_submissions_created ON submissions(created_at);
 
--- 寄付 (Stripe Checkout)
-CREATE TABLE IF NOT EXISTS donations (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
-  session_id TEXT UNIQUE,
-  amount INTEGER,
-  currency TEXT NOT NULL DEFAULT 'jpy',
-  name TEXT,
-  message TEXT,
-  email TEXT,
-  status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','paid','expired','refunded')),
-  ip_hash TEXT,
-  created_at TEXT NOT NULL DEFAULT (datetime('now'))
-);
-
-CREATE INDEX IF NOT EXISTS idx_donations_status ON donations(status);
-CREATE INDEX IF NOT EXISTS idx_donations_created ON donations(created_at);
-CREATE INDEX IF NOT EXISTS idx_donations_ip ON donations(ip_hash);
-
 -- ランキング (スコア提出)
 CREATE TABLE IF NOT EXISTS scores (
   id INTEGER PRIMARY KEY AUTOINCREMENT,

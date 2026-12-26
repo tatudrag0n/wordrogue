@@ -18,15 +18,17 @@ function corsHeaders(origin, env) {
   const allowed = (env.ALLOWED_ORIGINS || "").split(",").map((s) => s.trim()).filter(Boolean);
   let ok = allowed.includes(origin) ? origin : null;
   if (!ok && origin) {
-    // Allow Cloudflare Pages preview/deploy domains and localhost variants.
+    // 自プロジェクトの Pages デプロイ URL (<hash>.wordrogue.pages.dev) だけを許可する。
+    // 他人の *.pages.dev や任意ポートの localhost は許可しない。
     try {
       const u = new URL(origin);
-      if (u.hostname.endsWith(".pages.dev") || u.hostname === "localhost" || u.hostname === "127.0.0.1") {
+      if (u.protocol === "https:" && u.hostname.endsWith(".wordrogue.pages.dev")) {
         ok = origin;
       }
     } catch (e) {}
   }
-  if (!ok) ok = allowed[0] || "*";
+  // 許可外オリジンには ACAO を返さない (ブラウザ側でブロックされる)。
+  if (!ok) return { Vary: "Origin" };
   return {
     "Access-Control-Allow-Origin": ok,
     "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
@@ -79,7 +81,7 @@ function clientIp(request) {
   return request.headers.get("CF-Connecting-IP") || request.headers.get("x-forwarded-for") || "";
 }
 
-async function handleHealth(request, env) {
+async function handleHealth(request, env, origin) {
   return json({
     ok: true,
     service: "wordrogue-api",
@@ -88,7 +90,7 @@ async function handleHealth(request, env) {
     feedback_email: {
       configured: !!(env.EMAIL && env.FEEDBACK_EMAIL_TO && env.FEEDBACK_EMAIL_FROM),
     },
-  });
+  }, 200, origin, env);
 }
 
 // ── フィードバックのメール通知 ────────────────────────────────────────────
@@ -425,7 +427,7 @@ export default {
 
     // Route
     if (url.pathname === "/api/health" && request.method === "GET") {
-      return handleHealth(request, env);
+      return handleHealth(request, env, origin);
     }
     if (url.pathname === "/api/submit" && request.method === "POST") {
       return handleSubmit(request, env, origin, ctx);

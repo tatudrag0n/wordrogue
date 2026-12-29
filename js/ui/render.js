@@ -5,12 +5,12 @@
 // ============================================================================
 
 import { TAU, clamp, lerp, dist2 } from '../core/util.js';
-import { ELEMENTS, blendElementPalette } from '../data/words.js?v=2.35';
-import { FUSION_PALETTES } from '../data/fusion.js?v=2.35';
-import { KIND_GLYPH } from '../data/weapons.js?v=2.35';
-import { motionPose, crescentGeom, wrapAngle } from '../game/motions.js?v=2.35';
-import { initialQuality, decideQuality, effectiveDpr, particleCapFor, decorFor, decalCapFor, lightBudgetFor } from '../core/quality.js?v=2.35';
-import { groundMaterialFor, materialDetailFor, materialSeedFor, generateGroundTexture, inkPlan } from './materials.js?v=2.35';
+import { ELEMENTS, blendElementPalette } from '../data/words.js?v=2.36';
+import { FUSION_PALETTES } from '../data/fusion.js?v=2.36';
+import { KIND_GLYPH } from '../data/weapons.js?v=2.36';
+import { motionPose, crescentGeom, wrapAngle } from '../game/motions.js?v=2.36';
+import { initialQuality, decideQuality, effectiveDpr, particleCapFor, decorFor, decalCapFor, lightBudgetFor } from '../core/quality.js?v=2.36';
+import { groundMaterialFor, materialDetailFor, materialSeedFor, generateGroundTexture, inkPlan } from './materials.js?v=2.36';
 
 const NO_GHOSTS = [];
 
@@ -51,34 +51,34 @@ export class Renderer {
     if (typeof Image !== 'undefined') {
       const img = new Image();
       img.onload = () => { this._heroImg = img; };
-      img.src = 'assets/hero.webp?v=2.35';
+      img.src = 'assets/hero.webp?v=2.36';
       const wimg = new Image();
       wimg.onload = () => { this._weaponImg = wimg; };
-      wimg.src = 'assets/weapons.webp?v=2.35';
+      wimg.src = 'assets/weapons.webp?v=2.36';
       const rimg = new Image();
       rimg.onload = () => { this._heroRunImg = rimg; };
-      rimg.src = 'assets/hero-run.webp?v=2.35';
+      rimg.src = 'assets/hero-run.webp?v=2.36';
       const aimg = new Image();
       aimg.onload = () => { this._heroAttackImg = aimg; };
-      aimg.src = 'assets/hero-attack.webp?v=2.35';
+      aimg.src = 'assets/hero-attack.webp?v=2.36';
       const eimg = new Image();
       eimg.onload = () => { this._enemyImg = eimg; };
-      eimg.src = 'assets/enemies.webp?v=2.35';
+      eimg.src = 'assets/enemies.webp?v=2.36';
       const eimg2 = new Image();
       eimg2.onload = () => { this._enemyImg2 = eimg2; };
-      eimg2.src = 'assets/enemies2.webp?v=2.35';
+      eimg2.src = 'assets/enemies2.webp?v=2.36';
       const bimg = new Image();
       bimg.onload = () => { this._bossImg = bimg; };
-      bimg.src = 'assets/bosses.webp?v=2.35';
+      bimg.src = 'assets/bosses.webp?v=2.36';
       const fbimg = new Image();
       fbimg.onload = () => { this._finalBossImg = fbimg; };
-      fbimg.src = 'assets/finalbosses.webp?v=2.35';
+      fbimg.src = 'assets/finalbosses.webp?v=2.36';
       this._heroSheets = {};
       for (const [key, file] of [['back', 'hero-attack-back'], ['side', 'hero-attack-side'],
         ['thrust', 'hero-thrust'], ['ranged', 'hero-ranged'], ['heavy', 'hero-heavy'], ['whip', 'hero-whip'], ['claw', 'hero-claw'], ['tool', 'hero-tool'], ['staff', 'hero-staff']]) {
         const im = new Image();
         im.onload = () => { this._heroSheets[key] = im; };
-        im.src = 'assets/' + file + '.webp?v=2.35';
+        im.src = 'assets/' + file + '.webp?v=2.36';
       }
     }
     this.resize();
@@ -3182,7 +3182,7 @@ export class Renderer {
       const cell = (finalCell != null && e.def.id !== 'boss_slime') ? finalCell : bossCell ?? enemyCell ?? enemyCell2;
       const cols = enemyImg === this._bossImg ? 5 : enemyImg === this._finalBossImg || enemyImg === this._enemyImg2 ? 3 : 4;
       if (enemyImg && cell != null) {
-        const eh = e.r * 4.4, ew = eh;
+        const eh = e.r * 3.2, ew = eh;
         const bob = Math.sin(run.t * 6 + e.uid * 2.1) * e.r * 0.12;
         g.drawImage(enemyImg, (cell % cols) * 256, Math.floor(cell / cols) * 256, 256, 256,
           -ew / 2, -eh + e.r + bob, ew, eh);
@@ -4572,7 +4572,7 @@ export class Renderer {
       const srcImg = attacking ? attackImg : running ? this._heroRunImg : this._heroImg;
       const srcW = (attacking || running) ? srcImg.naturalWidth / 4 : srcImg.naturalWidth;
       const srcH = srcImg.naturalHeight;
-      const hh = p.r * 6.1 * (1 + castK * 0.04);
+      const hh = p.r * 4.6 * (1 + castK * 0.04);
       const hw = hh * (srcW / srcH);
       const drawHero = (dx, dy) => g.drawImage(srcImg, frame * srcW, 0, srcW, srcH, dx, dy, hw, hh);
       const flip = Math.cos(face) < -0.15 ? -1 : 1;

@@ -7,9 +7,9 @@
 
 import { TAU, clamp, dist2, rng } from '../core/util.js';
 import { makeBullet, makeField, ensureHitSet, hitsEnemy, cutEnemyWords, applyKnock } from './entities.js';
-import { ELEMENTS, elementPalette } from '../data/words.js?v=2.36';
-import { VERB_SLASH_STYLE, KIND_SHAPE, SUB_ACTION_MUL, SUB_ACTION_DELAY } from '../data/weapons.js?v=2.36';
-import { startWeaponMotion, syncMotionShape } from './motions.js?v=2.36';
+import { ELEMENTS, elementPalette } from '../data/words.js?v=2.37';
+import { VERB_SLASH_STYLE, KIND_SHAPE, SUB_ACTION_MUL, SUB_ACTION_DELAY } from '../data/weapons.js?v=2.37';
+import { startWeaponMotion, syncMotionShape } from './motions.js?v=2.37';
 
 /** 秒間あたりの攻撃回数からクールダウンを計算。 */
 const cdOf = (rate) => 1 / Math.max(0.05, rate);

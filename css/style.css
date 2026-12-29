@@ -3759,3 +3759,14 @@ html, body {
   .wrow-name { font-size: .95rem; }
   .forge-side-head h3 { font-size: 1.05rem; }
 }
+
+/* 鍛冶: タップで選んでタップで置く。札は指で押せる大きさに */
+#forge .pword { min-height: 52px; font-size: 1.25rem; }
+#forge .sen-word { min-height: 48px; font-size: 1.2rem; padding: 6px 10px; }
+#forge .sen-row { min-height: 56px; }
+#forge.placing .sen-row { outline: 2px dashed var(--accent); outline-offset: 2px; }
+#forge .pword.armed { outline: 3px solid var(--accent); }
+@media (max-width: 640px) {
+  #forge .lexicon { grid-template-columns: repeat(4, 1fr); }
+  #forge .pword { min-height: 56px; }
+}

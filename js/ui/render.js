@@ -5,12 +5,12 @@
 // ============================================================================
 
 import { TAU, clamp, lerp, dist2 } from '../core/util.js';
-import { ELEMENTS, blendElementPalette } from '../data/words.js?v=2.34';
-import { FUSION_PALETTES } from '../data/fusion.js?v=2.34';
-import { KIND_GLYPH } from '../data/weapons.js?v=2.34';
-import { motionPose, crescentGeom, wrapAngle } from '../game/motions.js?v=2.34';
-import { initialQuality, decideQuality, effectiveDpr, particleCapFor, decorFor, decalCapFor, lightBudgetFor } from '../core/quality.js?v=2.34';
-import { groundMaterialFor, materialDetailFor, materialSeedFor, generateGroundTexture, inkPlan } from './materials.js?v=2.34';
+import { ELEMENTS, blendElementPalette } from '../data/words.js?v=2.35';
+import { FUSION_PALETTES } from '../data/fusion.js?v=2.35';
+import { KIND_GLYPH } from '../data/weapons.js?v=2.35';
+import { motionPose, crescentGeom, wrapAngle } from '../game/motions.js?v=2.35';
+import { initialQuality, decideQuality, effectiveDpr, particleCapFor, decorFor, decalCapFor, lightBudgetFor } from '../core/quality.js?v=2.35';
+import { groundMaterialFor, materialDetailFor, materialSeedFor, generateGroundTexture, inkPlan } from './materials.js?v=2.35';
 
 const NO_GHOSTS = [];
 
@@ -51,34 +51,34 @@ export class Renderer {
     if (typeof Image !== 'undefined') {
       const img = new Image();
       img.onload = () => { this._heroImg = img; };
-      img.src = 'assets/hero.webp?v=2.34';
+      img.src = 'assets/hero.webp?v=2.35';
       const wimg = new Image();
       wimg.onload = () => { this._weaponImg = wimg; };
-      wimg.src = 'assets/weapons.webp?v=2.34';
+      wimg.src = 'assets/weapons.webp?v=2.35';
       const rimg = new Image();
       rimg.onload = () => { this._heroRunImg = rimg; };
-      rimg.src = 'assets/hero-run.webp?v=2.34';
+      rimg.src = 'assets/hero-run.webp?v=2.35';
       const aimg = new Image();
       aimg.onload = () => { this._heroAttackImg = aimg; };
-      aimg.src = 'assets/hero-attack.webp?v=2.34';
+      aimg.src = 'assets/hero-attack.webp?v=2.35';
       const eimg = new Image();
       eimg.onload = () => { this._enemyImg = eimg; };
-      eimg.src = 'assets/enemies.webp?v=2.34';
+      eimg.src = 'assets/enemies.webp?v=2.35';
       const eimg2 = new Image();
       eimg2.onload = () => { this._enemyImg2 = eimg2; };
-      eimg2.src = 'assets/enemies2.webp?v=2.34';
+      eimg2.src = 'assets/enemies2.webp?v=2.35';
       const bimg = new Image();
       bimg.onload = () => { this._bossImg = bimg; };
-      bimg.src = 'assets/bosses.webp?v=2.34';
+      bimg.src = 'assets/bosses.webp?v=2.35';
       const fbimg = new Image();
       fbimg.onload = () => { this._finalBossImg = fbimg; };
-      fbimg.src = 'assets/finalbosses.webp?v=2.34';
+      fbimg.src = 'assets/finalbosses.webp?v=2.35';
       this._heroSheets = {};
       for (const [key, file] of [['back', 'hero-attack-back'], ['side', 'hero-attack-side'],
         ['thrust', 'hero-thrust'], ['ranged', 'hero-ranged'], ['heavy', 'hero-heavy'], ['whip', 'hero-whip'], ['claw', 'hero-claw'], ['tool', 'hero-tool'], ['staff', 'hero-staff']]) {
         const im = new Image();
         im.onload = () => { this._heroSheets[key] = im; };
-        im.src = 'assets/' + file + '.webp?v=2.34';
+        im.src = 'assets/' + file + '.webp?v=2.35';
       }
     }
     this.resize();
@@ -2110,7 +2110,6 @@ export class Renderer {
    * 内側ほど濃く、先端に明るい縁を乗せる。
    */
   drawSlashes(run) {
-    return;
     const g = this.ctx;
     g.save();
     g.globalCompositeOperation = 'source-over';
@@ -2144,18 +2143,6 @@ export class Renderer {
       // 広がる軌跡。外周到内に向けて濃くする。
       const rOut = s.r * (1.12 - t * 0.14);
       const rIn = s.r * (0.3 + (1 - t) * 0.14);
-      const steps = 4;
-      for (let i = 0; i < steps; i++) {
-        const f = i / steps;
-        const rr = rIn + (rOut - rIn) * f;
-        g.globalAlpha = t * (0.42 - f * 0.26);
-        g.fillStyle = s.color;
-        g.beginPath();
-        g.moveTo(s.x, s.y);
-        g.arc(s.x, s.y, rr, a0, a1);
-        g.closePath();
-        g.fill();
-      }
       // 刃先の縁。紙なので白は飛ばない。墨で引いて形を立てる。
       g.globalAlpha = t * t * 0.8;
       g.strokeStyle = 'rgba(28, 35, 49, .62)';

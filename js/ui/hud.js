@@ -3,11 +3,11 @@
 // ============================================================================
 
 import { $, el, clear, clamp, fmtNum, fmtTime } from '../core/util.js';
-import { KIND_LABEL } from '../data/weapons.js?v=1.88';
-import { WORDS, CATEGORIES } from '../data/words.js?v=1.88';
+import { KIND_LABEL } from '../data/weapons.js?v=1.89';
+import { WORDS, CATEGORIES } from '../data/words.js?v=1.89';
 import { statRows } from '../game/stats.js';
 import { FX_LABEL, fxLine as makeFxLine } from './labels.js';
-import { hudAlert, hudNext, choicePreview } from './ux.js?v=1.88';
+import { hudAlert, hudNext, choicePreview } from './ux.js?v=1.89';
 
 export class Hud {
   constructor() {
@@ -81,7 +81,7 @@ export class Hud {
     if (!on) return;
     if (run?.stage) {
       this.pauseMeta.textContent = '第 ' + run.stage.id + ' 戦・' + run.stage.name
-        + ' ／ ' + run.kills + ' 討伐 ／ ' + fmtTime(run.time);
+        + ' ／ ' + run.kills + ' 討伐 ／ 経過 ' + fmtTime(run.time);
     } else if (this.pauseMeta) {
       this.pauseMeta.textContent = '';
     }

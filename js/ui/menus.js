@@ -6,16 +6,16 @@ import { $, el, clear, fmtNum } from '../core/util.js';
 import { STAGES } from '../data/stages.js';
 import { storyFor, chapterFor, EPILOGUE } from '../data/story.js';
 import { ENEMIES } from '../data/enemies.js';
-import { WEAPONS, BASIC_WEAPONS, startingWeaponsFor, KIND_LABEL, WEAPON_MAX } from '../data/weapons.js?v=1.88';
-import { WORDS, CATEGORIES, CONNECTOR_SET, PHRASE_BONUS } from '../data/words.js?v=1.88';
+import { WEAPONS, BASIC_WEAPONS, startingWeaponsFor, KIND_LABEL, WEAPON_MAX } from '../data/weapons.js?v=1.89';
+import { WORDS, CATEGORIES, CONNECTOR_SET, PHRASE_BONUS } from '../data/words.js?v=1.89';
 import { evaluatePart, partConnChoices } from '../game/parts.js';
 import { partEffectRows, partTotalRows } from '../game/stats.js';
 import { GrowPad } from './growpad.js';
-import { Tips } from './tips.js?v=1.88';
+import { Tips } from './tips.js?v=1.89';
 import { fetchLeaderboard } from '../core/net.js';
 import { FX_LABEL, PS_LABEL } from './labels.js';
-import { todayJST, dailyStageId, dailyLabel } from '../core/daily.js?v=1.88';
-import { buildShareCardData, buildShareText, drawShareCard } from './sharecard.js?v=1.88';
+import { todayJST, dailyStageId, dailyLabel } from '../core/daily.js?v=1.89';
+import { buildShareCardData, buildShareText, drawShareCard } from './sharecard.js?v=1.89';
 import {
   PARTS, DECK_MIN, DECK_MAX, GACHA_COST, GACHA_REFUND,
 } from '../core/save.js';
@@ -256,7 +256,8 @@ export class Menus {
     this.rankStage?.addEventListener('change', () => this.renderRank());
 
     this.loadoutGo.addEventListener('click', () => { tap(); this.showStory(this.stageId, () => this.cb.onStart?.(this.picked.slice())); });
-    $('#storyGo')?.addEventListener('click', () => { tap(); this.closeStory(true); });
+    $('#storyGo')?.addEventListener('click', () => { tap(); this.advanceStory(); });
+    $('#storyBody')?.addEventListener('click', () => { tap(); this.advanceStory(); });
     $('#storySkip')?.addEventListener('click', () => { tap(); this.closeStory(true); });
     $('#storyClose')?.addEventListener('click', () => { tap(); this.closeStory(false); });
 
@@ -973,16 +974,45 @@ export class Menus {
     if (this.storyChapter) {
       this.storyChapter.textContent = `${data.chapter ? data.chapter.name + ' ・ ' : ''}第 ${stageId} 戦${st ? ' ・ ' + st.name : ''}`;
     }
-    if (this.storyBody) {
-      clear(this.storyBody);
-      data.lines.forEach((line, i) => {
-        this.storyBody.append(el('p', { class: 'story-line', style: { animationDelay: (i * 0.12) + 's' } }, line));
-      });
-    }
-    if (this.storyGo) this.storyGo.textContent = this._storyReadonly ? 'とじる' : '出発する';
+    this._storyLines = data.lines;
+    this._storyPage = 0;
+    const scene = $('#storyScene');
+    if (scene) scene.dataset.chapter = data.chapter ? data.chapter.id : '';
+    this.renderStoryPage();
     if (this.storySkip) this.storySkip.hidden = this._storyReadonly;
     this.audio?.uiOpen?.();
     return true;
+  }
+
+  renderStoryPage() {
+    const lines = this._storyLines || [];
+    const page = Math.min(this._storyPage || 0, Math.max(0, lines.length - 1));
+    this._storyPage = page;
+    if (this.storyBody) {
+      clear(this.storyBody);
+      const line = lines[page] || '';
+      const quoted = line.includes('「');
+      this.storyBody.append(el('p', { class: 'story-line' + (quoted ? ' story-dialogue' : '') }, line));
+    }
+    const dots = $('#storyDots');
+    if (dots) {
+      clear(dots);
+      lines.forEach((_, i) => dots.append(el('span', { class: 'story-dot' + (i === page ? ' on' : '') })));
+    }
+    const last = page >= lines.length - 1;
+    if (this.storyGo) {
+      this.storyGo.textContent = last ? (this._storyReadonly ? 'とじる' : '出発する') : 'つぎへ';
+    }
+  }
+
+  advanceStory() {
+    const lines = this._storyLines || [];
+    if ((this._storyPage || 0) < lines.length - 1) {
+      this._storyPage++;
+      this.renderStoryPage();
+      return;
+    }
+    this.closeStory(true);
   }
 
   closeStory(proceed) {
@@ -1038,6 +1068,8 @@ export class Menus {
     }
     const dailyNote = $('#dailyNote');
     if (dailyNote) dailyNote.textContent = '毎日0時 (JST) に更新。全員が同じステージ・同じ単語で挑む。';
+    const rec = document.querySelector('.title-record');
+    if (rec) rec.hidden = !(d.totalRuns > 0);
     $('#recBest').textContent = fmtNum(d.bestScore);
     $('#recClear').textContent = String(d.clearedStages.length);
     $('#recKills').textContent = fmtNum(d.totalKills);

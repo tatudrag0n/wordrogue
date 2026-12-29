@@ -5,14 +5,21 @@
 // ============================================================================
 
 import { TAU, clamp, lerp, dist2 } from '../core/util.js';
-import { ELEMENTS, blendElementPalette } from '../data/words.js?v=1.88';
-import { FUSION_PALETTES } from '../data/fusion.js?v=1.88';
-import { KIND_GLYPH } from '../data/weapons.js?v=1.88';
-import { motionPose, crescentGeom, wrapAngle } from '../game/motions.js?v=1.88';
-import { initialQuality, decideQuality, effectiveDpr, particleCapFor, decorFor, decalCapFor, lightBudgetFor } from '../core/quality.js?v=1.88';
-import { groundMaterialFor, materialDetailFor, materialSeedFor, generateGroundTexture, inkPlan } from './materials.js?v=1.88';
+import { ELEMENTS, blendElementPalette } from '../data/words.js?v=1.89';
+import { FUSION_PALETTES } from '../data/fusion.js?v=1.89';
+import { KIND_GLYPH } from '../data/weapons.js?v=1.89';
+import { motionPose, crescentGeom, wrapAngle } from '../game/motions.js?v=1.89';
+import { initialQuality, decideQuality, effectiveDpr, particleCapFor, decorFor, decalCapFor, lightBudgetFor } from '../core/quality.js?v=1.89';
+import { groundMaterialFor, materialDetailFor, materialSeedFor, generateGroundTexture, inkPlan } from './materials.js?v=1.89';
 
 const NO_GHOSTS = [];
+
+// 武器スプライト (assets/weapons.png, 6列x3行) の並び。
+const WEAPON_CELLS = {
+  刃: 0, 剣: 1, 刀: 2, 斧: 3, 槌: 4, 牙: 5,
+  爪: 6, 拳: 7, 鋏: 8, 鋸: 9, 銃: 10, 杖: 11,
+  弓: 12, 槍: 13, 矛: 14, 針: 15, 鞭: 16, 鎖: 17,
+};
 
 export class Renderer {
   /** @param {HTMLCanvasElement} canvas */
@@ -39,6 +46,16 @@ export class Renderer {
     this._static = null;      // 静的レイヤー (地面+庭+壁) の事前描画
     this._shadowSprite = undefined;
     this._glowSprites = new Map();
+    // 主人公 (弟) の立ち絵。読み込めるまでは従来の墨玉で代替する。
+    this._heroImg = null;
+    if (typeof Image !== 'undefined') {
+      const img = new Image();
+      img.onload = () => { this._heroImg = img; };
+      img.src = 'assets/hero.png';
+      const wimg = new Image();
+      wimg.onload = () => { this._weaponImg = wimg; };
+      wimg.src = 'assets/weapons.png';
+    }
     this.resize();
   }
 
@@ -4478,106 +4495,44 @@ export class Renderer {
     const blink = p.invuln > 0 && Math.floor(p.invuln * 18) % 2 === 0;
     g.save();
     g.globalAlpha = blink ? 0.4 : 1;
-    // 歩くと上下に小さく弾み、ダッシュでは進行方向へ伸びる。
-    // 攻撃の瞬間はわずかに膨らんで「振った」勢いを出す (点滅ではなく形)。
-    const bobY = Math.sin(p.anim * 11) * 1.2 * moveK;
+    const bobY = Math.sin(p.anim * 11) * 1.6 * moveK;
     const castK = clamp((p.castFlash || 0) / 0.18, 0, 1);
-    const stretch = 1 + moveK * 0.08 + (p.dashing ? 0.08 : 0) + castK * 0.06;
-    g.translate(p.x, p.y + bobY);
-    g.rotate(face);
-    g.scale(stretch, 1 / stretch * (1 - moveK * 0.02));
-
-    // 自機は墨の玉。紙の上でいちばん濃く見えるように、周囲だけを白く抜く。
-    // 陰と照りと筆の毛で、置かれている質感を出す。
-    g.globalAlpha = 0.9;
-    g.fillStyle = 'rgba(255, 253, 247, .95)';
-    g.beginPath();
-    g.arc(0, 0, p.r + 3.5, 0, TAU);
-    g.fill();
-    g.globalAlpha = 1;
-    const bodyCol = p.flash > 0.05 ? '#b8332b' : '#1c2331';
-    g.fillStyle = bodyCol;
-    g.beginPath();
-    g.arc(0, 0, p.r, 0, TAU);
-    g.fill();
-    // 下側の陰と上側の照り。球の丸み。
-    g.save();
-    g.beginPath();
-    g.arc(0, 0, p.r, 0, TAU);
-    g.clip();
-    g.globalAlpha = 0.24;
-    g.fillStyle = '#0d1118';
-    g.beginPath();
-    g.arc(p.r * 0.26, p.r * 0.34, p.r * 0.96, 0, TAU);
-    g.fill();
-    g.globalAlpha = 0.26;
-    g.fillStyle = '#fdfbf4';
-    g.beginPath();
-    g.ellipse(-p.r * 0.3, -p.r * 0.42, p.r * 0.5, p.r * 0.28, -0.5, 0, TAU);
-    g.fill();
-    // 墨の溜まりと抜け (1.80)。自機の墨にも濃淡のムラを持たせる。
-    if (this.decor !== 'off') {
-      const plan = inkPlan(3.7, p.r);
-      for (const pl of plan.pools) {
-        g.globalAlpha = pl.a * 0.8;
-        g.fillStyle = '#05070b';
-        g.beginPath();
-        g.arc(pl.dx, pl.dy, pl.rr, 0, TAU);
-        g.fill();
+    if (this._heroImg) {
+      // 主人公は人。立ち絵をそのまま立て、向きは左右反転と傾きで示す。
+      const hh = p.r * 6.1 * (1 + castK * 0.04);
+      const hw = hh * (this._heroImg.naturalWidth / this._heroImg.naturalHeight);
+      const flip = Math.cos(face) < -0.15 ? -1 : 1;
+      const lean = clamp(p.vx / 900, -0.14, 0.14) + castK * Math.cos(face) * 0.05;
+      g.translate(p.x, p.y + p.r * 1.12 + bobY);
+      g.rotate(lean);
+      g.scale(flip, 1);
+      if (p.flash > 0.05) g.globalAlpha *= 0.55;
+      // 淡い地面でも主人公が立つよう、墨の縁取りと彩度を足す。
+      g.save();
+      g.globalAlpha *= 0.5;
+      g.filter = 'brightness(0)';
+      for (const [ox, oy] of [[-1.6, 0], [1.6, 0], [0, -1.6], [0, 1.6]]) {
+        g.drawImage(this._heroImg, -hw / 2 + ox, -hh + oy, hw, hh);
       }
-      for (const f of plan.flecks) {
-        g.globalAlpha = f.a + 0.05;
-        g.fillStyle = '#fdfbf4';
-        g.beginPath();
-        g.arc(f.dx, f.dy, f.rr, 0, TAU);
-        g.fill();
+      g.restore();
+      g.save();
+      g.filter = 'saturate(1.3) contrast(1.1)';
+      g.drawImage(this._heroImg, -hw / 2, -hh, hw, hh);
+      g.restore();
+      if (p.flash > 0.05) {
+        g.globalAlpha = 0.35;
+        g.fillStyle = '#b8332b';
+        g.beginPath(); g.ellipse(0, -hh * 0.5, hw * 0.42, hh * 0.48, 0, 0, TAU); g.fill();
       }
+    } else {
+      // 画像が読めるまでの代替 (墨玉)。
+      g.translate(p.x, p.y + bobY);
+      g.fillStyle = p.flash > 0.05 ? '#b8332b' : '#1c2331';
+      g.beginPath(); g.arc(0, 0, p.r, 0, TAU); g.fill();
+      g.fillStyle = '#fdfbf4';
+      g.beginPath(); g.arc(p.r * 0.3, -p.r * 0.25, p.r * 0.16, 0, TAU); g.fill();
+      g.beginPath(); g.arc(p.r * 0.3, p.r * 0.25, p.r * 0.16, 0, TAU); g.fill();
     }
-    g.restore();
-    // 筆の毛。縁の内側に短い弧を 4 本。
-    g.globalAlpha = 0.3;
-    g.strokeStyle = 'rgba(253, 251, 244, .5)';
-    g.lineWidth = 1;
-    for (let i = 0; i < 4; i++) {
-      const a = 0.9 + i * 1.63;
-      g.beginPath();
-      g.arc(0, 0, p.r * 0.82, a, a + 0.44);
-      g.stroke();
-    }
-    g.strokeStyle = 'rgba(13, 17, 24, .8)';
-    for (let i = 0; i < 3; i++) {
-      const a = 3.3 + i * 1.9;
-      g.beginPath();
-      g.arc(0, 0, p.r * 0.86, a, a + 0.4);
-      g.stroke();
-    }
-    g.globalAlpha = 1;
-
-    // 前方の金の筆先。トゲではなく、筆がそりたつように幅を持たせる。
-    g.fillStyle = '#e8b425';
-    g.beginPath();
-    g.moveTo(p.r * 0.34, -p.r * 0.56);
-    g.quadraticCurveTo(p.r * 1.42, -p.r * 0.24, p.r * 1.62, 0);
-    g.quadraticCurveTo(p.r * 1.42, p.r * 0.24, p.r * 0.34, p.r * 0.56);
-    g.closePath();
-    g.fill();
-    g.strokeStyle = 'rgba(28, 35, 49, .6)';
-    g.lineWidth = 1.2;
-    g.lineJoin = 'round';
-    g.stroke();
-    // 筆先の照り。
-    g.globalAlpha = 0.65;
-    g.fillStyle = '#fdfbf4';
-    g.beginPath();
-    g.ellipse(p.r * 1.05, -p.r * 0.16, p.r * 0.3, p.r * 0.09, 0.12, 0, TAU);
-    g.fill();
-    g.globalAlpha = 1;
-
-    // 目。進行方向へ 2 つ。ときどき瞬きする。
-    const blinkEye = Math.sin(p.anim * 1.7 + 2.1) > 0.982;
-    const er = p.r * 0.21;
-    this.inkEye(g, p.r * 0.52, -p.r * 0.42, er, 0, { drowsy: blinkEye, wide: 1.05 });
-    this.inkEye(g, p.r * 0.52, p.r * 0.42, er, 0, { drowsy: blinkEye, wide: 1.05 });
     g.restore();
     g.globalAlpha = 1;
 
@@ -4635,6 +4590,31 @@ export class Renderer {
    */
   drawWeaponGlyph(g, glyph, scale = 1, color = '#d4a94e', alpha = 1, inkK = 1, tier = 0) {
     const s = Math.max(0.4, scale);
+    const cell = WEAPON_CELLS[glyph];
+    if (this._weaponImg && cell != null) {
+      const cw = this._weaponImg.naturalWidth / 6;
+      const ch = this._weaponImg.naturalHeight / 3;
+      g.save();
+      g.scale(s, s);
+      g.globalAlpha *= alpha;
+      // 握りが原点、切っ先が +X。絵の全長を約36単位に合わせる。
+      g.save();
+      g.globalAlpha *= 0.32;
+      g.filter = 'brightness(0)';
+      g.drawImage(this._weaponImg, (cell % 6) * cw, Math.floor(cell / 6) * ch, cw, ch,
+        -4.2, -8.2, 36, 18);
+      g.restore();
+      g.drawImage(this._weaponImg, (cell % 6) * cw, Math.floor(cell / 6) * ch, cw, ch,
+        -5, -9, 36, 18);
+      if (tier > 0) {
+        g.globalAlpha *= 0.35 + tier * 0.2;
+        g.strokeStyle = '#d4a94e';
+        g.lineWidth = 1.1;
+        g.beginPath(); g.moveTo(-3, 7.5); g.lineTo(29, 7.5); g.stroke();
+      }
+      g.restore();
+      return;
+    }
     const ink = 'rgba(28, 35, 49, .92)';
     const pale = 'rgba(255, 253, 247, .96)';
     g.save();
@@ -5278,7 +5258,7 @@ export class Renderer {
     g.save();
     g.translate(hx, hy);
     g.rotate(ang);
-    g.scale(0.4, 0.4);
+    g.scale(0.9, 0.9);
     this.drawWeaponGlyph(g, glyph, 1, res.elementInfo?.color || '#b8381f', 0.92, 1.15, tier);
     g.restore();
   }
@@ -5298,7 +5278,7 @@ export class Renderer {
     // 間合いが広い武器 (槌・大斧) でも、絵が画面を埋めるほど大きくならない
     // よう上限を置く (1.84)。間合いそのものは当たり判定側の値。
     // 自機 (半径 13) より武器が大きく見えないよう、振りでも 1.35 倍を上限にする。
-    const scale = clamp((reach * 0.42) / 30, 0.32, 1.35);
+    const scale = clamp((reach * 0.58) / 30, 0.45, 1.8);
     const head = pose.angle;
     const baseAlpha = pose.phase === 'windup' ? 0.5 : 0.95;
     // 斬撃の軌跡は、刃と同じ瞬間に描く。打撃の瞬間に初めて置くと、
@@ -5319,12 +5299,8 @@ export class Renderer {
       this.drawWeaponGlyph(g, m.glyph, 1, color, 0.24 * pose.smear * fade, 1.4, m.tier || 0);
       g.restore();
     }
-    g.save();
-    g.translate(s.x, s.y);
-    g.rotate(head);
-    g.scale(scale, scale);
-    this.drawWeaponGlyph(g, m.glyph, 1, color, baseAlpha * fade, 1.15, m.tier || 0);
-    g.restore();
+    // 武器そのものは手元 (drawHeldWeapon) が振りの角度で描く。
+    // ここでもう1本描くと、体から離れた刃が浮いて見える。
   }
 
   /**
@@ -5614,8 +5590,8 @@ export class Renderer {
     const p = pal || { core: '#fffdf7', mid: color, outer: color };
     const layers = this.elLayers();
     // 墨の縁。帯の外側と内側の両方に 1 歩だけはみ出させる。
-    this.bandPath(g, cx, cy, r + 1.15, span, thick + 2.3, aMid);
-    g.globalAlpha = alpha * 0.62;
+    this.bandPath(g, cx, cy, r + 0.6, span, thick + 1.2, aMid);
+    g.globalAlpha = alpha * 0.28;
     g.fillStyle = 'rgba(28, 35, 49, .92)';
     g.fill();
     // 体。縁の内側を属性色 (無属性は刃の色) で埋める。
@@ -5710,7 +5686,7 @@ export class Renderer {
     const fade2 = fade * (1 - clamp((age - 0.55) / 0.45, 0, 1));
     if (fade2 > 0.01) {
       this.drawCrescent(g, s.x, s.y, rOut, span,
-        geom.thick * (0.85 - 0.25 * fly), aMidW, pal, color, 0.9 * fade2);
+        geom.thick * (0.5 - 0.15 * fly), aMidW, pal, color, 0.5 * fade2);
       // 飛沫は三日月の外側へ、少し遅れて付いてくる。
       g.globalAlpha = 0.35 * fade2;
       g.fillStyle = 'rgba(28, 35, 49, .8)';
@@ -5989,7 +5965,7 @@ export class Renderer {
     // 層の順番は 墨 (太) → 色 (中) → 紙の照り (細)。紙を中に置くと、白い
     // 紙の上で帯が白く飛んで、軌跡がほとんど見えなかった (1.84 で入れ替え)。
     const layers = [
-      [13.0 * wK, 'rgba(28, 35, 49, .58)', 0.5],
+      [9.5 * wK, 'rgba(28, 35, 49, .58)', 0.22],
       [8.6 * wK, color, bodyA],
       [1.1 * wK, 'rgba(255, 253, 247, .95)', 0.9],
     ];

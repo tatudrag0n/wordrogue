@@ -410,7 +410,15 @@ sec('語の意味が部位の能力になる');
     { word: makeWord('刃'), conn: null },
   ];
   const tailedRes = tailed.resolve({ ...BASE_PLAYER });
-  ok(tailedRes.kind === 'pierce', `「貫通する刃」が斬撃のまま: ${tailedRes.kind}`);
+  // 近接武器語は射撃系の動詞でも近接の型へ戻る (1.87)。槍なら貫通のまま。
+  ok(tailedRes.kind === 'slash', `「貫通する刃」が近接へ戻らない: ${tailedRes.kind}`);
+  const speared = new WeaponInst('form:槍');
+  speared.sentence.entries = [
+    { word: makeWord('貫'), conn: null },
+    { word: makeWord('通'), conn: makeWord('する') },
+    { word: makeWord('槍'), conn: null },
+  ];
+  ok(speared.resolve({ ...BASE_PLAYER }).kind === 'pierce', '「貫通する槍」が貫通にならない');
   // 武器語も属性語も無い文は、頭の熟語が何をする文かを決める。
   const blank = new WeaponInst('sword');
   blank.sentence.entries = [
@@ -1019,9 +1027,6 @@ sec('連用修飾・目的語・述語の全順序テンプレート');
     + ` (成立 ${validCases} / 不成立 ${invalidCases} / >10字 ${skipped})`);
 }
 
-console.log(`\n---- 合格 ${pass} / 不合格 ${fail} ----`);
-process.exit(fail ? 1 : 0);
-
 sec('二文字動詞 (突撃など) に する/した が付く');
 {
   const { canConnect, connectorsAfter } = await import('../js/data/words.connect.js');
@@ -1039,3 +1044,6 @@ sec('二文字動詞 (突撃など) に する/した が付く');
   }
   console.log('  突撃する/した・斬撃/打撃/連射/吸引 + する が成立');
 }
+
+console.log(`\n---- 合格 ${pass} / 不合格 ${fail} ----`);
+process.exit(fail ? 1 : 0);

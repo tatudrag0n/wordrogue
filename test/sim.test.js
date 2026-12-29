@@ -1704,7 +1704,7 @@ sec('言葉くじ・デッキ・部位はセーブで管理する');
   const colBefore = save.collection.length;
   const g = save.drawGacha();
   ok(g.ok && !!g.word, `くじが引けない: ${g.reason}`);
-  ok(save.ink === inkBefore - GACHA_COST + (g.dup ? GACHA_REFUND : 0),
+  ok(save.ink === inkBefore - GACHA_COST + (g.maxed ? GACHA_REFUND : 0),
     `くじの収支が違う: ${inkBefore} -> ${save.ink} (dup=${g.dup})`);
   if (!g.dup) {
     ok(save.collection.length === colBefore + 1 && save.ownsWord(g.word),
@@ -1716,7 +1716,8 @@ sec('言葉くじ・デッキ・部位はセーブで管理する');
   const ten = save.drawGachaTen();
   ok(ten.ok && ten.results.length === 10, `十連くじに失敗: ${ten.reason}`);
   const tenDuplicates = ten.results.filter((x) => x.dup).length;
-  ok(save.ink === tenInkBefore - GACHA_COST * 10 + GACHA_REFUND * tenDuplicates,
+  const tenMaxed = ten.results.filter((x) => x.maxed).length;
+  ok(save.ink === tenInkBefore - GACHA_COST * 10 + GACHA_REFUND * tenMaxed,
     `十連の収支が違う: ${tenInkBefore} -> ${save.ink} (重複=${tenDuplicates})`);
   const shortInk = save.ink;
   save.data.ink = GACHA_COST * 10 - 1;
@@ -1972,7 +1973,7 @@ sec('違う言葉は違う攻撃の型になる (演出の多様化)');
     [['吹', 'く'], '刃', 'gale'],
     [['揺', 'らす'], '刃', 'quake'],
     [['斬', 'る'], '刃', 'slash'],
-    [['貫', 'く'], '刃', 'pierce'],
+    [['貫', 'く'], '槍', 'pierce'],
   ];
   const seen = new Set();
   for (const [v, tail, want] of verbKinds) {
@@ -1981,6 +1982,9 @@ sec('違う言葉は違う攻撃の型になる (演出の多様化)');
     seen.add(res.kind);
   }
   ok(seen.size === verbKinds.length, `動詞の型が重複している: ${[...seen].join(',')}`);
+  // 近接武器語は射撃系の動詞でも近接の型へ戻る (1.87。剣から弾は飛ばない)。
+  const meleeOverride = kindOf(['貫', 'く'], '刃');
+  ok(meleeOverride.kind === 'slash', `「貫く刃」が近接へ戻らない: ${meleeOverride.kind}`);
   // 属性ごとの型 (特殊武器)。属性色の動詞では頭にした属性の攻撃を使う。
   const elKinds = [
     ['鋼', 'shard'], ['血', 'reap'], ['闇', 'void'], ['氷', 'nova'],
@@ -2104,3 +2108,6 @@ sec('槌は足元から間合いまで途切れず当たる');
   ok(hammerDps > 0, '槌の実効 DPS が 0');
   ok(hammerDps >= axeDps, `槌の実効単体 DPS (${hammerDps.toFixed(1)}) が斧 (${axeDps.toFixed(1)}) 未満`);
 }
+
+console.log(`\n---- 合格 ${pass} / 不合格 ${fail} ----`);
+process.exit(fail ? 1 : 0);

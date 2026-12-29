@@ -32,7 +32,7 @@ const chrome = spawn(CHROME, [
   '--headless=new',
   `--remote-debugging-port=${PORT}`,
   `--user-data-dir=${profile}`,
-  '--no-first-run',
+  '--no-first-run', '--no-sandbox',
   '--no-default-browser-check',
   '--disable-gpu',
   '--window-size=1280,800',
@@ -126,7 +126,7 @@ await S('Page.navigate', { url: URL_ });
 await sleep(2500);
 
 const title = await evalJs('document.title');
-ok(title === 'ワードローグ — Wordrogue', `タイトル: ${title}`);
+ok(title.startsWith('ワードローグ'), `タイトル: ${title}`);
 
 sec('モジュールが読み込まれていること');
 const appUp = await evalJs('!!window.__wordrogue');
@@ -301,8 +301,14 @@ sec('ゲーム開始');
 await evalJs('document.getElementById("loadoutGo").click()');
 await sleep(300);
 ok(await evalJs('!document.getElementById("story").hidden'), '開始前に物語が表示される');
-ok(await evalJs('document.querySelectorAll("#storyBody .story-line").length >= 2'), '物語の本文が出る');
-await evalJs('document.getElementById("storyGo").click()');
+ok(await evalJs('document.querySelectorAll("#storyBody .story-line").length >= 1'), '物語の本文が出る');
+ok(await evalJs('!!document.querySelector("#storyScene img")'), '物語の一枚絵が出る');
+// 本文は1行ずつ送る。最後まで送ってから出発する。
+for (let i = 0; i < 5; i++) {
+  await evalJs('document.getElementById("storyGo").click()');
+  await sleep(150);
+  if (await evalJs('document.getElementById("story").hidden')) break;
+}
 await sleep(1200);
 ok(await evalJs('!document.getElementById("hud").hidden'), 'HUD が表示された');
 const state = await evalJs('window.__wordrogue.mode');

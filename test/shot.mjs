@@ -16,7 +16,7 @@ const ACTIONS = process.argv[4] || '';
 const profile = mkdtempSync(join(tmpdir(), 'wr-shot-'));
 const chrome = spawn(CHROME, [
   '--headless=new', `--remote-debugging-port=${PORT}`, `--user-data-dir=${profile}`,
-  '--no-first-run', '--no-default-browser-check', '--disable-gpu',
+  '--no-first-run', '--no-sandbox', '--no-default-browser-check', '--disable-gpu',
   '--hide-scrollbars', '--window-size=1280,800', 'about:blank',
 ], { stdio: 'ignore' });
 const done = () => { try { chrome.kill(); } catch {} try { rmSync(profile, { recursive: true, force: true }); } catch {} };

@@ -70,7 +70,9 @@ sec('動詞の意味が攻撃の型になる');
     if (!k) { noPred.push(t); continue; }
     const r = resolve([[t, k], ['刃']]);
     ok(r.active, `「${t}${k}刃」が武器にならない (${r.reason})`);
-    const expected = VERB_SHAPE[t];
+    // 近接武器語 (刃) は射撃系の動詞でも近接の型へ戻る (1.87)。
+    const RANGED = new Set(['shot', 'pierce', 'beam', 'chain', 'bomb', 'arrow', 'bolt', 'rain']);
+    const expected = RANGED.has(VERB_SHAPE[t]) ? 'slash' : VERB_SHAPE[t];
     if (expected) {
       if (r.kind !== expected) mismatched.push(`${t}${k}: ${r.kind} (意味は ${expected})`);
     } else if (!fxKeys(r).length && r.kind === bare.kind) {

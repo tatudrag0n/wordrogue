@@ -38,6 +38,12 @@ jobs:
       - name: 武器モーションのテスト
         run: node test/motion.test.js
 
+      - name: 文法のテスト
+        run: node test/grammar.test.mjs
+
+      - name: 意味と効果のテスト
+        run: node test/meaning.test.js
+
   deploy:
     name: デプロイ
     needs: test

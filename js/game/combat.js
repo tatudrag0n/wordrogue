@@ -1102,7 +1102,7 @@ function doDual(run, wi, st, aim, el, elInfo) {
 // ─────────────────────────────────────────────────────────────────────────────
 function doShot(run, wi, st, aim, boomerang, el, elInfo) {
   const p = run.player;
-  const n = Math.max(1, Math.round(st.count));
+  const n = Math.max(1, Math.round(st.count || 1));
   const spread = st.spread || 0;
   const speed = Math.max(500, st.speed || 300);
 

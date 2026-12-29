@@ -3792,3 +3792,6 @@ html, body {
   #forge .forge-actions .btn { flex: 1; padding: 8px 2px; }
   #forge .lexicon { min-height: 180px; }
 }
+
+/* 鍛冶の札はドラッグ起点。スクロールに奪わせない */
+#forge .pword, #forge .sen-word, #forge .sen-conn { touch-action: none; }

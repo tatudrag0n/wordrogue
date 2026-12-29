@@ -3,11 +3,11 @@
 // ============================================================================
 
 import { $, el, clear, clamp, fmtNum, fmtTime } from '../core/util.js';
-import { KIND_LABEL } from '../data/weapons.js?v=2.08';
-import { WORDS, CATEGORIES } from '../data/words.js?v=2.08';
+import { KIND_LABEL } from '../data/weapons.js?v=2.09';
+import { WORDS, CATEGORIES } from '../data/words.js?v=2.09';
 import { statRows } from '../game/stats.js';
 import { FX_LABEL, fxLine as makeFxLine } from './labels.js';
-import { hudAlert, hudNext, choicePreview } from './ux.js?v=2.08';
+import { hudAlert, hudNext, choicePreview } from './ux.js?v=2.09';
 
 export class Hud {
   constructor() {

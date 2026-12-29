@@ -18,12 +18,12 @@
 import { $, el, clear } from '../core/util.js';
 import {
   WORDS, CATEGORIES, CONNECTOR_LIST, possibleCompounds, evaluate, makeWord,
-} from '../data/words.js?v=2.05';
+} from '../data/words.js?v=2.06';
 import { rankIndex } from '../data/ranks.js';
 import { CONNECTORS, CONNECT_ORDER } from '../data/words.connect.js';
-import { KIND_LABEL, WEAPON_MAX } from '../data/weapons.js?v=2.05';
+import { KIND_LABEL, WEAPON_MAX } from '../data/weapons.js?v=2.06';
 import { FX_LABEL, PS_LABEL } from './labels.js';
-import { keyStats } from '../game/weapon.js?v=2.05';
+import { keyStats } from '../game/weapon.js?v=2.06';
 import { SenPad } from './senpad.js';
 
 const round = (v) => (Number.isInteger(v) ? v : Math.round(v * 100) / 100);
@@ -245,7 +245,7 @@ export class Forge extends SenPad {
     const ok = broken.length === 0 && !!res.active;
     box.textContent = '';
     box.append(el('b', {}, ok ? '成立' : '不成文'));
-    const title = res.title || (res.text || '').trim() || '（空の文）';
+    const title = report.map((r) => (r.res?.title || (r.res?.text || '').trim() || '（空の文）')).join(' ／ ');
     box.append(el('span', {}, title));
     if (ok) {
       box.append(el('span', { class: 'ux-fs-tag is-shu' }, KIND_LABEL[res.kind] || res.kind));

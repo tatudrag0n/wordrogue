@@ -5,12 +5,12 @@
 // ============================================================================
 
 import { TAU, clamp, lerp, dist2 } from '../core/util.js';
-import { ELEMENTS, blendElementPalette } from '../data/words.js?v=2.05';
-import { FUSION_PALETTES } from '../data/fusion.js?v=2.05';
-import { KIND_GLYPH } from '../data/weapons.js?v=2.05';
-import { motionPose, crescentGeom, wrapAngle } from '../game/motions.js?v=2.05';
-import { initialQuality, decideQuality, effectiveDpr, particleCapFor, decorFor, decalCapFor, lightBudgetFor } from '../core/quality.js?v=2.05';
-import { groundMaterialFor, materialDetailFor, materialSeedFor, generateGroundTexture, inkPlan } from './materials.js?v=2.05';
+import { ELEMENTS, blendElementPalette } from '../data/words.js?v=2.06';
+import { FUSION_PALETTES } from '../data/fusion.js?v=2.06';
+import { KIND_GLYPH } from '../data/weapons.js?v=2.06';
+import { motionPose, crescentGeom, wrapAngle } from '../game/motions.js?v=2.06';
+import { initialQuality, decideQuality, effectiveDpr, particleCapFor, decorFor, decalCapFor, lightBudgetFor } from '../core/quality.js?v=2.06';
+import { groundMaterialFor, materialDetailFor, materialSeedFor, generateGroundTexture, inkPlan } from './materials.js?v=2.06';
 
 const NO_GHOSTS = [];
 
@@ -3836,7 +3836,7 @@ export class Renderer {
     const sp = Math.hypot(b.vx, b.vy);
     const ang = sp > 1 ? Math.atan2(b.vy, b.vx) : 0;
     const shape = b.shape || (b.kindName === 'bomb' ? 'bomb' : 'shot');
-    const pierce = b.pierce > 0 ? b.pierce : 0;
+    const pierce = Math.min(3, b.pierce > 0 ? b.pierce : 0);
     const layers = this.elLayers();
 
     // 竜巻と暗黒球は専用の絵。尾も頭もまとめて描く。

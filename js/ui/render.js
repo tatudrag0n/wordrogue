@@ -5,12 +5,12 @@
 // ============================================================================
 
 import { TAU, clamp, lerp, dist2 } from '../core/util.js';
-import { ELEMENTS, blendElementPalette } from '../data/words.js?v=2.20';
-import { FUSION_PALETTES } from '../data/fusion.js?v=2.20';
-import { KIND_GLYPH } from '../data/weapons.js?v=2.20';
-import { motionPose, crescentGeom, wrapAngle } from '../game/motions.js?v=2.20';
-import { initialQuality, decideQuality, effectiveDpr, particleCapFor, decorFor, decalCapFor, lightBudgetFor } from '../core/quality.js?v=2.20';
-import { groundMaterialFor, materialDetailFor, materialSeedFor, generateGroundTexture, inkPlan } from './materials.js?v=2.20';
+import { ELEMENTS, blendElementPalette } from '../data/words.js?v=2.21';
+import { FUSION_PALETTES } from '../data/fusion.js?v=2.21';
+import { KIND_GLYPH } from '../data/weapons.js?v=2.21';
+import { motionPose, crescentGeom, wrapAngle } from '../game/motions.js?v=2.21';
+import { initialQuality, decideQuality, effectiveDpr, particleCapFor, decorFor, decalCapFor, lightBudgetFor } from '../core/quality.js?v=2.21';
+import { groundMaterialFor, materialDetailFor, materialSeedFor, generateGroundTexture, inkPlan } from './materials.js?v=2.21';
 
 const NO_GHOSTS = [];
 
@@ -6165,6 +6165,7 @@ export class Renderer {
 
   /** 鞭・鎖の一振り。輪ではなく、しなる線として描く。 */
   drawWhipMotion(s, run) {
+    return; // 鞭は線だけ。帯の塗りは画面を潰す
     const g = this.ctx;
     const m = s.motion;
     const pose = motionPose(m);

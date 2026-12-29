@@ -14,9 +14,9 @@
 // 武器語が文に無いときは、その武器の既定の型を使う。
 // ============================================================================
 
-import { WEAPONS, baseStatsForLevel, lookupDef, ELEMENT_KIND, WORD_KIND, FORM_SHAPE, KIND_SHAPE, BASIC_WEAPONS, SPECIAL_SHAPE, ELEMENT_SHAPE, VERB_SHAPE, VERB_SLASH_STYLE, COMPOUND_WEAPON_KINDS, COMPOSE_KINDS, COMPOSE_PAIRS, SUB_ACTION_MUL } from '../data/weapons.js?v=2.33';
-import { evaluate, makeWord, ELEMENTS, WORDS, GRADES, PHRASE_BONUS, inCompoundSpan, isShapeWord } from '../data/words.js?v=2.33';
-import { fusionOf } from '../data/fusion.js?v=2.33';
+import { WEAPONS, baseStatsForLevel, lookupDef, ELEMENT_KIND, WORD_KIND, FORM_SHAPE, KIND_SHAPE, BASIC_WEAPONS, SPECIAL_SHAPE, ELEMENT_SHAPE, VERB_SHAPE, VERB_SLASH_STYLE, COMPOUND_WEAPON_KINDS, COMPOSE_KINDS, COMPOSE_PAIRS, SUB_ACTION_MUL } from '../data/weapons.js?v=2.34';
+import { evaluate, makeWord, ELEMENTS, WORDS, GRADES, PHRASE_BONUS, inCompoundSpan, isShapeWord } from '../data/words.js?v=2.34';
+import { fusionOf } from '../data/fusion.js?v=2.34';
 import { clamp } from '../core/util.js';
 import { Sentence, MAX_SENTENCE_LEN } from './sentence.js';
 
@@ -400,10 +400,11 @@ export class WeaponInst {
     const MELEE_KIND = {
       刃: 'slash', 剣: 'slash', 刀: 'slash', 斧: 'smash', 槌: 'smash',
       爪: 'slash', 牙: 'slash', 拳: 'flurry', 鋏: 'snip', 鋸: 'grind',
-      鎖: 'whip', 鞭: 'whip',
+      鎖: 'whip', 鞭: 'whip', 槍: 'thrust', 矛: 'thrust', 針: 'pierce',
+      銃: 'shot', 弓: 'pierce', 杖: 'shot', 盾: 'smash',
     };
-    const RANGED_KINDS = new Set(['shot', 'pierce', 'beam', 'chain', 'bomb', 'arrow', 'bolt', 'rain']);
-    if (tail && MELEE_KIND[tail] && RANGED_KINDS.has(kind)) kind = MELEE_KIND[tail];
+    // 武器語がある文は、その武器の動きになる。燃える槌は槌の動きで燃える。
+    if (tail && MELEE_KIND[tail]) kind = MELEE_KIND[tail];
     // 武器語も属性語も無い文は、頭の熟語 (爆裂・貫通) が何をする文かを決める。
     if (!tail && !verb) {
       const head = (e.segments || []).find((t) => WORDS[t]?.cat !== 'connect') || null;

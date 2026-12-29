@@ -3801,3 +3801,11 @@ html, body {
 .atk-btn { width: 72px; height: 72px; font-size: 1.7rem; font-weight: 900; background: #fff; border: 3px solid #212a3a; border-radius: 0; touch-action: none; }
 .atk-btn.cooling { opacity: .35; }
 .atk-btn.broken { opacity: .25; }
+
+/* スマホ部位強化: 部位行と所持語が主役 */
+@media (max-width: 1000px) {
+  #grow .panel-sub, #grow .grow-total, #grow .grow-note,
+  #grow .word-tools, #grow .grow-pool-scroll { display: none; }
+  #grow .grow-parts { overflow-y: auto; min-height: 0; }
+  #grow .grow-pool { min-height: 200px; }
+}

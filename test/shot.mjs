@@ -17,7 +17,7 @@ const profile = mkdtempSync(join(tmpdir(), 'wr-shot-'));
 const chrome = spawn(CHROME, [
   '--headless=new', `--remote-debugging-port=${PORT}`, `--user-data-dir=${profile}`,
   '--no-first-run', '--no-sandbox', '--no-default-browser-check', '--disable-gpu',
-  '--hide-scrollbars', '--window-size=1280,800', 'about:blank',
+  '--hide-scrollbars', `--window-size=${process.env.W||1280},${process.env.H||800}`, 'about:blank',
 ], { stdio: 'ignore' });
 const done = () => { try { chrome.kill(); } catch {} try { rmSync(profile, { recursive: true, force: true }); } catch {} };
 process.on('exit', done);
@@ -42,7 +42,7 @@ const { result: { targetId } } = await send('Target.createTarget', { url: 'about
 const { result: { sessionId } } = await send('Target.attachToTarget', { targetId, flatten: true });
 const S = (m, p) => send(m, p, sessionId);
 await S('Runtime.enable'); await S('Page.enable');
-await S('Emulation.setDeviceMetricsOverride', { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });
+await S('Emulation.setDeviceMetricsOverride', { width: Number(process.env.W||1280), height: Number(process.env.H||800), deviceScaleFactor: 1, mobile: !!process.env.MOBILE });
 await S('Page.navigate', { url: URL_ });
 await sleep(2200);
 

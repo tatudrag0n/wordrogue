@@ -5,12 +5,12 @@
 // ============================================================================
 
 import { TAU, clamp, lerp, dist2 } from '../core/util.js';
-import { ELEMENTS, blendElementPalette } from '../data/words.js?v=1.90';
-import { FUSION_PALETTES } from '../data/fusion.js?v=1.90';
-import { KIND_GLYPH } from '../data/weapons.js?v=1.90';
-import { motionPose, crescentGeom, wrapAngle } from '../game/motions.js?v=1.90';
-import { initialQuality, decideQuality, effectiveDpr, particleCapFor, decorFor, decalCapFor, lightBudgetFor } from '../core/quality.js?v=1.90';
-import { groundMaterialFor, materialDetailFor, materialSeedFor, generateGroundTexture, inkPlan } from './materials.js?v=1.90';
+import { ELEMENTS, blendElementPalette } from '../data/words.js?v=1.91';
+import { FUSION_PALETTES } from '../data/fusion.js?v=1.91';
+import { KIND_GLYPH } from '../data/weapons.js?v=1.91';
+import { motionPose, crescentGeom, wrapAngle } from '../game/motions.js?v=1.91';
+import { initialQuality, decideQuality, effectiveDpr, particleCapFor, decorFor, decalCapFor, lightBudgetFor } from '../core/quality.js?v=1.91';
+import { groundMaterialFor, materialDetailFor, materialSeedFor, generateGroundTexture, inkPlan } from './materials.js?v=1.91';
 
 const NO_GHOSTS = [];
 
@@ -58,6 +58,9 @@ export class Renderer {
       const rimg = new Image();
       rimg.onload = () => { this._heroRunImg = rimg; };
       rimg.src = 'assets/hero-run.png';
+      const aimg = new Image();
+      aimg.onload = () => { this._heroAttackImg = aimg; };
+      aimg.src = 'assets/hero-attack.png';
     }
     this.resize();
   }
@@ -4445,10 +4448,18 @@ export class Renderer {
     const castK = clamp((p.castFlash || 0) / 0.18, 0, 1);
     if (this._heroImg) {
       // 主人公は人。止まっている間は立ち絵、走っている間は走り4コマ。
-      const running = moveK > 0.22 && this._heroRunImg;
-      const frame = running ? Math.floor(p.anim * 9) % 4 : 0;
-      const srcImg = running ? this._heroRunImg : this._heroImg;
-      const srcW = running ? srcImg.naturalWidth / 4 : srcImg.naturalWidth;
+      const rep = run.weaponReport ? run.weaponReport() : [];
+      const main = rep.find((r) => r.active ?? r.ok ?? r.res?.active) || rep[0];
+      const glyph = main?.res?.tail || main?.wi?.def?.glyph;
+      const pose = main?.wi?.motion ? motionPose(main.wi.motion) : null;
+      const attacking = pose && ['刃', '剣', '刀'].includes(glyph)
+        && ['windup', 'strike', 'follow', 'recover'].includes(pose.phase) && this._heroAttackImg;
+      const running = !attacking && moveK > 0.22 && this._heroRunImg;
+      const frame = attacking
+        ? { windup: 0, strike: 1, follow: 2, recover: 3 }[pose.phase]
+        : running ? Math.floor(p.anim * 9) % 4 : 0;
+      const srcImg = attacking ? this._heroAttackImg : running ? this._heroRunImg : this._heroImg;
+      const srcW = (attacking || running) ? srcImg.naturalWidth / 4 : srcImg.naturalWidth;
       const srcH = srcImg.naturalHeight;
       const hh = p.r * 6.1 * (1 + castK * 0.04);
       const hw = hh * (srcW / srcH);
@@ -5199,6 +5210,8 @@ export class Renderer {
     const m = main.wi?.motion;
     const pose = m ? motionPose(m) : null;
     const attacking = pose && (pose.phase === 'windup' || pose.phase === 'strike' || pose.phase === 'follow');
+    // 刃・剣・刀の攻撃中は、攻撃コマの中の刃が武器。二本目を描かない。
+    if (attacking && ['刃', '剣', '刀'].includes(glyph) && this._heroAttackImg) return;
     const aim = attacking && m ? p.faceVis ?? p.face
       : (p.castDir ?? p.faceVis ?? p.face);
     let ang = aim;

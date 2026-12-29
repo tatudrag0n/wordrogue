@@ -5,12 +5,12 @@
 // ============================================================================
 
 import { TAU, clamp, lerp, dist2 } from '../core/util.js';
-import { ELEMENTS, blendElementPalette } from '../data/words.js?v=2.22';
-import { FUSION_PALETTES } from '../data/fusion.js?v=2.22';
-import { KIND_GLYPH } from '../data/weapons.js?v=2.22';
-import { motionPose, crescentGeom, wrapAngle } from '../game/motions.js?v=2.22';
-import { initialQuality, decideQuality, effectiveDpr, particleCapFor, decorFor, decalCapFor, lightBudgetFor } from '../core/quality.js?v=2.22';
-import { groundMaterialFor, materialDetailFor, materialSeedFor, generateGroundTexture, inkPlan } from './materials.js?v=2.22';
+import { ELEMENTS, blendElementPalette } from '../data/words.js?v=2.23';
+import { FUSION_PALETTES } from '../data/fusion.js?v=2.23';
+import { KIND_GLYPH } from '../data/weapons.js?v=2.23';
+import { motionPose, crescentGeom, wrapAngle } from '../game/motions.js?v=2.23';
+import { initialQuality, decideQuality, effectiveDpr, particleCapFor, decorFor, decalCapFor, lightBudgetFor } from '../core/quality.js?v=2.23';
+import { groundMaterialFor, materialDetailFor, materialSeedFor, generateGroundTexture, inkPlan } from './materials.js?v=2.23';
 
 const NO_GHOSTS = [];
 
@@ -808,7 +808,7 @@ export class Renderer {
     this.step('field', () => this.drawField(run));
     this.step('corpses', () => this.drawCorpses(run));
     this.step('fields', () => this.drawFields(run));
-    this.step('lights', () => this.drawLights(run));
+    /*off*/ void('lights', () => this.drawLights(run));
     this.step('pickups', () => this.drawPickups(run));
     this.step('slashes', () => this.drawSlashes(run));
     this.step('rings', () => this.drawRings(run));
@@ -823,15 +823,15 @@ export class Renderer {
     this.step('helpers', () => this.drawHelpers(run));
     this.step('lightnings', () => this.drawLightnings(run));
     this.step('texts', () => this.drawDamageTexts(run));
-    this.step('canopy', () => this.drawCanopy(run));
+    /*off*/ void('canopy', () => this.drawCanopy(run));
 
     g.restore();
 
     this.step('screen-flash', () => this.drawScreenFlash(run));
-    if (this.decor === 'full') this.step('grain', () => this.drawGrain(run));
-    this.step('vignette', () => this.drawVignette(run));
+    if (this.decor === 'full') /*off*/ void('grain', () => this.drawGrain(run));
+    /*off*/ void('vignette', () => this.drawVignette(run));
     this.step('banner', () => this.drawBanner(run));
-    if (this.decor === 'full') this.step('motes', () => this.drawMotes(run));
+    if (this.decor === 'full') /*off*/ void('motes', () => this.drawMotes(run));
     this.step('stick', () => this.drawStickUI(stick));
   }
 
@@ -1813,6 +1813,7 @@ export class Renderer {
     const g = this.ctx;
     const T = run.t;
     for (const f of run.fields) {
+      if (f.r > 110) f.r = 110;
       const t = f.life / f.maxLife;
       const el = f.el || 'none';
       const pal = this.palFor(el, f.elSub || null);

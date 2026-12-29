@@ -5,16 +5,16 @@
 // ============================================================================
 
 import { TAU, clamp, lerp, dist2 } from '../core/util.js';
-import { ELEMENTS, blendElementPalette } from '../data/words.js?v=1.97';
-import { FUSION_PALETTES } from '../data/fusion.js?v=1.97';
-import { KIND_GLYPH } from '../data/weapons.js?v=1.97';
-import { motionPose, crescentGeom, wrapAngle } from '../game/motions.js?v=1.97';
-import { initialQuality, decideQuality, effectiveDpr, particleCapFor, decorFor, decalCapFor, lightBudgetFor } from '../core/quality.js?v=1.97';
-import { groundMaterialFor, materialDetailFor, materialSeedFor, generateGroundTexture, inkPlan } from './materials.js?v=1.97';
+import { ELEMENTS, blendElementPalette } from '../data/words.js?v=1.98';
+import { FUSION_PALETTES } from '../data/fusion.js?v=1.98';
+import { KIND_GLYPH } from '../data/weapons.js?v=1.98';
+import { motionPose, crescentGeom, wrapAngle } from '../game/motions.js?v=1.98';
+import { initialQuality, decideQuality, effectiveDpr, particleCapFor, decorFor, decalCapFor, lightBudgetFor } from '../core/quality.js?v=1.98';
+import { groundMaterialFor, materialDetailFor, materialSeedFor, generateGroundTexture, inkPlan } from './materials.js?v=1.98';
 
 const NO_GHOSTS = [];
 
-// 武器スプライト (assets/weapons.png, 6列x3行) の並び。
+// 武器スプライト (assets/weapons.webp, 6列x3行) の並び。
 const WEAPON_CELLS = {
   刃: 0, 剣: 1, 刀: 2, 斧: 3, 槌: 4, 牙: 5,
   爪: 6, 拳: 7, 鋏: 8, 鋸: 9, 銃: 10, 杖: 11,
@@ -51,22 +51,22 @@ export class Renderer {
     if (typeof Image !== 'undefined') {
       const img = new Image();
       img.onload = () => { this._heroImg = img; };
-      img.src = 'assets/hero.png';
+      img.src = 'assets/hero.webp';
       const wimg = new Image();
       wimg.onload = () => { this._weaponImg = wimg; };
-      wimg.src = 'assets/weapons.png';
+      wimg.src = 'assets/weapons.webp';
       const rimg = new Image();
       rimg.onload = () => { this._heroRunImg = rimg; };
-      rimg.src = 'assets/hero-run.png';
+      rimg.src = 'assets/hero-run.webp';
       const aimg = new Image();
       aimg.onload = () => { this._heroAttackImg = aimg; };
-      aimg.src = 'assets/hero-attack.png';
+      aimg.src = 'assets/hero-attack.webp';
       this._heroSheets = {};
       for (const [key, file] of [['back', 'hero-attack-back'], ['side', 'hero-attack-side'],
         ['thrust', 'hero-thrust'], ['ranged', 'hero-ranged'], ['heavy', 'hero-heavy']]) {
         const im = new Image();
         im.onload = () => { this._heroSheets[key] = im; };
-        im.src = 'assets/' + file + '.png';
+        im.src = 'assets/' + file + '.webp';
       }
     }
     this.resize();
@@ -4498,18 +4498,13 @@ export class Renderer {
       g.rotate(lean);
       g.scale(flip, 1);
       if (p.flash > 0.05) g.globalAlpha *= 0.55;
-      // 淡い地面でも主人公が立つよう、墨の縁取りと彩度を足す。
+      // 影だけ置いて1回描く。filter付きの多重描画はスマホで重い。
       g.save();
-      g.globalAlpha *= 0.5;
-      g.filter = 'brightness(0)';
-      for (const [ox, oy] of [[-1.6, 0], [1.6, 0], [0, -1.6], [0, 1.6]]) {
-        drawHero(-hw / 2 + ox, -hh + oy);
-      }
+      g.globalAlpha *= 0.22;
+      g.fillStyle = '#1c2331';
+      g.beginPath(); g.ellipse(0, -2, hw * 0.34, 5, 0, 0, TAU); g.fill();
       g.restore();
-      g.save();
-      g.filter = 'saturate(1.3) contrast(1.1)';
       drawHero(-hw / 2, -hh);
-      g.restore();
       if (p.flash > 0.05) {
         g.globalAlpha = 0.35;
         g.fillStyle = '#b8332b';
@@ -4589,12 +4584,6 @@ export class Renderer {
       g.scale(s, s);
       g.globalAlpha *= alpha;
       // 握りが原点、切っ先が +X。絵の全長を約36単位に合わせる。
-      g.save();
-      g.globalAlpha *= 0.32;
-      g.filter = 'brightness(0)';
-      g.drawImage(this._weaponImg, (cell % 6) * cw, Math.floor(cell / 6) * ch, cw, ch,
-        -4.2, -8.2, 36, 18);
-      g.restore();
       g.drawImage(this._weaponImg, (cell % 6) * cw, Math.floor(cell / 6) * ch, cw, ch,
         -5, -9, 36, 18);
       if (tier > 0) {

@@ -3748,3 +3748,14 @@ html, body {
   #forge .forge-hint, #forge .forge-detail { display: none; }
   #forge .forge-note { display: none; }
 }
+
+/* スマホの文字は実機で読める大きさに */
+@media (max-width: 640px) {
+  body { font-size: 17px; }
+  .tut-step p { font-size: 1.02rem; line-height: 1.85; }
+  .story-body, #storyBody { font-size: 1.08rem; line-height: 1.9; }
+  .hud-stage, .hud-timer, .hud-score { font-size: .95rem; }
+  .btn { font-size: 1rem; }
+  .wrow-name { font-size: .95rem; }
+  .forge-side-head h3 { font-size: 1.05rem; }
+}

@@ -5,12 +5,12 @@
 // ============================================================================
 
 import { TAU, clamp, lerp, dist2 } from '../core/util.js';
-import { ELEMENTS, blendElementPalette } from '../data/words.js?v=1.94';
-import { FUSION_PALETTES } from '../data/fusion.js?v=1.94';
-import { KIND_GLYPH } from '../data/weapons.js?v=1.94';
-import { motionPose, crescentGeom, wrapAngle } from '../game/motions.js?v=1.94';
-import { initialQuality, decideQuality, effectiveDpr, particleCapFor, decorFor, decalCapFor, lightBudgetFor } from '../core/quality.js?v=1.94';
-import { groundMaterialFor, materialDetailFor, materialSeedFor, generateGroundTexture, inkPlan } from './materials.js?v=1.94';
+import { ELEMENTS, blendElementPalette } from '../data/words.js?v=1.95';
+import { FUSION_PALETTES } from '../data/fusion.js?v=1.95';
+import { KIND_GLYPH } from '../data/weapons.js?v=1.95';
+import { motionPose, crescentGeom, wrapAngle } from '../game/motions.js?v=1.95';
+import { initialQuality, decideQuality, effectiveDpr, particleCapFor, decorFor, decalCapFor, lightBudgetFor } from '../core/quality.js?v=1.95';
+import { groundMaterialFor, materialDetailFor, materialSeedFor, generateGroundTexture, inkPlan } from './materials.js?v=1.95';
 
 const NO_GHOSTS = [];
 
@@ -63,7 +63,7 @@ export class Renderer {
       aimg.src = 'assets/hero-attack.png';
       this._heroSheets = {};
       for (const [key, file] of [['back', 'hero-attack-back'], ['side', 'hero-attack-side'],
-        ['thrust', 'hero-thrust'], ['ranged', 'hero-ranged']]) {
+        ['thrust', 'hero-thrust'], ['ranged', 'hero-ranged'], ['heavy', 'hero-heavy']]) {
         const im = new Image();
         im.onload = () => { this._heroSheets[key] = im; };
         im.src = 'assets/' + file + '.png';
@@ -4464,7 +4464,10 @@ export class Renderer {
       const aimSin = Math.sin(aim), aimCos = Math.cos(aim);
       let attackImg = null, attackFrame = phaseFrame;
       if (pose && phaseFrame != null) {
-        if (['刃', '剣', '刀', '斧', '槌'].includes(glyph)) {
+        if (glyph === '斧' || glyph === '槌') {
+          attackImg = this._heroSheets?.heavy;
+          attackFrame = glyph === '斧' ? (phaseFrame >= 2 ? 1 : 0) : (phaseFrame >= 2 ? 3 : 2);
+        } else if (['刃', '剣', '刀'].includes(glyph)) {
           // 上下左右で絵を変える。下=正面、上=背面、左右=横向き (反転)。
           attackImg = aimSin > 0.55 ? this._heroAttackImg
             : aimSin < -0.55 ? this._heroSheets?.back

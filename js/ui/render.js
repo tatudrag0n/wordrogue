@@ -5,12 +5,12 @@
 // ============================================================================
 
 import { TAU, clamp, lerp, dist2 } from '../core/util.js';
-import { ELEMENTS, blendElementPalette } from '../data/words.js?v=2.24';
-import { FUSION_PALETTES } from '../data/fusion.js?v=2.24';
-import { KIND_GLYPH } from '../data/weapons.js?v=2.24';
-import { motionPose, crescentGeom, wrapAngle } from '../game/motions.js?v=2.24';
-import { initialQuality, decideQuality, effectiveDpr, particleCapFor, decorFor, decalCapFor, lightBudgetFor } from '../core/quality.js?v=2.24';
-import { groundMaterialFor, materialDetailFor, materialSeedFor, generateGroundTexture, inkPlan } from './materials.js?v=2.24';
+import { ELEMENTS, blendElementPalette } from '../data/words.js?v=2.25';
+import { FUSION_PALETTES } from '../data/fusion.js?v=2.25';
+import { KIND_GLYPH } from '../data/weapons.js?v=2.25';
+import { motionPose, crescentGeom, wrapAngle } from '../game/motions.js?v=2.25';
+import { initialQuality, decideQuality, effectiveDpr, particleCapFor, decorFor, decalCapFor, lightBudgetFor } from '../core/quality.js?v=2.25';
+import { groundMaterialFor, materialDetailFor, materialSeedFor, generateGroundTexture, inkPlan } from './materials.js?v=2.25';
 
 const NO_GHOSTS = [];
 
@@ -861,6 +861,7 @@ export class Renderer {
    * 点滅抑制・視差低減のときは透明度と表示を穏やかにする。
    */
   drawBanner(run) {
+    return;
     const b = run.banner;
     if (!b || b.life <= 0) return;
     const g = this.ctx;
@@ -1676,6 +1677,7 @@ export class Renderer {
   }
 
   drawCorpses(run) {
+    return;
     const g = this.ctx;
     for (const c of run.corpses) {
       const k = c.life / c.maxLife;
@@ -2108,6 +2110,7 @@ export class Renderer {
    * 内側ほど濃く、先端に明るい縁を乗せる。
    */
   drawSlashes(run) {
+    return;
     const g = this.ctx;
     g.save();
     g.globalCompositeOperation = 'source-over';
@@ -2383,6 +2386,7 @@ export class Renderer {
         this.drawWhipSpiral(s, run);
         continue;
       }
+      if (true) continue;
       if (s.motion && s.motion.family === 'whip') {
         this.drawWhipMotion(s, run);
         continue;

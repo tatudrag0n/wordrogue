@@ -103,9 +103,9 @@ sec('描画が最後まで通り、座標が壊れない');
   ok(frames === 480, `描画できたフレームが足りない: ${frames}`);
   ok(renderer.drawErrorCount === 0, `描画の例外 ${renderer.drawErrorCount} 件 (${[...(renderer._drawErrors || new Map()).keys()].join(' ')})`);
   ok(badArg === 0, `非有限の座標 ${badArg} 件`);
-  ok(trails.has('drawWaveTrail'), '刃の斬撃波が描かれていない');
-  ok(trails.has('drawCrescent'), '三日月が描かれていない');
-  ok(trails.has('drawArcTrail'), '槌・爪の軌跡が描かれていない');
+  ok(!trails.has('drawWaveTrail'), '刃の斬撃波が残っている');
+  ok(!trails.has('drawCrescent'), '三日月が残っている');
+  ok(!trails.has('drawArcTrail'), '槌・爪の軌跡が残っている');
   ok(phases.has('strike') && phases.has('follow') && phases.has('recover'),
     `モーションの局面が描かれていない: ${[...phases].join(' ')}`);
   console.log(`  ${frames} フレーム / 描画 ${[...used.values()].reduce((a, b) => a + b, 0)} 回 / 軌跡 ${[...trails].join(' ')}`);
@@ -200,9 +200,9 @@ sec('武器固有の描画 (鋸・鋏・射撃/詠唱/投擲モーション) が
     renderer.draw(run, null);
   }
   ok(renderer.drawErrorCount === 0, `描画の例外 ${renderer.drawErrorCount} 件`);
-  ok(called.has('drawCrescent'), '刀の三日月が描かれていない');
-  ok(called.has('drawSawTrail'), '鋸の押し引きが描かれていない');
-  ok(called.has('drawSnipTrail'), '鋏の二段挟みが描かれていない');
+  ok(!called.has('drawCrescent'), '刀の三日月が残っている');
+  ok(!called.has('drawSawTrail'), '鋸の押し引きが残っている');
+  ok(!called.has('drawSnipTrail'), '鋏の二段挟みが残っている');
   ok(called.has('drawMotionCasters'), '射撃/詠唱モーションが描かれていない');
   console.log(`  固有描画: ${[...called].join(' ')}`);
 }

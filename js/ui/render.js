@@ -5,12 +5,12 @@
 // ============================================================================
 
 import { TAU, clamp, lerp, dist2 } from '../core/util.js';
-import { ELEMENTS, blendElementPalette } from '../data/words.js?v=1.89';
-import { FUSION_PALETTES } from '../data/fusion.js?v=1.89';
-import { KIND_GLYPH } from '../data/weapons.js?v=1.89';
-import { motionPose, crescentGeom, wrapAngle } from '../game/motions.js?v=1.89';
-import { initialQuality, decideQuality, effectiveDpr, particleCapFor, decorFor, decalCapFor, lightBudgetFor } from '../core/quality.js?v=1.89';
-import { groundMaterialFor, materialDetailFor, materialSeedFor, generateGroundTexture, inkPlan } from './materials.js?v=1.89';
+import { ELEMENTS, blendElementPalette } from '../data/words.js?v=1.90';
+import { FUSION_PALETTES } from '../data/fusion.js?v=1.90';
+import { KIND_GLYPH } from '../data/weapons.js?v=1.90';
+import { motionPose, crescentGeom, wrapAngle } from '../game/motions.js?v=1.90';
+import { initialQuality, decideQuality, effectiveDpr, particleCapFor, decorFor, decalCapFor, lightBudgetFor } from '../core/quality.js?v=1.90';
+import { groundMaterialFor, materialDetailFor, materialSeedFor, generateGroundTexture, inkPlan } from './materials.js?v=1.90';
 
 const NO_GHOSTS = [];
 
@@ -789,9 +789,6 @@ export class Renderer {
     this.step('lights', () => this.drawLights(run));
     this.step('pickups', () => this.drawPickups(run));
     this.step('slashes', () => this.drawSlashes(run));
-    this.step('rings', () => this.drawRings(run));
-    this.step('particles', () => this.drawParticles(run));
-    this.step('boss-burst', () => this.drawBossBursts(run));
     this.step('beams', () => this.drawBeams(run));
     this.step('enemies', () => this.drawEnemies(run));
     this.step('bullets', () => this.drawBullets(run));
@@ -4386,60 +4383,6 @@ export class Renderer {
     // 手に持っている武器。攻撃していない間も描き、いま何を持っているかを示す。
     this.drawHeldWeapon(run, face);
 
-    // 手の属性のオーラ。炎の右手なら、自機のまわりがうっすらその色になる。
-    // 1.67: 単色ではなく 3 層 (芯 core → 体 mid → 縁 outer) のにじみにし、
-    // 属性の象徴も小さく添える。
-    const handEl = p.stats?.handElement;
-    if (handEl && ELEMENTS[handEl] && handEl !== 'none') {
-      const handPal = this.palFor(handEl, p.stats?.handSubElement || null);
-      g.save();
-      g.globalAlpha = 0.13 + 0.05 * Math.sin(run.t * 3.2);
-      // グラデーションは属性ごとに 1 度だけ作って再利用する (中心は原点に置き translate で合わせる)。
-      if (!this._auraGrads) this._auraGrads = new Map();
-      let rg = this._auraGrads.get(handEl);
-      if (!rg) {
-        rg = g.createRadialGradient(0, 0, 6, 0, 0, 40);
-        rg.addColorStop(0, handPal.core);
-        rg.addColorStop(0.45, handPal.mid);
-        rg.addColorStop(0.8, handPal.outer);
-        rg.addColorStop(1, 'rgba(0,0,0,0)');
-        if (this._auraGrads.size > 12) this._auraGrads.clear();
-        this._auraGrads.set(handEl, rg);
-      }
-      g.translate(p.x, p.y);
-      g.scale((p.r + 15) / 40, (p.r + 15) / 40);
-      g.fillStyle = rg;
-      g.beginPath();
-      g.arc(0, 0, 40, 0, TAU);
-      g.fill();
-      g.restore();
-      this.drawElementAccent(g, p.x + Math.cos(face) * (p.r + 7), p.y + Math.sin(face) * (p.r + 7),
-        3.6, face, handPal, run.t, 0.7, 0.5 + 0.2 * Math.sin(run.t * 3.2));
-      // 風の手は、まわりの空気が絶えず流れる (流線が体を回る)。
-      if (handEl === 'wind' && this.decor !== 'off') {
-        for (let i = 0; i < 2; i++) {
-          const aa = run.t * 1.6 + i * Math.PI + face * 0.2;
-          const sx = p.x + Math.cos(aa) * (p.r + 8), sy = p.y + Math.sin(aa) * (p.r + 8);
-          this.drawWindFlow(g, sx, sy, aa + Math.PI / 2, p.r * 1.15, handPal, run.t,
-            i * 1.93, 0.5, { width: 1.1, vortex: false, motes: 0, n: 1 });
-        }
-      }
-    }
-
-    // 常時ゆっくり呼吸する護りの紋環。被弾・ダッシュ演出と重ねて自機を際立たせる。
-    g.save();
-    const pulse = 0.5 + 0.5 * Math.sin(run.t * 2.4);
-    g.globalAlpha = 0.1 + pulse * 0.12;
-    g.strokeStyle = run.boss ? '#d34b35' : '#d2a448';
-    g.lineWidth = 1.2 + pulse * 1.2;
-    g.setLineDash([3, 8]);
-    g.lineDashOffset = -run.t * 16;
-    g.beginPath();
-    g.arc(p.x, p.y, p.r + 10 + pulse * 3, 0, TAU);
-    g.stroke();
-    g.setLineDash([]);
-    g.restore();
-
     // ダッシュの残像。
     for (const t of p.dashTrail || []) {
       const a = (t.life / t.maxLife) * 0.42;
@@ -5322,6 +5265,7 @@ export class Renderer {
    * 予備動作では軌跡を出さず、打撃の瞬間から墨と色が走る。
    */
   drawMotionSlash(s, run) {
+    return; // 斬撃エフェクトは廃止 (1.90)。武器そのものの動きで示す。
     const g = this.ctx;
     const m = s.motion;
     const pose = motionPose(m);

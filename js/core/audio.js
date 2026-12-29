@@ -49,7 +49,7 @@ export class Audio {
       kill: 0.04, combo: 0.06, heartbeat: 0.25, gacha_tick: 0.04, tick_urgent: 0.08,
     };
     for (const name of this._mediaNames) {
-      this._mediaFetches[name] = fetch('assets/sfx/' + name + '.wav').then(r => r.ok ? r.arrayBuffer() : Promise.reject()).catch(() => null);
+      this._mediaFetches[name] = fetch('assets/sfx/' + name + '.ogg').then(r => r.ok ? r.arrayBuffer() : Promise.reject()).catch(() => null);
     }
     this._bgmBuffers = new Map();
     this._bgmName = null;
@@ -186,7 +186,7 @@ export class Audio {
   _loadMedia() {
     if (!this.ctx) return;
     for (const name of this._mediaNames) {
-      const p = this._mediaFetches[name] || fetch('assets/sfx/' + name + '.wav').then(r => r.ok ? r.arrayBuffer() : Promise.reject()).catch(() => null);
+      const p = this._mediaFetches[name] || fetch('assets/sfx/' + name + '.ogg').then(r => r.ok ? r.arrayBuffer() : Promise.reject()).catch(() => null);
       p.then(ab => { if (!ab) return null; return this.ctx.decodeAudioData(ab); }).then(buf => { if (buf) this._mediaBuffers[name] = buf; }).catch(() => {});
     }
   }

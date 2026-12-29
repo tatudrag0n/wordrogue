@@ -3818,3 +3818,4 @@ html, body {
 .atk-btn::after { content: ''; position: absolute; left: 0; right: 0; top: 0; height: calc(var(--cd, 0) * 100%); background: rgba(20,24,36,.55); pointer-events: none; }
 .atk-btn { background: linear-gradient(180deg,#fff,#e8e2d4); border: 3px solid #212a3a; box-shadow: 0 4px 0 #212a3a; font-family: inherit; }
 .atk-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #212a3a; }
+.atk-btn.charging { background: linear-gradient(0deg, #b8381f calc(var(--charge,0)*100%), #fff calc(var(--charge,0)*100%)); color: #212a3a; transform: scale(calc(1 + var(--charge,0)*0.12)); }

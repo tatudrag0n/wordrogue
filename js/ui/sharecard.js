@@ -8,7 +8,7 @@
 // ============================================================================
 
 import { fmtNum } from '../core/util.js';
-import { dailyLabel } from '../core/daily.js?v=2.01';
+import { dailyLabel } from '../core/daily.js?v=2.02';
 
 export const CARD_W = 1200;
 export const CARD_H = 630;

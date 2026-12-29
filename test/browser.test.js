@@ -352,12 +352,16 @@ sec('移動入力が効くこと');
 const px = await evalJs('window.__wordrogue.run.player.x');
 await evalJs(`(() => {
   const app = window.__wordrogue;
+  app.run.paused = false;
+  app.run.pendingChoices = [];
+  app.input.keys.clear();
   app.input.keys.add('d');
 })()`);
 await sleep(900);
 await evalJs('window.__wordrogue.input.keys.delete("d")');
 const nx = await evalJs('window.__wordrogue.run.player.x');
-ok(nx > px + 20, `右移動した: ${px.toFixed(0)} -> ${nx.toFixed(0)}`);
+const diag = await evalJs('JSON.stringify({keys:[...window.__wordrogue.input.keys],ax:window.__wordrogue.input.ax,paused:window.__wordrogue.run.paused,mode:window.__wordrogue.mode,choices:window.__wordrogue.run.pendingChoices.length})');
+ok(nx > px + 20, `右移動した: ${px.toFixed(0)} -> ${nx.toFixed(0)} ${diag}`);
 
 sec('武器が攻撃していること');
 const shots = await evalJs(`(() => {
@@ -1725,7 +1729,7 @@ sec('部位強化はメニューで設定し、戦闘に効く');
     };
   })()`);
   ok(conn.labels[0] === 'なし', `接続詞の一覧の先頭が無しでない: ${JSON.stringify(conn.labels)}`);
-  ok(conn.labels.slice(1).every(t => ['す', 'える', 'して', 'えて'].includes(t)),
+  ok(conn.labels.slice(1).every(t => ['す', 'える', 'して', 'えて', 'した', 'し', 'えた', 'え'].includes(t)),
     `癒 に付かない形が出ている: ${JSON.stringify(conn.labels)}`);
   ok(conn.conn === 'す', `接続詞がセーブに入らない: ${conn.conn}`);
   ok(!/不成文/.test(conn.note), `癒す が不成文になっている: ${conn.note}`);

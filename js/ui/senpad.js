@@ -390,6 +390,13 @@ export class SenPad {
       onTap();
     });
     node.addEventListener('pointercancel', () => this.downAt.delete(node));
+    // キーボードや合成クリックでも押せるようにする (pointer 経路とは二重にしない)。
+    node.addEventListener('click', (ev) => {
+      if (this.suppressClick || this.dragFrom) return;
+      if (ev.detail !== 0) return;
+      ev.stopPropagation();
+      onTap();
+    });
   }
 
   /** ドラッグを始める要素につける。タップでの選択も兼ねる。 */
@@ -551,6 +558,23 @@ export class SenPad {
       const ctx = rows.get(row);
       const index = this.indexAtX(row, x);
       return { place: this.padPlaceAt(ctx, index), row, index };
+    }
+
+    // 重なった要素に遮られても、行の矩形内ならドロップ先にする。
+    for (const [r, ctx] of rows) {
+      const b = r.getBoundingClientRect();
+      if (x >= b.left && x <= b.right && y >= b.top && y <= b.bottom) {
+        const index = this.indexAtX(r, x);
+        return { place: this.padPlaceAt(ctx, index), row: r, index };
+      }
+      const hostRow = r.closest('[data-pad-row]');
+      if (hostRow) {
+        const hb = hostRow.getBoundingClientRect();
+        if (x >= hb.left && x <= hb.right && y >= hb.top && y <= hb.bottom) {
+          const index = this.indexAtX(r, x);
+          return { place: this.padPlaceAt(ctx, index), row: r, index };
+        }
+      }
     }
 
     const host = hit.closest('[data-place]');

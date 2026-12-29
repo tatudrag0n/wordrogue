@@ -3,11 +3,11 @@
 // ============================================================================
 
 import { $, el, clear, clamp, fmtNum, fmtTime } from '../core/util.js';
-import { KIND_LABEL } from '../data/weapons.js?v=2.31';
-import { WORDS, CATEGORIES } from '../data/words.js?v=2.31';
+import { KIND_LABEL } from '../data/weapons.js?v=2.32';
+import { WORDS, CATEGORIES } from '../data/words.js?v=2.32';
 import { statRows } from '../game/stats.js';
 import { FX_LABEL, fxLine as makeFxLine } from './labels.js';
-import { hudAlert, hudNext, choicePreview } from './ux.js?v=2.31';
+import { hudAlert, hudNext, choicePreview } from './ux.js?v=2.32';
 
 export class Hud {
   constructor() {
@@ -302,7 +302,7 @@ export class Hud {
       this._atkNodes = report.map(({ wi }) => {
         const b = el('button', { class: 'atk-btn', type: 'button' }, '');
         b.addEventListener('pointerdown', (e) => { e.preventDefault(); wi.chargeStart = performance.now(); b.classList.add('charging'); if (wi.def.id !== 'arrow') wi.wantFire = true; });
-        b.addEventListener('pointerup', (e) => { e.preventDefault(); if (wi.def.id === 'arrow') { const held = Math.min(1, (performance.now() - (wi.chargeStart || performance.now())) / 1000); wi.chargeMul = 1 + held * 2; wi.wantFire = true; b.classList.remove('charging'); b.style.removeProperty('--charge'); } });
+        b.addEventListener('pointerup', (e) => { e.preventDefault(); if (wi.def.id === 'arrow') { const held = Math.min(1, (performance.now() - (wi.chargeStart || performance.now())) / 1000); wi.chargeMul = 1 + held * 2; wi.wantFire = true; b.classList.remove('charging'); wi.chargeStart = 0; b.style.removeProperty('--charge'); } });
         this.hudAttack.append(b);
         return b;
       });

@@ -3816,3 +3816,5 @@ html, body {
 .title-tag, .title-sub, .title-links, .title-credit { color: #212a3a; font-weight: 700; }
 .atk-btn { position: relative; overflow: hidden; }
 .atk-btn::after { content: ''; position: absolute; left: 0; right: 0; top: 0; height: calc(var(--cd, 0) * 100%); background: rgba(20,24,36,.55); pointer-events: none; }
+.atk-btn { background: linear-gradient(180deg,#fff,#e8e2d4); border: 3px solid #212a3a; box-shadow: 0 4px 0 #212a3a; font-family: inherit; }
+.atk-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #212a3a; }

@@ -5,12 +5,12 @@
 // ============================================================================
 
 import { TAU, clamp, lerp, dist2 } from '../core/util.js';
-import { ELEMENTS, blendElementPalette } from '../data/words.js?v=2.17';
-import { FUSION_PALETTES } from '../data/fusion.js?v=2.17';
-import { KIND_GLYPH } from '../data/weapons.js?v=2.17';
-import { motionPose, crescentGeom, wrapAngle } from '../game/motions.js?v=2.17';
-import { initialQuality, decideQuality, effectiveDpr, particleCapFor, decorFor, decalCapFor, lightBudgetFor } from '../core/quality.js?v=2.17';
-import { groundMaterialFor, materialDetailFor, materialSeedFor, generateGroundTexture, inkPlan } from './materials.js?v=2.17';
+import { ELEMENTS, blendElementPalette } from '../data/words.js?v=2.18';
+import { FUSION_PALETTES } from '../data/fusion.js?v=2.18';
+import { KIND_GLYPH } from '../data/weapons.js?v=2.18';
+import { motionPose, crescentGeom, wrapAngle } from '../game/motions.js?v=2.18';
+import { initialQuality, decideQuality, effectiveDpr, particleCapFor, decorFor, decalCapFor, lightBudgetFor } from '../core/quality.js?v=2.18';
+import { groundMaterialFor, materialDetailFor, materialSeedFor, generateGroundTexture, inkPlan } from './materials.js?v=2.18';
 
 const NO_GHOSTS = [];
 
@@ -5324,13 +5324,13 @@ export class Renderer {
     let ang = aim;
     if (melee) ang = attacking && pose ? pose.angle : aim + 0.85;
     const hand = p.r * 0.62;
-    const hx = p.x + Math.cos(aim) * hand * 0.7 - Math.sin(aim) * hand * 0.42;
-    const hy = p.y + Math.sin(aim) * hand * 0.7 + Math.cos(aim) * hand * 0.42;
+    const hx = p.x + Math.cos(aim) * hand;
+    const hy = p.y - p.r * 1.6 + Math.sin(aim) * hand * 0.5;
     const g = this.ctx;
     g.save();
     g.translate(hx, hy);
     g.rotate(ang);
-    g.scale(1.7, 1.7);
+    g.scale(1.05, 1.05);
     this.drawWeaponGlyph(g, glyph, 1, res.elementInfo?.color || '#b8381f', 0.92, 1.15, tier);
     g.restore();
   }

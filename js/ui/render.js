@@ -5,12 +5,12 @@
 // ============================================================================
 
 import { TAU, clamp, lerp, dist2 } from '../core/util.js';
-import { ELEMENTS, blendElementPalette } from '../data/words.js?v=2.23';
-import { FUSION_PALETTES } from '../data/fusion.js?v=2.23';
-import { KIND_GLYPH } from '../data/weapons.js?v=2.23';
-import { motionPose, crescentGeom, wrapAngle } from '../game/motions.js?v=2.23';
-import { initialQuality, decideQuality, effectiveDpr, particleCapFor, decorFor, decalCapFor, lightBudgetFor } from '../core/quality.js?v=2.23';
-import { groundMaterialFor, materialDetailFor, materialSeedFor, generateGroundTexture, inkPlan } from './materials.js?v=2.23';
+import { ELEMENTS, blendElementPalette } from '../data/words.js?v=2.24';
+import { FUSION_PALETTES } from '../data/fusion.js?v=2.24';
+import { KIND_GLYPH } from '../data/weapons.js?v=2.24';
+import { motionPose, crescentGeom, wrapAngle } from '../game/motions.js?v=2.24';
+import { initialQuality, decideQuality, effectiveDpr, particleCapFor, decorFor, decalCapFor, lightBudgetFor } from '../core/quality.js?v=2.24';
+import { groundMaterialFor, materialDetailFor, materialSeedFor, generateGroundTexture, inkPlan } from './materials.js?v=2.24';
 
 const NO_GHOSTS = [];
 
@@ -804,10 +804,10 @@ export class Renderer {
     g.clip();
 
     this.step('ground', () => this.drawStaticGround(run));
-    this.step('decals', () => this.drawDecals(run));
+    /*off*/ void('decals', () => this.drawDecals(run));
     this.step('field', () => this.drawField(run));
     this.step('corpses', () => this.drawCorpses(run));
-    this.step('fields', () => this.drawFields(run));
+    /*off*/ void('fields', () => this.drawFields(run));
     /*off*/ void('lights', () => this.drawLights(run));
     this.step('pickups', () => this.drawPickups(run));
     this.step('slashes', () => this.drawSlashes(run));
@@ -815,11 +815,11 @@ export class Renderer {
     this.step('beams', () => this.drawBeams(run));
     this.step('enemies', () => this.drawEnemies(run));
     this.step('bullets', () => this.drawBullets(run));
-    this.step('impacts', () => this.drawImpacts(run));
-    this.step('wind', () => this.drawWind(run));
+    /*off*/ void('impacts', () => this.drawImpacts(run));
+    /*off*/ void('wind', () => this.drawWind(run));
     this.step('player', () => this.drawPlayer(run));
-    this.step('weapon-spirits', () => this.drawWeaponSpirits(run));
-    this.step('motion-casters', () => this.drawMotionCasters(run));
+    /*off*/ void('weapon-spirits', () => this.drawWeaponSpirits(run));
+    /*off*/ void('motion-casters', () => this.drawMotionCasters(run));
     this.step('helpers', () => this.drawHelpers(run));
     this.step('lightnings', () => this.drawLightnings(run));
     this.step('texts', () => this.drawDamageTexts(run));
@@ -827,7 +827,7 @@ export class Renderer {
 
     g.restore();
 
-    this.step('screen-flash', () => this.drawScreenFlash(run));
+    /*off*/ void('screen-flash', () => this.drawScreenFlash(run));
     if (this.decor === 'full') /*off*/ void('grain', () => this.drawGrain(run));
     /*off*/ void('vignette', () => this.drawVignette(run));
     this.step('banner', () => this.drawBanner(run));

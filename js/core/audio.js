@@ -51,9 +51,10 @@ export class Audio {
     for (const name of this._mediaNames) {
       this._mediaFetches[name] = fetch('assets/sfx/' + name + '.wav').then(r => r.ok ? r.arrayBuffer() : Promise.reject()).catch(() => null);
     }
-    this._bgmTracks = {};
+    this._bgmBuffers = new Map();
     this._bgmName = null;
-    this._bgmEl = null;
+    this._bgmSrc = null;
+    this._bgmGain = null;
   }
 
   /** 最初のユーザ操作で呼ぶ。ブラウザの自動再生規約のため。 */
@@ -211,44 +212,63 @@ export class Audio {
 
   /** BGM を止める。戦闘を離れたとき (結果画面・タイトル)。 */
   bgmStop() {
-    if (this._bgmEl) {
-      try { this._bgmEl.pause(); } catch {}
-      this._bgmEl = null;
+    if (this._bgmSrc && this.ctx) {
+      const src = this._bgmSrc, gain = this._bgmGain, t = this.ctx.currentTime;
+      gain.gain.cancelScheduledValues(t);
+      gain.gain.setTargetAtTime(0, t, 0.15);
+      try { src.stop(t + 0.6); } catch {}
     }
+    this._bgmSrc = null;
+    this._bgmGain = null;
     this._bgmName = null;
   }
 
+  // BGM は Opus を WebAudio のバッファでループ再生する。
+  // 曲が変わるときだけ読み込み、0.8秒でクロスフェードする。
+  // 毎フレーム呼ばれるので、同じ曲なら音量だけ滑らかに追従させる。
   setBgm(name, intensity = 0) {
-    if (!this.enabled) return;
-    // 曲が用意されていない (今後のステージなど) ときは、
-    // 下の合成の BGM に任せる。404 を毎フレーム叩かないように覚えておく。
-    if (this._bgmFailed && this._bgmFailed.has(name)) { this._bgmEl = null; return; }
-    if (this._bgmName === name && this._bgmEl) return;
-    if (this._bgmEl) { try { this._bgmEl.pause(); } catch {} }
-    this._bgmEl = null;
-    this._bgmName = name;
-    let el = this._bgmTracks[name];
-    if (!el) {
-      try {
-        el = document.createElement('audio');
-        el.src = 'assets/bgm/' + name + '.wav';
-        el.loop = true;
-        el.addEventListener('error', () => {
-          this._bgmFailed = this._bgmFailed || new Set();
-          this._bgmFailed.add(name);
-          if (this._bgmEl === el) {
-            this._bgmEl = null;
-            this._bgmName = null;
-          }
-        });
-        this._bgmTracks[name] = el;
-      } catch { this._bgmEl = null; return; }
+    if (!this.enabled || !this.ctx) return;
+    const target = 0.1 + intensity * 0.16;
+    if (this._bgmName === name) {
+      if (this._bgmGain) {
+        this._bgmGain.gain.setTargetAtTime(target, this.ctx.currentTime, 0.4);
+      }
+      return;
     }
-    this._bgmEl = el;
-    try { el.currentTime = 0; } catch {}
-    const p = el.play();
-    if (p && p.catch) p.catch(() => {});
-    el.volume = Math.max(0.1, Math.min(0.4, 0.15 + intensity * 0.25));
+    this._bgmName = name;
+    const prevSrc = this._bgmSrc, prevGain = this._bgmGain;
+    this._bgmSrc = null;
+    this._bgmGain = null;
+    const start = (buf) => {
+      if (this._bgmName !== name || !buf) return;
+      const t = this.ctx.currentTime;
+      const gain = this.ctx.createGain();
+      gain.gain.value = 0;
+      gain.gain.linearRampToValueAtTime(target, t + 0.8);
+      gain.connect(this.musicGain);
+      const src = this.ctx.createBufferSource();
+      src.buffer = buf;
+      src.loop = true;
+      src.connect(gain);
+      src.start();
+      this._bgmSrc = src;
+      this._bgmGain = gain;
+      if (prevSrc) {
+        prevGain.gain.cancelScheduledValues(t);
+        prevGain.gain.setTargetAtTime(0, t, 0.25);
+        try { prevSrc.stop(t + 1); } catch {}
+      }
+    };
+    if (this._bgmBuffers.has(name)) {
+      start(this._bgmBuffers.get(name));
+      return;
+    }
+    this._bgmBuffers.set(name, null);
+    fetch('assets/bgm/' + name + '.ogg')
+      .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject()))
+      .then((ab) => this.ctx.decodeAudioData(ab))
+      .then((buf) => { this._bgmBuffers.set(name, buf); start(buf); })
+      .catch(() => { this._bgmBuffers.delete(name); if (this._bgmName === name) this._bgmName = null; });
   }
 
   // ── ゲーム用の効果音 ─────────────────────────────────────────────────────
@@ -555,11 +575,7 @@ export class Audio {
   musicTick(dt, intensity = 0, track = 'stage1') {
     if (!this.on || !this.enabled) return;
     this.setBgm(track, intensity);
-    if (this._bgmEl) {
-      if (this._bgmEl.paused) this._bgmEl.play().catch(()=>{});
-      this._bgmEl.volume = Math.max(0.08, Math.min(0.34, 0.12 + intensity * 0.22));
-      return;
-    }
+    if (this._bgmSrc || this._bgmName === track) return;
     this._musicTimer -= dt;
     if (this._musicTimer > 0) return;
     this._musicTimer = 0.34;

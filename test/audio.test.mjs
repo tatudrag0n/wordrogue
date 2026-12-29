@@ -46,22 +46,13 @@ async function readWav(path) {
 
 const NAMES = [...Array(19)].map((_, i) => `stage${i + 1}`).concat(['boss']);
 
-sec('BGM ファイル: 形式と音量がそろっている');
+sec('BGM ファイル: Opus で配る');
 {
-  const stats = [];
   for (const name of NAMES) {
-    const s = await readWav(join(ROOT, 'assets', 'bgm', `${name}.wav`));
-    ok(s.ch === 2, `${name} がステレオでない: ${s.ch}ch`);
-    ok(s.rate === 32000, `${name} のサンプリングレート: ${s.rate}`);
-    ok(s.bits === 16, `${name} のビット数: ${s.bits}`);
-    ok(s.dur >= 10 && s.dur <= 20, `${name} の長さ: ${s.dur.toFixed(1)}s`);
-    ok(s.peak > 0.5 && s.peak <= 0.99, `${name} のピーク: ${s.peak.toFixed(2)}`);
-    ok(s.rms > 0.08 && s.rms < 0.25, `${name} の RMS: ${s.rms.toFixed(3)}`);
-    stats.push(s);
+    const buf = await readFile(join(ROOT, 'assets', 'bgm', `${name}.ogg`));
+    ok(buf.toString('ascii', 0, 4) === 'OggS', `${name} が Ogg でない`);
+    ok(buf.length > 50000 && buf.length < 300000, `${name} の大きさ: ${buf.length}`);
   }
-  const rmss = stats.map((s) => s.rms);
-  const ratio = Math.max(...rmss) / Math.min(...rmss);
-  ok(ratio < 1.6, `曲ごとの RMS のばらつきが大きい: ${ratio.toFixed(2)} 倍`);
 }
 
 sec('BGM 生成: 同じ種からは同じファイルが出来る');

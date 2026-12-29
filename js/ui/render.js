@@ -5,12 +5,12 @@
 // ============================================================================
 
 import { TAU, clamp, lerp, dist2 } from '../core/util.js';
-import { ELEMENTS, blendElementPalette } from '../data/words.js?v=1.98';
-import { FUSION_PALETTES } from '../data/fusion.js?v=1.98';
-import { KIND_GLYPH } from '../data/weapons.js?v=1.98';
-import { motionPose, crescentGeom, wrapAngle } from '../game/motions.js?v=1.98';
-import { initialQuality, decideQuality, effectiveDpr, particleCapFor, decorFor, decalCapFor, lightBudgetFor } from '../core/quality.js?v=1.98';
-import { groundMaterialFor, materialDetailFor, materialSeedFor, generateGroundTexture, inkPlan } from './materials.js?v=1.98';
+import { ELEMENTS, blendElementPalette } from '../data/words.js?v=1.99';
+import { FUSION_PALETTES } from '../data/fusion.js?v=1.99';
+import { KIND_GLYPH } from '../data/weapons.js?v=1.99';
+import { motionPose, crescentGeom, wrapAngle } from '../game/motions.js?v=1.99';
+import { initialQuality, decideQuality, effectiveDpr, particleCapFor, decorFor, decalCapFor, lightBudgetFor } from '../core/quality.js?v=1.99';
+import { groundMaterialFor, materialDetailFor, materialSeedFor, generateGroundTexture, inkPlan } from './materials.js?v=1.99';
 
 const NO_GHOSTS = [];
 
@@ -63,7 +63,7 @@ export class Renderer {
       aimg.src = 'assets/hero-attack.webp';
       this._heroSheets = {};
       for (const [key, file] of [['back', 'hero-attack-back'], ['side', 'hero-attack-side'],
-        ['thrust', 'hero-thrust'], ['ranged', 'hero-ranged'], ['heavy', 'hero-heavy']]) {
+        ['thrust', 'hero-thrust'], ['ranged', 'hero-ranged'], ['heavy', 'hero-heavy'], ['whip', 'hero-whip'], ['claw', 'hero-claw'], ['tool', 'hero-tool'], ['staff', 'hero-staff']]) {
         const im = new Image();
         im.onload = () => { this._heroSheets[key] = im; };
         im.src = 'assets/' + file + '.webp';
@@ -4480,6 +4480,18 @@ export class Renderer {
         } else if (glyph === '弓') {
           attackImg = this._heroSheets?.ranged;
           attackFrame = phaseFrame >= 2 ? 3 : 2;
+        } else if (glyph === '鞭' || glyph === '鎖') {
+          attackImg = this._heroSheets?.whip;
+          attackFrame = (glyph === '鞭' ? 0 : 2) + (phaseFrame >= 2 ? 1 : 0);
+        } else if (['爪', '牙', '拳'].includes(glyph)) {
+          attackImg = this._heroSheets?.claw;
+          attackFrame = (glyph === '拳' ? 2 : 0) + (phaseFrame >= 2 ? 1 : 0);
+        } else if (glyph === '鋏' || glyph === '鋸') {
+          attackImg = this._heroSheets?.tool;
+          attackFrame = (glyph === '鋏' ? 0 : 2) + (phaseFrame >= 2 ? 1 : 0);
+        } else if (glyph === '杖' || glyph === '盾') {
+          attackImg = this._heroSheets?.staff;
+          attackFrame = (glyph === '杖' ? 0 : 2) + (phaseFrame >= 2 ? 1 : 0);
         }
       }
       const attacking = !!attackImg;
@@ -5228,7 +5240,7 @@ export class Renderer {
     const pose = m ? motionPose(m) : null;
     const attacking = pose && (pose.phase === 'windup' || pose.phase === 'strike' || pose.phase === 'follow');
     // 刃・剣・刀の攻撃中は、攻撃コマの中の刃が武器。二本目を描かない。
-    if (attacking && ['刃', '剣', '刀', '斧', '槌', '槍', '矛', '針', '銃', '弓'].includes(glyph)) return;
+    if (attacking && ['刃', '剣', '刀', '斧', '槌', '槍', '矛', '針', '銃', '弓', '鞭', '鎖', '爪', '牙', '拳', '鋏', '鋸', '杖', '盾'].includes(glyph)) return;
     const aim = attacking && m ? p.faceVis ?? p.face
       : (p.castDir ?? p.faceVis ?? p.face);
     let ang = aim;

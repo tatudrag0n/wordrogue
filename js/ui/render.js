@@ -5,12 +5,12 @@
 // ============================================================================
 
 import { TAU, clamp, lerp, dist2 } from '../core/util.js';
-import { ELEMENTS, blendElementPalette } from '../data/words.js?v=2.21';
-import { FUSION_PALETTES } from '../data/fusion.js?v=2.21';
-import { KIND_GLYPH } from '../data/weapons.js?v=2.21';
-import { motionPose, crescentGeom, wrapAngle } from '../game/motions.js?v=2.21';
-import { initialQuality, decideQuality, effectiveDpr, particleCapFor, decorFor, decalCapFor, lightBudgetFor } from '../core/quality.js?v=2.21';
-import { groundMaterialFor, materialDetailFor, materialSeedFor, generateGroundTexture, inkPlan } from './materials.js?v=2.21';
+import { ELEMENTS, blendElementPalette } from '../data/words.js?v=2.22';
+import { FUSION_PALETTES } from '../data/fusion.js?v=2.22';
+import { KIND_GLYPH } from '../data/weapons.js?v=2.22';
+import { motionPose, crescentGeom, wrapAngle } from '../game/motions.js?v=2.22';
+import { initialQuality, decideQuality, effectiveDpr, particleCapFor, decorFor, decalCapFor, lightBudgetFor } from '../core/quality.js?v=2.22';
+import { groundMaterialFor, materialDetailFor, materialSeedFor, generateGroundTexture, inkPlan } from './materials.js?v=2.22';
 
 const NO_GHOSTS = [];
 
@@ -1515,12 +1515,13 @@ export class Renderer {
   drawDecals(run) {
     const g = this.ctx;
     for (const d of run.decals || []) {
+      if (d.r > 90) d.r = 90;
       const k = Math.max(0, d.life / d.maxLife);
       const born = 1 - k;                        // 0 = 出た瞬間, 1 = 消える
       const spread = 1 + born * 0.3;
       const fade = clamp(k * 2.4, 0, 1);         // 後半だけ薄くなる
       const kind = d.kind || 'ink';
-      const baseA = (kind === 'scorch' ? 0.34
+      const baseA = (kind === 'scorch' ? 0.17
         : kind === 'frost' ? 0.30
           : kind === 'crack' || kind === 'slash' ? 0.42
             : 0.22) * (d.boss ? 1.2 : 1);
@@ -2375,6 +2376,7 @@ export class Renderer {
     g.save();
     g.globalCompositeOperation = 'source-over';
     for (const s of run.rings) {
+      if (s.r > 240) s.r = 240;
       // 鞭の渦。手元から外へらせん状に走る鞭の線。
       if (s.spiral) {
         this.drawWhipSpiral(s, run);

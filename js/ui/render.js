@@ -5,12 +5,12 @@
 // ============================================================================
 
 import { TAU, clamp, lerp, dist2 } from '../core/util.js';
-import { ELEMENTS, blendElementPalette } from '../data/words.js?v=2.25';
-import { FUSION_PALETTES } from '../data/fusion.js?v=2.25';
-import { KIND_GLYPH } from '../data/weapons.js?v=2.25';
-import { motionPose, crescentGeom, wrapAngle } from '../game/motions.js?v=2.25';
-import { initialQuality, decideQuality, effectiveDpr, particleCapFor, decorFor, decalCapFor, lightBudgetFor } from '../core/quality.js?v=2.25';
-import { groundMaterialFor, materialDetailFor, materialSeedFor, generateGroundTexture, inkPlan } from './materials.js?v=2.25';
+import { ELEMENTS, blendElementPalette } from '../data/words.js?v=2.26';
+import { FUSION_PALETTES } from '../data/fusion.js?v=2.26';
+import { KIND_GLYPH } from '../data/weapons.js?v=2.26';
+import { motionPose, crescentGeom, wrapAngle } from '../game/motions.js?v=2.26';
+import { initialQuality, decideQuality, effectiveDpr, particleCapFor, decorFor, decalCapFor, lightBudgetFor } from '../core/quality.js?v=2.26';
+import { groundMaterialFor, materialDetailFor, materialSeedFor, generateGroundTexture, inkPlan } from './materials.js?v=2.26';
 
 const NO_GHOSTS = [];
 
@@ -812,7 +812,7 @@ export class Renderer {
     this.step('pickups', () => this.drawPickups(run));
     this.step('slashes', () => this.drawSlashes(run));
     this.step('rings', () => this.drawRings(run));
-    this.step('beams', () => this.drawBeams(run));
+    /*off*/ void('beams', () => this.drawBeams(run));
     this.step('enemies', () => this.drawEnemies(run));
     this.step('bullets', () => this.drawBullets(run));
     /*off*/ void('impacts', () => this.drawImpacts(run));
@@ -820,8 +820,8 @@ export class Renderer {
     this.step('player', () => this.drawPlayer(run));
     /*off*/ void('weapon-spirits', () => this.drawWeaponSpirits(run));
     /*off*/ void('motion-casters', () => this.drawMotionCasters(run));
-    this.step('helpers', () => this.drawHelpers(run));
-    this.step('lightnings', () => this.drawLightnings(run));
+    /*off*/ void('helpers', () => this.drawHelpers(run));
+    /*off*/ void('lightnings', () => this.drawLightnings(run));
     this.step('texts', () => this.drawDamageTexts(run));
     /*off*/ void('canopy', () => this.drawCanopy(run));
 

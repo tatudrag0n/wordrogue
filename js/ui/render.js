@@ -5,12 +5,12 @@
 // ============================================================================
 
 import { TAU, clamp, lerp, dist2 } from '../core/util.js';
-import { ELEMENTS, blendElementPalette } from '../data/words.js?v=1.95';
-import { FUSION_PALETTES } from '../data/fusion.js?v=1.95';
-import { KIND_GLYPH } from '../data/weapons.js?v=1.95';
-import { motionPose, crescentGeom, wrapAngle } from '../game/motions.js?v=1.95';
-import { initialQuality, decideQuality, effectiveDpr, particleCapFor, decorFor, decalCapFor, lightBudgetFor } from '../core/quality.js?v=1.95';
-import { groundMaterialFor, materialDetailFor, materialSeedFor, generateGroundTexture, inkPlan } from './materials.js?v=1.95';
+import { ELEMENTS, blendElementPalette } from '../data/words.js?v=1.96';
+import { FUSION_PALETTES } from '../data/fusion.js?v=1.96';
+import { KIND_GLYPH } from '../data/weapons.js?v=1.96';
+import { motionPose, crescentGeom, wrapAngle } from '../game/motions.js?v=1.96';
+import { initialQuality, decideQuality, effectiveDpr, particleCapFor, decorFor, decalCapFor, lightBudgetFor } from '../core/quality.js?v=1.96';
+import { groundMaterialFor, materialDetailFor, materialSeedFor, generateGroundTexture, inkPlan } from './materials.js?v=1.96';
 
 const NO_GHOSTS = [];
 
@@ -4490,7 +4490,7 @@ export class Renderer {
       const srcW = (attacking || running) ? srcImg.naturalWidth / 4 : srcImg.naturalWidth;
       const srcH = srcImg.naturalHeight;
       const hh = p.r * 6.1 * (1 + castK * 0.04);
-      const hw = attacking ? hh * 0.62 : hh * (srcW / srcH);
+      const hw = hh * (srcW / srcH);
       const drawHero = (dx, dy) => g.drawImage(srcImg, frame * srcW, 0, srcW, srcH, dx, dy, hw, hh);
       const flip = Math.cos(face) < -0.15 ? -1 : 1;
       const lean = attacking ? 0 : clamp(p.vx / 900, -0.14, 0.14) + castK * Math.cos(face) * 0.05;

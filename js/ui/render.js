@@ -5,12 +5,12 @@
 // ============================================================================
 
 import { TAU, clamp, lerp, dist2 } from '../core/util.js';
-import { ELEMENTS, blendElementPalette } from '../data/words.js?v=2.00';
-import { FUSION_PALETTES } from '../data/fusion.js?v=2.00';
-import { KIND_GLYPH } from '../data/weapons.js?v=2.00';
-import { motionPose, crescentGeom, wrapAngle } from '../game/motions.js?v=2.00';
-import { initialQuality, decideQuality, effectiveDpr, particleCapFor, decorFor, decalCapFor, lightBudgetFor } from '../core/quality.js?v=2.00';
-import { groundMaterialFor, materialDetailFor, materialSeedFor, generateGroundTexture, inkPlan } from './materials.js?v=2.00';
+import { ELEMENTS, blendElementPalette } from '../data/words.js?v=2.01';
+import { FUSION_PALETTES } from '../data/fusion.js?v=2.01';
+import { KIND_GLYPH } from '../data/weapons.js?v=2.01';
+import { motionPose, crescentGeom, wrapAngle } from '../game/motions.js?v=2.01';
+import { initialQuality, decideQuality, effectiveDpr, particleCapFor, decorFor, decalCapFor, lightBudgetFor } from '../core/quality.js?v=2.01';
+import { groundMaterialFor, materialDetailFor, materialSeedFor, generateGroundTexture, inkPlan } from './materials.js?v=2.01';
 
 const NO_GHOSTS = [];
 
@@ -61,6 +61,9 @@ export class Renderer {
       const aimg = new Image();
       aimg.onload = () => { this._heroAttackImg = aimg; };
       aimg.src = 'assets/hero-attack.webp';
+      const eimg = new Image();
+      eimg.onload = () => { this._enemyImg = eimg; };
+      eimg.src = 'assets/enemies.webp';
       this._heroSheets = {};
       for (const [key, file] of [['back', 'hero-attack-back'], ['side', 'hero-attack-side'],
         ['thrust', 'hero-thrust'], ['ranged', 'hero-ranged'], ['heavy', 'hero-heavy'], ['whip', 'hero-whip'], ['claw', 'hero-claw'], ['tool', 'hero-tool'], ['staff', 'hero-staff']]) {
@@ -3165,7 +3168,18 @@ export class Renderer {
       g.scale((1 + fl * 0.05) * (1 + fl * 0.17 * sq), (1 + fl * 0.05) * (1 - fl * 0.13 * sq));
       g.rotate(-sa);
 
-      switch (e.def.ai) {
+      const enemyCell = { bat: 0, slime: 1, skeleton: 2, ghost: 3, goblin: 4, shooter: 5, mole: 6, brush: 7 }[e.def.id];
+      if (this._enemyImg && enemyCell != null) {
+        const eh = e.r * 4.4, ew = eh;
+        const bob = Math.sin(run.t * 6 + e.uid * 2.1) * e.r * 0.12;
+        g.drawImage(this._enemyImg, (enemyCell % 4) * 256, Math.floor(enemyCell / 4) * 256, 256, 256,
+          -ew / 2, -eh + e.r + bob, ew, eh);
+        if (e.flash > 0.05) {
+          g.globalAlpha *= 0.35;
+          g.fillStyle = '#b8332b';
+          g.beginPath(); g.ellipse(0, -eh * 0.45, ew * 0.3, eh * 0.42, 0, 0, TAU); g.fill();
+        }
+      } else switch (e.def.ai) {
         case 'shooter':
           g.rotate(e.face);
           g.fillStyle = col;

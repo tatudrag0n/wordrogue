@@ -5,12 +5,12 @@
 // ============================================================================
 
 import { TAU, clamp, lerp, dist2 } from '../core/util.js';
-import { ELEMENTS, blendElementPalette } from '../data/words.js?v=1.93';
-import { FUSION_PALETTES } from '../data/fusion.js?v=1.93';
-import { KIND_GLYPH } from '../data/weapons.js?v=1.93';
-import { motionPose, crescentGeom, wrapAngle } from '../game/motions.js?v=1.93';
-import { initialQuality, decideQuality, effectiveDpr, particleCapFor, decorFor, decalCapFor, lightBudgetFor } from '../core/quality.js?v=1.93';
-import { groundMaterialFor, materialDetailFor, materialSeedFor, generateGroundTexture, inkPlan } from './materials.js?v=1.93';
+import { ELEMENTS, blendElementPalette } from '../data/words.js?v=1.94';
+import { FUSION_PALETTES } from '../data/fusion.js?v=1.94';
+import { KIND_GLYPH } from '../data/weapons.js?v=1.94';
+import { motionPose, crescentGeom, wrapAngle } from '../game/motions.js?v=1.94';
+import { initialQuality, decideQuality, effectiveDpr, particleCapFor, decorFor, decalCapFor, lightBudgetFor } from '../core/quality.js?v=1.94';
+import { groundMaterialFor, materialDetailFor, materialSeedFor, generateGroundTexture, inkPlan } from './materials.js?v=1.94';
 
 const NO_GHOSTS = [];
 
@@ -61,6 +61,13 @@ export class Renderer {
       const aimg = new Image();
       aimg.onload = () => { this._heroAttackImg = aimg; };
       aimg.src = 'assets/hero-attack.png';
+      this._heroSheets = {};
+      for (const [key, file] of [['back', 'hero-attack-back'], ['side', 'hero-attack-side'],
+        ['thrust', 'hero-thrust'], ['ranged', 'hero-ranged']]) {
+        const im = new Image();
+        im.onload = () => { this._heroSheets[key] = im; };
+        im.src = 'assets/' + file + '.png';
+      }
     }
     this.resize();
   }
@@ -4452,13 +4459,31 @@ export class Renderer {
       const main = rep.find((r) => r.active ?? r.ok ?? r.res?.active) || rep[0];
       const glyph = main?.res?.tail || main?.wi?.def?.glyph;
       const pose = main?.wi?.motion ? motionPose(main.wi.motion) : null;
-      const attacking = pose && ['刃', '剣', '刀'].includes(glyph)
-        && ['windup', 'strike', 'follow', 'recover'].includes(pose.phase) && this._heroAttackImg;
+      const phaseFrame = pose ? { windup: 0, strike: 1, follow: 2, recover: 3 }[pose.phase] : null;
+      const aim = main?.wi?.motion?.baseAim ?? face;
+      const aimSin = Math.sin(aim), aimCos = Math.cos(aim);
+      let attackImg = null, attackFrame = phaseFrame;
+      if (pose && phaseFrame != null) {
+        if (['刃', '剣', '刀', '斧', '槌'].includes(glyph)) {
+          // 上下左右で絵を変える。下=正面、上=背面、左右=横向き (反転)。
+          attackImg = aimSin > 0.55 ? this._heroAttackImg
+            : aimSin < -0.55 ? this._heroSheets?.back
+            : this._heroSheets?.side;
+        } else if (['槍', '矛', '針'].includes(glyph)) {
+          attackImg = this._heroSheets?.thrust;
+        } else if (glyph === '銃') {
+          attackImg = this._heroSheets?.ranged;
+          attackFrame = phaseFrame >= 2 ? 1 : 0;
+        } else if (glyph === '弓') {
+          attackImg = this._heroSheets?.ranged;
+          attackFrame = phaseFrame >= 2 ? 3 : 2;
+        }
+      }
+      const attacking = !!attackImg;
       const running = !attacking && moveK > 0.22 && this._heroRunImg;
-      const frame = attacking
-        ? { windup: 0, strike: 1, follow: 2, recover: 3 }[pose.phase]
+      const frame = attacking ? attackFrame
         : running ? Math.floor(p.anim * 9) % 4 : 0;
-      const srcImg = attacking ? this._heroAttackImg : running ? this._heroRunImg : this._heroImg;
+      const srcImg = attacking ? attackImg : running ? this._heroRunImg : this._heroImg;
       const srcW = (attacking || running) ? srcImg.naturalWidth / 4 : srcImg.naturalWidth;
       const srcH = srcImg.naturalHeight;
       const hh = p.r * 6.1 * (1 + castK * 0.04);
@@ -5211,7 +5236,7 @@ export class Renderer {
     const pose = m ? motionPose(m) : null;
     const attacking = pose && (pose.phase === 'windup' || pose.phase === 'strike' || pose.phase === 'follow');
     // 刃・剣・刀の攻撃中は、攻撃コマの中の刃が武器。二本目を描かない。
-    if (attacking && ['刃', '剣', '刀'].includes(glyph) && this._heroAttackImg) return;
+    if (attacking && ['刃', '剣', '刀', '斧', '槌', '槍', '矛', '針', '銃', '弓'].includes(glyph)) return;
     const aim = attacking && m ? p.faceVis ?? p.face
       : (p.castDir ?? p.faceVis ?? p.face);
     let ang = aim;

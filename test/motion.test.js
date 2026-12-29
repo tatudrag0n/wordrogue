@@ -136,7 +136,7 @@ sec('戦闘中にモーションが実際に進む');
   const wi = r.weapons[0];
   r.spawnEnemy('slime', { x: r.player.x + 70, y: r.player.y });
   r.enemies.forEach((e) => { e.spawned = 1; e.hp = 1e9; });
-  const input = { ax: 0, ay: 0, moving: false, angle: 0 };
+  const input = { ax: 0, ay: 0, moving: false, angle: 0, autoFire: true };
   let sawMotion = 0, sawSwing = 0;
   const phases = new Set();
   for (let i = 0; i < 60 * 6; i++) {
@@ -238,7 +238,7 @@ sec('当たり判定とモーションが同じ値を使う (実際の戦闘)');
   const styles = new Set();
   const cresKeys = new Map();
   for (let i = 0; i < 60 * 4; i++) {
-    r.update(1 / 60, { ax: 0, ay: 0, moving: false, angle: 0 });
+    r.update(1 / 60, { ax: 0, ay: 0, moving: false, angle: 0, autoFire: true });
     for (const s of r.slashes) {
       if (!s.motion) continue;
       seen++;

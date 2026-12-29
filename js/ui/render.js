@@ -5,12 +5,12 @@
 // ============================================================================
 
 import { TAU, clamp, lerp, dist2 } from '../core/util.js';
-import { ELEMENTS, blendElementPalette } from '../data/words.js?v=2.12';
-import { FUSION_PALETTES } from '../data/fusion.js?v=2.12';
-import { KIND_GLYPH } from '../data/weapons.js?v=2.12';
-import { motionPose, crescentGeom, wrapAngle } from '../game/motions.js?v=2.12';
-import { initialQuality, decideQuality, effectiveDpr, particleCapFor, decorFor, decalCapFor, lightBudgetFor } from '../core/quality.js?v=2.12';
-import { groundMaterialFor, materialDetailFor, materialSeedFor, generateGroundTexture, inkPlan } from './materials.js?v=2.12';
+import { ELEMENTS, blendElementPalette } from '../data/words.js?v=2.13';
+import { FUSION_PALETTES } from '../data/fusion.js?v=2.13';
+import { KIND_GLYPH } from '../data/weapons.js?v=2.13';
+import { motionPose, crescentGeom, wrapAngle } from '../game/motions.js?v=2.13';
+import { initialQuality, decideQuality, effectiveDpr, particleCapFor, decorFor, decalCapFor, lightBudgetFor } from '../core/quality.js?v=2.13';
+import { groundMaterialFor, materialDetailFor, materialSeedFor, generateGroundTexture, inkPlan } from './materials.js?v=2.13';
 
 const NO_GHOSTS = [];
 
@@ -64,6 +64,9 @@ export class Renderer {
       const eimg = new Image();
       eimg.onload = () => { this._enemyImg = eimg; };
       eimg.src = 'assets/enemies.webp';
+      const eimg2 = new Image();
+      eimg2.onload = () => { this._enemyImg2 = eimg2; };
+      eimg2.src = 'assets/enemies2.webp';
       this._heroSheets = {};
       for (const [key, file] of [['back', 'hero-attack-back'], ['side', 'hero-attack-side'],
         ['thrust', 'hero-thrust'], ['ranged', 'hero-ranged'], ['heavy', 'hero-heavy'], ['whip', 'hero-whip'], ['claw', 'hero-claw'], ['tool', 'hero-tool'], ['staff', 'hero-staff']]) {
@@ -3171,10 +3174,14 @@ export class Renderer {
       g.rotate(-sa);
 
       const enemyCell = { bat: 0, slime: 1, skeleton: 2, ghost: 3, goblin: 4, shooter: 5, mole: 6, brush: 7 }[e.def.id];
-      if (this._enemyImg && enemyCell != null) {
+      const enemyCell2 = { swarm: 0, brute: 1, wraith: 2, inkfiend: 3, rhymer: 4, golem: 5 }[e.def.id];
+      const enemyImg = enemyCell != null ? this._enemyImg : this._enemyImg2;
+      const cell = enemyCell ?? enemyCell2;
+      const cols = enemyCell != null ? 4 : 3;
+      if (enemyImg && cell != null) {
         const eh = e.r * 4.4, ew = eh;
         const bob = Math.sin(run.t * 6 + e.uid * 2.1) * e.r * 0.12;
-        g.drawImage(this._enemyImg, (enemyCell % 4) * 256, Math.floor(enemyCell / 4) * 256, 256, 256,
+        g.drawImage(enemyImg, (cell % cols) * 256, Math.floor(cell / cols) * 256, 256, 256,
           -ew / 2, -eh + e.r + bob, ew, eh);
         if (e.flash > 0.05) {
           g.globalAlpha *= 0.35;
@@ -3840,6 +3847,22 @@ export class Renderer {
     const layers = this.elLayers();
 
     // 竜巻と暗黒球は専用の絵。尾も頭もまとめて描く。
+    if (b.kindName === 'eshot') {
+      // 敵弾: 墨玉に朱の輪。味方弾と一目で区別できる危険表示。
+      g.save();
+      g.translate(b.x, b.y);
+      const pr = r * (1 + Math.sin(t * 14 + (b.uid || 0)) * 0.12);
+      g.globalAlpha = 0.35; g.fillStyle = '#b8381f';
+      g.beginPath(); g.arc(0, 0, pr * 1.7, 0, TAU); g.fill();
+      g.globalAlpha = 1; g.fillStyle = '#1c2331';
+      g.beginPath(); g.arc(0, 0, pr, 0, TAU); g.fill();
+      g.lineWidth = 2.2; g.strokeStyle = '#e4572e';
+      g.beginPath(); g.arc(0, 0, pr, 0, TAU); g.stroke();
+      g.fillStyle = '#fff7f3';
+      g.beginPath(); g.arc(-pr * 0.3, -pr * 0.3, pr * 0.28, 0, TAU); g.fill();
+      g.restore();
+      return;
+    }
     if (b.kindName === 'gale') { this.drawGaleBullet(g, b, t); return; }
     if (b.kindName === 'void') { this.drawVoidBullet(g, b, t); return; }
 

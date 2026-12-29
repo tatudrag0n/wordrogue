@@ -88,7 +88,7 @@ sec('描画が最後まで通り、座標が壊れない');
   }
 
   const run = makeRun();
-  const input = { ax: 0, ay: 0, moving: false, angle: 0 };
+  const input = { ax: 0, ay: 0, moving: false, angle: 0, autoFire: true };
   const phases = new Set();
   let frames = 0;
   for (let i = 0; i < 60 * 8; i++) {
@@ -119,7 +119,7 @@ sec('武器を持たない・敵がいない画面でも落ちない');
     weaponIds: ['gun'],
   });
   for (let i = 0; i < 60; i++) {
-    run.update(1 / 60, { ax: 0, ay: 0, moving: false, angle: 0 });
+    run.update(1 / 60, { ax: 0, ay: 0, moving: false, angle: 0, autoFire: true });
     renderer.draw(run, null);
   }
   ok(renderer.drawErrorCount === 0, `描画の例外 ${renderer.drawErrorCount} 件`);
@@ -196,7 +196,7 @@ sec('武器固有の描画 (鋸・鋏・射撃/詠唱/投擲モーション) が
   run.spawnEnemy('slime', { x: run.player.x + 60, y: run.player.y });
   run.enemies.forEach((e) => { e.spawned = 1; e.hp = 1e9; });
   for (let i = 0; i < 60 * 6; i++) {
-    run.update(1 / 60, { ax: 0, ay: 0, moving: false, angle: 0 });
+    run.update(1 / 60, { ax: 0, ay: 0, moving: false, angle: 0, autoFire: true });
     renderer.draw(run, null);
   }
   ok(renderer.drawErrorCount === 0, `描画の例外 ${renderer.drawErrorCount} 件`);
@@ -279,7 +279,7 @@ sec('属性パレットと複合属性 (1.67)');
     `武器の副属性: ${rep.res.element}/${rep.res.subElement}`);
   run.spawnEnemy('slime', { x: run.player.x + 70, y: run.player.y });
   run.enemies.forEach((e) => { e.spawned = 1; e.hp = 1e9; });
-  for (let i = 0; i < 90; i++) run.update(1 / 60, { ax: 0, ay: 0, moving: false, angle: 0 });
+  for (let i = 0; i < 90; i++) run.update(1 / 60, { ax: 0, ay: 0, moving: false, angle: 0, autoFire: true });
   ok(wi.lastMotion && wi.lastMotion.el === 'fire' && wi.lastMotion.elSub === 'light',
     `モーションの副属性: ${wi.lastMotion && wi.lastMotion.el}/${wi.lastMotion && wi.lastMotion.elSub}`);
 
@@ -402,7 +402,7 @@ sec('風の流線と複合 (1.72)');
   wi.sentence.push(makeWord('聖'));
   run.spawnEnemy('slime', { x: run.player.x + 90, y: run.player.y });
   run.enemies.forEach((e) => { e.spawned = 1; e.hp = 1e9; });
-  const input = { ax: 0, ay: 0, moving: false, angle: 0 };
+  const input = { ax: 0, ay: 0, moving: false, angle: 0, autoFire: true };
   let gustP = null;
   for (let i = 0; i < 120 && !gustP; i++) {
     run.update(1 / 60, input);

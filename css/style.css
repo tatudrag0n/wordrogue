@@ -3810,3 +3810,7 @@ html, body {
   #grow .grow-pool { min-height: 200px; }
 }
 .hud-attack, .atk-btn { pointer-events: auto; }
+
+/* ホーム: 文字は白地の上で読む */
+.title-wrap { background: rgba(255,255,255,.82); padding: 18px 16px; }
+.title-tag, .title-sub, .title-links, .title-credit { color: #212a3a; font-weight: 700; }

@@ -83,7 +83,7 @@ export class Audio {
     this.comp.connect(this.ctx.destination);
 
     this.sfxGain = this.ctx.createGain();
-    this.sfxGain.gain.value = 0.9;
+    this.sfxGain.gain.value = 0.45;
     this.sfxGain.connect(this.master);
 
     this.musicGain = this.ctx.createGain();

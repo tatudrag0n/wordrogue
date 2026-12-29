@@ -7,9 +7,9 @@
 
 import { TAU, clamp, dist2, rng } from '../core/util.js';
 import { makeBullet, makeField, ensureHitSet, hitsEnemy, cutEnemyWords, applyKnock } from './entities.js';
-import { ELEMENTS, elementPalette } from '../data/words.js?v=2.16';
-import { VERB_SLASH_STYLE, KIND_SHAPE, SUB_ACTION_MUL, SUB_ACTION_DELAY } from '../data/weapons.js?v=2.16';
-import { startWeaponMotion, syncMotionShape } from './motions.js?v=2.16';
+import { ELEMENTS, elementPalette } from '../data/words.js?v=2.17';
+import { VERB_SLASH_STYLE, KIND_SHAPE, SUB_ACTION_MUL, SUB_ACTION_DELAY } from '../data/weapons.js?v=2.17';
+import { startWeaponMotion, syncMotionShape } from './motions.js?v=2.17';
 
 /** 秒間あたりの攻撃回数からクールダウンを計算。 */
 const cdOf = (rate) => 1 / Math.max(0.05, rate);
@@ -117,7 +117,8 @@ function elementHitFx(run, e, el, crit, elSub = null) {
  * @param {object} res resolve() の結果
  */
 export function fireWeapon(run, wi, res) {
-  const st = res.stats;
+  const st = { ...res.stats, dmg: (res.stats.dmg || 0) * (wi.chargeMul || 1) };
+  wi.chargeMul = 1;
   if (res.heal) st.heal = true;
   // 結算画面の「武器ごとの与ダメージ」用。発射元の武器を st に刻む。
   // 名前は文面フルネーム (業火を斬る刃 など)。基本武器名だけだとどれか分からない。

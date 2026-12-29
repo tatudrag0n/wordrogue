@@ -3,11 +3,11 @@
 // ============================================================================
 
 import { $, el, clear, clamp, fmtNum, fmtTime } from '../core/util.js';
-import { KIND_LABEL } from '../data/weapons.js?v=2.16';
-import { WORDS, CATEGORIES } from '../data/words.js?v=2.16';
+import { KIND_LABEL } from '../data/weapons.js?v=2.17';
+import { WORDS, CATEGORIES } from '../data/words.js?v=2.17';
 import { statRows } from '../game/stats.js';
 import { FX_LABEL, fxLine as makeFxLine } from './labels.js';
-import { hudAlert, hudNext, choicePreview } from './ux.js?v=2.16';
+import { hudAlert, hudNext, choicePreview } from './ux.js?v=2.17';
 
 export class Hud {
   constructor() {
@@ -301,7 +301,8 @@ export class Hud {
       this.hudAttack.textContent = '';
       this._atkNodes = report.map(({ wi }) => {
         const b = el('button', { class: 'atk-btn', type: 'button' }, '');
-        b.addEventListener('pointerdown', (e) => { e.preventDefault(); wi.wantFire = true; });
+        b.addEventListener('pointerdown', (e) => { e.preventDefault(); wi.chargeStart = performance.now(); if (wi.def.id !== 'arrow') wi.wantFire = true; });
+        b.addEventListener('pointerup', (e) => { e.preventDefault(); if (wi.def.id === 'arrow') { const held = Math.min(1, (performance.now() - (wi.chargeStart || performance.now())) / 1000); wi.chargeMul = 1 + held * 2; wi.wantFire = true; } });
         this.hudAttack.append(b);
         return b;
       });
@@ -316,7 +317,8 @@ export class Hud {
         + (res.active && res.grade === 'idiom' ? ' idiom' : '');
       if (this._atkNodes?.[i]) {
         this._atkNodes[i].textContent = res.tail || wi.title || '攻';
-        this._atkNodes[i].classList.toggle('cooling', wi.cd > 0);
+        const interval = 1 / Math.max(0.05, res.stats?.rate || 1);
+        this._atkNodes[i].style.setProperty('--cd', wi.cd > 0 ? String(Math.min(1, wi.cd / interval)) : '0');
         this._atkNodes[i].classList.toggle('broken', !res.active);
       }
       node.querySelector('.wchip-lv').textContent = `Lv${wi.level}`;

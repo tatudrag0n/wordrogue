@@ -14,9 +14,9 @@
 // 武器語が文に無いときは、その武器の既定の型を使う。
 // ============================================================================
 
-import { WEAPONS, baseStatsForLevel, lookupDef, ELEMENT_KIND, WORD_KIND, FORM_SHAPE, KIND_SHAPE, BASIC_WEAPONS, SPECIAL_SHAPE, ELEMENT_SHAPE, VERB_SHAPE, VERB_SLASH_STYLE, COMPOUND_WEAPON_KINDS, COMPOSE_KINDS, COMPOSE_PAIRS, SUB_ACTION_MUL } from '../data/weapons.js?v=2.16';
-import { evaluate, makeWord, ELEMENTS, WORDS, GRADES, PHRASE_BONUS, inCompoundSpan, isShapeWord } from '../data/words.js?v=2.16';
-import { fusionOf } from '../data/fusion.js?v=2.16';
+import { WEAPONS, baseStatsForLevel, lookupDef, ELEMENT_KIND, WORD_KIND, FORM_SHAPE, KIND_SHAPE, BASIC_WEAPONS, SPECIAL_SHAPE, ELEMENT_SHAPE, VERB_SHAPE, VERB_SLASH_STYLE, COMPOUND_WEAPON_KINDS, COMPOSE_KINDS, COMPOSE_PAIRS, SUB_ACTION_MUL } from '../data/weapons.js?v=2.17';
+import { evaluate, makeWord, ELEMENTS, WORDS, GRADES, PHRASE_BONUS, inCompoundSpan, isShapeWord } from '../data/words.js?v=2.17';
+import { fusionOf } from '../data/fusion.js?v=2.17';
 import { clamp } from '../core/util.js';
 import { Sentence, MAX_SENTENCE_LEN } from './sentence.js';
 
@@ -514,7 +514,8 @@ export class WeaponInst {
     st.area = Math.max(0, st.area || 0);
     st.range = st.range || 100;
     // 腕・手の「速さ」の意味は攻撃速度に乗る。
-    st.rate = Math.max(0.05, (st.rate || 1) * (ps.rateMul || 1));
+    st.rate = Math.max(0.05, (st.rate || 1) * (ps.rateMul || 1)) / 2.5;
+    st.dmg = (st.dmg || 0) * 2.5;
     st.speed = Math.max(500, st.speed ?? 260) * 1.7;
     st.count = Math.max(0, Math.round(st.count || 0));
     st.pierce = Math.max(0, Math.round(st.pierce || 0));

@@ -13,8 +13,8 @@
 // level を上げるほど基礎値が伸びる。文の長さは武器レベルとは無関係で 10 文字まで。
 // ============================================================================
 
-import { WEAPON_WORD_SET } from './words.core.js?v=2.16';
-import { WORDS, weaponHeadKind } from './words.js?v=2.16';
+import { WEAPON_WORD_SET } from './words.core.js?v=2.17';
+import { WORDS, weaponHeadKind } from './words.js?v=2.17';
 
 /**
  * kind の種類と挙動:
@@ -31,6 +31,7 @@ import { WORDS, weaponHeadKind } from './words.js?v=2.16';
  */
 export const WEAPONS = {
   sword: {
+    trait: '波刃', traitDesc: '斬撃が波として飛ぶ',
     id: 'sword', name: '刃', kind: 'slash', glyph: '刃', tail: '刃',
     desc: '斬撃を飛ばす。刃を離れた波が、扇ごと薙ぎ払う。',
     base: { dmg: 9, rate: 1.9, range: 92, arc: 1.9, size: 1, crit: 0.05 },
@@ -38,6 +39,7 @@ export const WEAPONS = {
     startWord: '炎', startWord2: '必', maxLevel: 8, unlock: null,
   },
   gun: {
+    trait: '連射', traitDesc: '弾数が多い',
     id: 'gun', name: '銃', kind: 'shot', glyph: '銃', tail: '銃',
     desc: '最も近い敵へ自動で撃つ。',
     base: { dmg: 6, rate: 2.0, speed: 330, count: 1, size: 1, crit: 0.05, spread: 0 },
@@ -45,6 +47,7 @@ export const WEAPONS = {
     startWord: '電', startWord2: '速', maxLevel: 8, unlock: null,
   },
   arrow: {
+    trait: '引き絞り', traitDesc: '長押しで威力最大3倍',
     id: 'arrow', name: '弓', kind: 'pierce', glyph: '弓', tail: '弓',
     desc: '貫通して飛ぶ。素直に強い。',
     base: { dmg: 8, rate: 1.1, speed: 420, pierce: 2, size: 1, crit: 0.08, homing: 0 },
@@ -52,6 +55,7 @@ export const WEAPONS = {
     startWord: '電', startWord2: '貫', maxLevel: 8, unlock: { stage: 1 },
   },
   bomb: {
+    trait: '爆裂', traitDesc: '爆発範囲が広い',
     id: 'bomb', name: '弾', kind: 'bomb', glyph: '爆', tail: '弾',
     desc: '投げて爆発させる。範囲と炎上。',
     base: { dmg: 14, rate: 0.55, speed: 210, explode: 30, area: 26, size: 1.1, count: 1, knock: 50 },
@@ -59,6 +63,7 @@ export const WEAPONS = {
     startWord: '炎', startWord2: '焔', maxLevel: 8, unlock: { stage: 10 },
   },
   orbit: {
+    trait: '周回', traitDesc: '刃が回り続ける',
     id: 'orbit', name: '環', kind: 'orbit', glyph: '環', tail: '環',
     desc: '自分のまわりに回る刃。',
     base: { dmg: 7, orbit: 2, size: 1, crit: 0.04, rate: 0.5 },
@@ -66,6 +71,7 @@ export const WEAPONS = {
     startWord: '鋼', startWord2: '捷', maxLevel: 8, unlock: { stage: 2 },
   },
   thunder: {
+    trait: '連鎖', traitDesc: '敵へ跳ぶ',
     id: 'thunder', name: '雷', kind: 'chain', glyph: '雷', tail: '雷',
     desc: '敵から敵へ連鎖する稲光。',
     base: { dmg: 11, rate: 1.1, chain: 3, shock: 0.10, size: 1, crit: 0.05 },
@@ -73,6 +79,7 @@ export const WEAPONS = {
     startWord: '電', startWord2: '連', maxLevel: 8, unlock: { stage: 11 },
   },
   whip: {
+    trait: '薙ぎ', traitDesc: '周囲を薙ぐ',
     id: 'whip', name: '鞭', kind: 'whip', glyph: '鞭', tail: '鞭',
     desc: '渦を描きながら伸びていく。触れた敵を手元から遠くまでなぎ払う。',
     base: { dmg: 10, rate: 1.25, range: 130, area: 10, size: 1, knock: 60, crit: 0.05 },
@@ -80,6 +87,7 @@ export const WEAPONS = {
     startWord: '嵐', startWord2: '豪', maxLevel: 8, unlock: { stage: 3 },
   },
   aura: {
+    trait: '城壁', traitDesc: '常時展開',
     id: 'aura', name: '壁', kind: 'aura', glyph: '壁', tail: '壁',
     desc: '纏った毒の城壁。触れると傷つく。',
     base: { dmg: 4, rate: 1.0, range: 92, size: 1, slowImmune: 0, regen: 0 },
@@ -87,6 +95,7 @@ export const WEAPONS = {
     startWord: '毒', startWord2: '固', maxLevel: 8, unlock: { stage: 13 },
   },
   boomerang: {
+    trait: '往復', traitDesc: '戻りでも当たる',
     id: 'boomerang', name: '還', kind: 'boomerang', glyph: '還', tail: '還',
     desc: '飛んで戻ってくる刃。貫通する。',
     base: { dmg: 10, rate: 0.9, speed: 300, pierce: 4, bounce: 2, size: 1, crit: 0.06 },
@@ -94,6 +103,7 @@ export const WEAPONS = {
     startWord: '電', startWord2: '貫', maxLevel: 8, unlock: { stage: 4 },
   },
   beam: {
+    trait: '貫光', traitDesc: '一直線に貫く',
     id: 'beam', name: '光', kind: 'beam', glyph: '光', tail: '光',
     desc: '一直線を貫く光。装甲も切り裂く。',
     base: { dmg: 16, rate: 0.7, range: 460, pierce: 99, size: 1, crit: 0.1, speed: 900 },
@@ -102,6 +112,7 @@ export const WEAPONS = {
   },
   // ── 追加分。末尾語が違えば攻撃も形も違になる。──
   tachi: {
+    trait: '居合', traitDesc: '会心が高い',
     id: 'tachi', name: '刀', kind: 'sweep', glyph: '刀', tail: '刀',
     desc: '広い弧で横一帯を薙ぎ払う。一振りで複数を刈る。',
     base: { dmg: 15, rate: 0.75, range: 112, arc: 2.9, size: 1.15, crit: 0.06 },
@@ -109,6 +120,7 @@ export const WEAPONS = {
     startWord: '炎', startWord2: '焔', maxLevel: 8, unlock: { stage: 14 },
   },
   needle: {
+    trait: '縫い', traitDesc: '貫通が多い',
     id: 'needle', name: '針', kind: 'shot', glyph: '針', tail: '針',
     desc: '細くて速い。連射で削り、貫通する。',
     base: { dmg: 3, rate: 3.0, speed: 480, count: 1, pierce: 0, size: 0.7, crit: 0.05, spread: 0.08 },
@@ -116,6 +128,7 @@ export const WEAPONS = {
     startWord: '毒', startWord2: '蝕', maxLevel: 8, unlock: { stage: 16 },
   },
   claw: {
+    trait: '連爪', traitDesc: '手数が多い',
     id: 'claw', name: '爪', kind: 'flurry', glyph: '爪', tail: '爪',
     desc: '短い引っ掻きを 3 連続で叩き込む。速くて手数が多い。',
     base: { dmg: 7, rate: 2.6, range: 100, arc: 2.3, area: 6, size: 0.9, crit: 0.08, knock: 20 },
@@ -123,6 +136,7 @@ export const WEAPONS = {
     startWord: '血', startWord2: '蓮', maxLevel: 8, unlock: { stage: 5 },
   },
   dragon: {
+    trait: '龍撃', traitDesc: '威力が高い',
     id: 'dragon', name: '矛', kind: 'thrust', glyph: '矛', tail: '矛',
     desc: '長い。遠くを串刺しにする。',
     base: { dmg: 13, rate: 0.85, speed: 460, pierce: 5, size: 1.2, crit: 0.12 },
@@ -130,6 +144,7 @@ export const WEAPONS = {
     startWord: '火', startWord2: '貫', maxLevel: 8, unlock: { stage: 6 },
   },
   clone: {
+    trait: '分身', traitDesc: '分身が撃つ',
     id: 'clone', name: '球', kind: 'shot', glyph: '珠', tail: '球',
     desc: '命中した弾が分裂する。',
     base: { dmg: 8, rate: 1.0, speed: 300, count: 2, split: 2, size: 1, crit: 0.05, spread: 0.2 },
@@ -137,6 +152,7 @@ export const WEAPONS = {
     startWord: '漆', startWord2: '裂', maxLevel: 8, unlock: { stage: 17 },
   },
   greatblade: {
+    trait: '大薙ぎ', traitDesc: '扇が広い',
     id: 'greatblade', name: '斧', kind: 'smash', glyph: '斧', tail: '斧',
     desc: '重い一振りで地面を叩き割り、衝撃波で敵を吹き飛ばす。',
     base: { dmg: 18, rate: 0.6, range: 168, arc: 3.0, area: 18, size: 1.2, knock: 110, crit: 0.06 },
@@ -145,6 +161,7 @@ export const WEAPONS = {
   },
   // 追加の基本武器。剣・杖・拳も既存の武器語を独立した初期武器として選べる。
   hammer: {
+    trait: '粉砕', traitDesc: '吹き飛ばす',
     id: 'hammer', name: '槌', kind: 'quake', glyph: '槌', tail: '槌',
     desc: '地面を叩いて岩の棘を正面へ走らせる。重い一撃。',
     base: { dmg: 22, rate: 0.58, range: 142, arc: 2.2, area: 16, size: 1.25, knock: 130, crit: 0.05 },
@@ -152,6 +169,7 @@ export const WEAPONS = {
     startWord: '岩', startWord2: '剛', maxLevel: 8, unlock: { stage: 1 },
   },
   longsword: {
+    trait: '長刃', traitDesc: '間合いが長い',
     id: 'longsword', name: '剣', kind: 'thrust', glyph: '剣', tail: '剣',
     desc: '素早く踏み込み、一直線に突いて貫く。',
     base: { dmg: 11, rate: 1.45, range: 106, arc: 2.0, size: 1.05, crit: 0.07 },
@@ -159,6 +177,7 @@ export const WEAPONS = {
     startWord: '炎', startWord2: '必', maxLevel: 8, unlock: { stage: 1 },
   },
   staff: {
+    trait: '魔弾', traitDesc: '貫通する魔力弾',
     id: 'staff', name: '杖', kind: 'shadow', glyph: '杖', tail: '杖',
     desc: '敵を追う魔力の玉。貫通して複数の敵を射抜く。',
     base: { dmg: 9, rate: 1.25, speed: 300, pierce: 2, size: 1.15, crit: 0.08 },
@@ -166,6 +185,7 @@ export const WEAPONS = {
     startWord: '光', startWord2: '貫', maxLevel: 8, unlock: { stage: 1 },
   },
   fist: {
+    trait: '連打', traitDesc: '速い',
     id: 'fist', name: '拳', kind: 'dual', glyph: '拳', tail: '拳',
     desc: '左右交互の連打。3 回に 1 回は体ごと回る大振り。',
     base: { dmg: 6, rate: 2.8, range: 74, arc: 2.4, area: 7, size: 0.9, knock: 28, crit: 0.1 },
@@ -173,6 +193,7 @@ export const WEAPONS = {
     startWord: '血', startWord2: '速', maxLevel: 8, unlock: { stage: 12 },
   },
   flank: {
+    trait: '突き', traitDesc: '直線に突く',
     id: 'flank', name: '槍', kind: 'shard', glyph: '槍', tail: '槍',
     desc: '鋭い穂先を扇状に投げ、複数を貫く。',
     base: { dmg: 9, rate: 1.3, speed: 340, count: 2, spread: 0.9, size: 1, crit: 0.05 },
@@ -180,6 +201,7 @@ export const WEAPONS = {
     startWord: '風', startWord2: '旋', maxLevel: 8, unlock: { stage: 8 },
   },
   flurry: {
+    trait: '乱打', traitDesc: '数が多い',
     id: 'flurry', name: '玉', kind: 'shot', glyph: '玉', tail: '玉',
     desc: '散らばった弾を連射する。数で押す。',
     base: { dmg: 6, rate: 2.4, speed: 380, count: 3, spread: 0.7, size: 0.9, crit: 0.04 },
@@ -188,6 +210,7 @@ export const WEAPONS = {
   },
   // ── 第二の庭で解放される武器 (第 18 戦・第 19 戦)。──
   fang: {
+    trait: '牙撃', traitDesc: '会心で伸びる',
     id: 'fang', name: '牙', kind: 'reap', glyph: '牙', tail: '牙',
     desc: '噛み裂いて血を吸う。間合いは狭いが、肉を深く切る。',
     base: { dmg: 13, rate: 1.7, range: 94, arc: 2.4, size: 1, crit: 0.1, knock: 34 },
@@ -195,6 +218,7 @@ export const WEAPONS = {
     startWord: '炎', startWord2: '焔', maxLevel: 8, unlock: { stage: 18 },
   },
   chain: {
+    trait: '鎖縛', traitDesc: '引き寄せる',
     id: 'chain', name: '鎖', kind: 'whip', glyph: '鎖', tail: '鎖',
     desc: '鎖を渦巻かせる。届く範囲が広く、庭の端まで巻き込む。',
     base: { dmg: 11, rate: 1.0, range: 156, area: 14, size: 1, knock: 74, crit: 0.05 },
@@ -203,6 +227,7 @@ export const WEAPONS = {
   },
   // ── 道具の基本武器。鋏は挟み切る短い二枚刃、鋸は挽き切る wide な刃。──
   scissors: {
+    trait: '挟撃', traitDesc: '挟んで切る',
     id: 'scissors', name: '鋏', kind: 'snip', glyph: '鋏', tail: '鋏',
     desc: '両側から挟み切って急所を抜く。会心が高い。',
     base: { dmg: 8, rate: 2.2, range: 78, arc: 1.5, size: 0.9, crit: 0.16 },
@@ -210,6 +235,7 @@ export const WEAPONS = {
     startWord: '鋭', startWord2: '斬', maxLevel: 8, unlock: { stage: 1 },
   },
   saw: {
+    trait: '削り', traitDesc: '継続で削る',
     id: 'saw', name: '鋸', kind: 'grind', glyph: '鋸', tail: '鋸',
     desc: '挽き傷を残して触れた敵を削り続ける。広く深く裂く。',
     base: { dmg: 13, rate: 1.15, range: 122, arc: 2.5, area: 10, size: 1.1, knock: 40, crit: 0.05 },

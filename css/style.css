@@ -3814,3 +3814,5 @@ html, body {
 /* ホーム: 文字は白地の上で読む */
 .title-wrap { background: rgba(255,255,255,.82); padding: 18px 16px; }
 .title-tag, .title-sub, .title-links, .title-credit { color: #212a3a; font-weight: 700; }
+.atk-btn { position: relative; overflow: hidden; }
+.atk-btn::after { content: ''; position: absolute; left: 0; right: 0; top: 0; height: calc(var(--cd, 0) * 100%); background: rgba(20,24,36,.55); pointer-events: none; }

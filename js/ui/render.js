@@ -55,6 +55,9 @@ export class Renderer {
       const wimg = new Image();
       wimg.onload = () => { this._weaponImg = wimg; };
       wimg.src = 'assets/weapons.png';
+      const rimg = new Image();
+      rimg.onload = () => { this._heroRunImg = rimg; };
+      rimg.src = 'assets/hero-run.png';
     }
     this.resize();
   }
@@ -4498,9 +4501,15 @@ export class Renderer {
     const bobY = Math.sin(p.anim * 11) * 1.6 * moveK;
     const castK = clamp((p.castFlash || 0) / 0.18, 0, 1);
     if (this._heroImg) {
-      // 主人公は人。立ち絵をそのまま立て、向きは左右反転と傾きで示す。
+      // 主人公は人。止まっている間は立ち絵、走っている間は走り4コマ。
+      const running = moveK > 0.22 && this._heroRunImg;
+      const frame = running ? Math.floor(p.anim * 9) % 4 : 0;
+      const srcImg = running ? this._heroRunImg : this._heroImg;
+      const srcW = running ? srcImg.naturalWidth / 4 : srcImg.naturalWidth;
+      const srcH = srcImg.naturalHeight;
       const hh = p.r * 6.1 * (1 + castK * 0.04);
-      const hw = hh * (this._heroImg.naturalWidth / this._heroImg.naturalHeight);
+      const hw = hh * (srcW / srcH);
+      const drawHero = (dx, dy) => g.drawImage(srcImg, frame * srcW, 0, srcW, srcH, dx, dy, hw, hh);
       const flip = Math.cos(face) < -0.15 ? -1 : 1;
       const lean = clamp(p.vx / 900, -0.14, 0.14) + castK * Math.cos(face) * 0.05;
       g.translate(p.x, p.y + p.r * 1.12 + bobY);
@@ -4512,12 +4521,12 @@ export class Renderer {
       g.globalAlpha *= 0.5;
       g.filter = 'brightness(0)';
       for (const [ox, oy] of [[-1.6, 0], [1.6, 0], [0, -1.6], [0, 1.6]]) {
-        g.drawImage(this._heroImg, -hw / 2 + ox, -hh + oy, hw, hh);
+        drawHero(-hw / 2 + ox, -hh + oy);
       }
       g.restore();
       g.save();
       g.filter = 'saturate(1.3) contrast(1.1)';
-      g.drawImage(this._heroImg, -hw / 2, -hh, hw, hh);
+      drawHero(-hw / 2, -hh);
       g.restore();
       if (p.flash > 0.05) {
         g.globalAlpha = 0.35;

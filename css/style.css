@@ -3780,3 +3780,15 @@ html, body {
 .forge-side { overflow: hidden; }
 .forge-detail { max-height: 96px; overflow: hidden; }
 .forge-hint { max-height: 96px; overflow: hidden; }
+
+/* スマホ鍛冶: 語彙の札が主役。検索・並び替え・統計は畳む */
+@media (max-width: 1000px) {
+  #forge .panel-sub { display: none; }
+  #forge .forge-tools { display: none; }
+  #forge .wrow-stats, #forge .wrow-nat { display: none; }
+  #forge .wrow-empty .muted { display: none; }
+  #forge .panel-foot .muted { display: none; }
+  #forge .forge-actions { flex-wrap: nowrap; }
+  #forge .forge-actions .btn { flex: 1; padding: 8px 2px; }
+  #forge .lexicon { min-height: 180px; }
+}

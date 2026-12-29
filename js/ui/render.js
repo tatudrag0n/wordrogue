@@ -5,12 +5,12 @@
 // ============================================================================
 
 import { TAU, clamp, lerp, dist2 } from '../core/util.js';
-import { ELEMENTS, blendElementPalette } from '../data/words.js?v=2.10';
-import { FUSION_PALETTES } from '../data/fusion.js?v=2.10';
-import { KIND_GLYPH } from '../data/weapons.js?v=2.10';
-import { motionPose, crescentGeom, wrapAngle } from '../game/motions.js?v=2.10';
-import { initialQuality, decideQuality, effectiveDpr, particleCapFor, decorFor, decalCapFor, lightBudgetFor } from '../core/quality.js?v=2.10';
-import { groundMaterialFor, materialDetailFor, materialSeedFor, generateGroundTexture, inkPlan } from './materials.js?v=2.10';
+import { ELEMENTS, blendElementPalette } from '../data/words.js?v=2.11';
+import { FUSION_PALETTES } from '../data/fusion.js?v=2.11';
+import { KIND_GLYPH } from '../data/weapons.js?v=2.11';
+import { motionPose, crescentGeom, wrapAngle } from '../game/motions.js?v=2.11';
+import { initialQuality, decideQuality, effectiveDpr, particleCapFor, decorFor, decalCapFor, lightBudgetFor } from '../core/quality.js?v=2.11';
+import { groundMaterialFor, materialDetailFor, materialSeedFor, generateGroundTexture, inkPlan } from './materials.js?v=2.11';
 
 const NO_GHOSTS = [];
 
@@ -5284,7 +5284,7 @@ export class Renderer {
     g.save();
     g.translate(hx, hy);
     g.rotate(ang);
-    g.scale(0.9, 0.9);
+    g.scale(1.7, 1.7);
     this.drawWeaponGlyph(g, glyph, 1, res.elementInfo?.color || '#b8381f', 0.92, 1.15, tier);
     g.restore();
   }
@@ -6473,7 +6473,7 @@ export class Renderer {
         g.save();
         g.translate(gx, gy);
         g.rotate(aim + (pose.spin || 0));
-        this.drawWeaponGlyph(g, m.glyph, 0.55, color, 0.9 * fade * tAlpha, 1, m.tier || 0);
+        this.drawWeaponGlyph(g, m.glyph, 1.1, color, 0.9 * fade * tAlpha, 1, m.tier || 0);
         g.restore();
       } else if (m.key === 'spear') {
         // 槍 (穂先を扇状に投げる shard のとき): 引き絞って放つ所作。
@@ -6485,7 +6485,7 @@ export class Renderer {
         g.save();
         g.translate(gx, gy);
         g.rotate(aim);
-        this.drawWeaponGlyph(g, m.glyph, 0.6, color, 0.9 * fade, 1, m.tier || 0);
+        this.drawWeaponGlyph(g, m.glyph, 1.2, color, 0.9 * fade, 1, m.tier || 0);
         g.restore();
       } else if (m.key === 'staff' || m.key === 'orb') {
         // 詠唱: 足元 (玉は手元) にサークルが広がり、打撃で放出の輪になる。

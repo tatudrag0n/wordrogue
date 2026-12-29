@@ -3809,3 +3809,4 @@ html, body {
   #grow .grow-parts { overflow-y: auto; min-height: 0; }
   #grow .grow-pool { min-height: 200px; }
 }
+.hud-attack, .atk-btn { pointer-events: auto; }

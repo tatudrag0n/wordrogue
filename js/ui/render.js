@@ -5,12 +5,12 @@
 // ============================================================================
 
 import { TAU, clamp, lerp, dist2 } from '../core/util.js';
-import { ELEMENTS, blendElementPalette } from '../data/words.js?v=2.15';
-import { FUSION_PALETTES } from '../data/fusion.js?v=2.15';
-import { KIND_GLYPH } from '../data/weapons.js?v=2.15';
-import { motionPose, crescentGeom, wrapAngle } from '../game/motions.js?v=2.15';
-import { initialQuality, decideQuality, effectiveDpr, particleCapFor, decorFor, decalCapFor, lightBudgetFor } from '../core/quality.js?v=2.15';
-import { groundMaterialFor, materialDetailFor, materialSeedFor, generateGroundTexture, inkPlan } from './materials.js?v=2.15';
+import { ELEMENTS, blendElementPalette } from '../data/words.js?v=2.16';
+import { FUSION_PALETTES } from '../data/fusion.js?v=2.16';
+import { KIND_GLYPH } from '../data/weapons.js?v=2.16';
+import { motionPose, crescentGeom, wrapAngle } from '../game/motions.js?v=2.16';
+import { initialQuality, decideQuality, effectiveDpr, particleCapFor, decorFor, decalCapFor, lightBudgetFor } from '../core/quality.js?v=2.16';
+import { groundMaterialFor, materialDetailFor, materialSeedFor, generateGroundTexture, inkPlan } from './materials.js?v=2.16';
 
 const NO_GHOSTS = [];
 
@@ -67,6 +67,12 @@ export class Renderer {
       const eimg2 = new Image();
       eimg2.onload = () => { this._enemyImg2 = eimg2; };
       eimg2.src = 'assets/enemies2.webp';
+      const bimg = new Image();
+      bimg.onload = () => { this._bossImg = bimg; };
+      bimg.src = 'assets/bosses.webp';
+      const fbimg = new Image();
+      fbimg.onload = () => { this._finalBossImg = fbimg; };
+      fbimg.src = 'assets/finalbosses.webp';
       this._heroSheets = {};
       for (const [key, file] of [['back', 'hero-attack-back'], ['side', 'hero-attack-side'],
         ['thrust', 'hero-thrust'], ['ranged', 'hero-ranged'], ['heavy', 'hero-heavy'], ['whip', 'hero-whip'], ['claw', 'hero-claw'], ['tool', 'hero-tool'], ['staff', 'hero-staff']]) {
@@ -3175,9 +3181,13 @@ export class Renderer {
 
       const enemyCell = { bat: 0, slime: 1, skeleton: 2, ghost: 3, goblin: 4, shooter: 5, mole: 6, brush: 7 }[e.def.id];
       const enemyCell2 = { swarm: 0, brute: 1, wraith: 2, inkfiend: 3, rhymer: 4, golem: 5 }[e.def.id];
-      const enemyImg = enemyCell != null ? this._enemyImg : this._enemyImg2;
-      const cell = enemyCell ?? enemyCell2;
-      const cols = enemyCell != null ? 4 : 3;
+      const bossCell = { mid_boar:0,mid_treant:1,mid_grave:2,mid_knight:3,mid_wraith:4,mid_demon:5,mid_scribe:6,mid_rhyme:7,mid_origin:8,mid_moss:9,mid_bamboo:10,mid_mirror:11,mid_dry:12,mid_lantern:13,mid_mist:14,mid_bloom:15,mid_moon:16,mid_quiet:17,mid_garden:18,boss_slime:19 }[e.def.id];
+      const finalCell = { boss_slime:0,boss_dragon:1,boss_lich:2,boss_demon:3,boss_scribe:4,boss_word:5 }[e.def.id];
+      const enemyImg = finalCell != null && e.def.id !== 'boss_slime' ? this._finalBossImg
+        : bossCell != null ? this._bossImg
+        : enemyCell != null ? this._enemyImg : this._enemyImg2;
+      const cell = (finalCell != null && e.def.id !== 'boss_slime') ? finalCell : bossCell ?? enemyCell ?? enemyCell2;
+      const cols = enemyImg === this._bossImg ? 5 : enemyImg === this._finalBossImg || enemyImg === this._enemyImg2 ? 3 : 4;
       if (enemyImg && cell != null) {
         const eh = e.r * 4.4, ew = eh;
         const bob = Math.sin(run.t * 6 + e.uid * 2.1) * e.r * 0.12;
@@ -3868,7 +3878,7 @@ export class Renderer {
 
     // ── 尾。3 層 (縁の滲み→体の色→芯) で引き、属性で形を変える。
     //    炎は尾そのものが層状の炎の舌になる。
-    if (sp > 20 && b.kindName !== 'bomb') {
+    if (sp > 20 && b.kindName !== 'bomb' && shape !== 'arrow') {
       const wild = (el === 'fire' || el === 'thunder') ? 1.9
         : (el === 'poison' || el === 'blood' || el === 'nature') ? 1.3 : 1;
       const len = r * (shape === 'arrow' ? 7 : 3.4) * wild
@@ -3931,6 +3941,19 @@ export class Renderer {
     g.rotate(ang);
 
     if (shape === 'arrow') {
+      const L = r * 4.2, W = r * 0.95;
+      // 矢: 軸・鏃・羽根
+      g.globalAlpha = 1;
+      g.strokeStyle = '#5a4632'; g.lineWidth = Math.max(2, r * 0.45);
+      g.beginPath(); g.moveTo(-L, 0); g.lineTo(L * 0.7, 0); g.stroke();
+      g.fillStyle = '#212a3a';
+      g.beginPath(); g.moveTo(L * 1.15, 0); g.lineTo(L * 0.55, -W * 0.8); g.lineTo(L * 0.7, 0); g.lineTo(L * 0.55, W * 0.8); g.closePath(); g.fill();
+      g.fillStyle = '#b8381f';
+      g.beginPath(); g.moveTo(-L, 0); g.lineTo(-L * 1.25, -W * 1.1); g.lineTo(-L * 0.72, 0); g.lineTo(-L * 1.25, W * 1.1); g.closePath(); g.fill();
+      g.restore();
+      return;
+    }
+    if (false) {
       const L = r * 3.6, W = r * 0.95;
       g.globalAlpha = 0.3;
       g.fillStyle = pal.outer;

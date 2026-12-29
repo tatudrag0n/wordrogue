@@ -5,12 +5,12 @@
 // ============================================================================
 
 import { TAU, clamp, lerp, dist2 } from '../core/util.js';
-import { ELEMENTS, blendElementPalette } from '../data/words.js?v=1.99';
-import { FUSION_PALETTES } from '../data/fusion.js?v=1.99';
-import { KIND_GLYPH } from '../data/weapons.js?v=1.99';
-import { motionPose, crescentGeom, wrapAngle } from '../game/motions.js?v=1.99';
-import { initialQuality, decideQuality, effectiveDpr, particleCapFor, decorFor, decalCapFor, lightBudgetFor } from '../core/quality.js?v=1.99';
-import { groundMaterialFor, materialDetailFor, materialSeedFor, generateGroundTexture, inkPlan } from './materials.js?v=1.99';
+import { ELEMENTS, blendElementPalette } from '../data/words.js?v=2.00';
+import { FUSION_PALETTES } from '../data/fusion.js?v=2.00';
+import { KIND_GLYPH } from '../data/weapons.js?v=2.00';
+import { motionPose, crescentGeom, wrapAngle } from '../game/motions.js?v=2.00';
+import { initialQuality, decideQuality, effectiveDpr, particleCapFor, decorFor, decalCapFor, lightBudgetFor } from '../core/quality.js?v=2.00';
+import { groundMaterialFor, materialDetailFor, materialSeedFor, generateGroundTexture, inkPlan } from './materials.js?v=2.00';
 
 const NO_GHOSTS = [];
 
@@ -3267,6 +3267,22 @@ export class Renderer {
       }
       g.restore();
 
+      // 体に文の最後の字を大きく刻む。見た目と文字が一致する。
+      if (e.words && e.words.length) {
+        const glyph = e.words[e.words.length - 1];
+        g.save();
+        g.globalAlpha = a * 0.92;
+        g.font = `900 ${Math.max(13, e.r * 1.35)}px "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", serif`;
+        g.textAlign = 'center';
+        g.textBaseline = 'middle';
+        g.lineWidth = 3;
+        g.strokeStyle = 'rgba(24,29,41,.75)';
+        g.strokeText(glyph, e.x, e.y + 1);
+        g.fillStyle = '#fffdf7';
+        g.fillText(glyph, e.x, e.y + 1);
+        g.restore();
+      }
+
       // 目と眉。プレイヤーのほうを見る。単なる点ではなく、生き物の目。
       const lookA = Math.atan2(run.player.y - e.y, run.player.x - e.x);
       const er = Math.max(1.7, e.r * 0.24);
@@ -3513,7 +3529,7 @@ export class Renderer {
 
     const g = this.ctx;
     const text = e.words.join('');
-    const size = e.boss ? 20 : e.midBoss ? 18 : 15;
+    const size = e.boss ? 23 : e.midBoss ? 20 : 17;
     const font = (px) => `800 ${px}px "Hiragino Sans", "Noto Sans JP", system-ui, sans-serif`;
     g.save();
 

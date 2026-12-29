@@ -12,14 +12,14 @@ import { ENEMIES } from '../data/enemies.js';
 import {
   makeWord, drawWord, drawSimple, drawWeaponWord, ELEMENTS, CONNECTOR_SET, CONNECTOR_LIST,
   WORDS, isWeaponWord, weaponHeadKind,
-} from '../data/words.js?v=2.09';
+} from '../data/words.js?v=2.10';
 import { isConnector } from '../data/words.connect.js';
-import { WEAPONS, startingWeaponsFor, WEAPON_MAX, defForForm, canCraftFrom } from '../data/weapons.js?v=2.09';
+import { WEAPONS, startingWeaponsFor, WEAPON_MAX, defForForm, canCraftFrom } from '../data/weapons.js?v=2.10';
 import { resolvePlayerStats, BASE_PLAYER } from './stats.js';
 import { normPartEntries } from './parts.js';
-import { WeaponInst } from './weapon.js?v=2.09';
-import { startWeaponMotion, motionLead, advanceWeaponMotion, motionPose, isImpactFrame } from './motions.js?v=2.09';
-import { fireWeapon, fireSubAction, damage as damageEnemy, attackShape } from './combat.js?v=2.09';
+import { WeaponInst } from './weapon.js?v=2.10';
+import { startWeaponMotion, motionLead, advanceWeaponMotion, motionPose, isImpactFrame } from './motions.js?v=2.10';
+import { fireWeapon, fireSubAction, damage as damageEnemy, attackShape } from './combat.js?v=2.10';
 import {
   makeEnemy, makeBullet, makePickup, makeField,
   updateEnemy, updateBullet, hitsEnemy, ensureHitSet, applyKnock,
@@ -1590,6 +1590,7 @@ export class Run {
   // メイン更新
   // ───────────────────────────────────────────────────────────────────────────
   update(dt, input) {
+    if (input?.autoFire) for (const wi of this.weapons) wi.wantFire = true;
     if (this.paused || this.state !== 'playing') { this.fxTick(dt); return; }
 
     // レベルアップの選択中はゲームを止める。選択 UI の制限時間だけ進める。
@@ -1928,7 +1929,8 @@ export class Run {
       }
 
       wi.cd -= dt;
-      if (wi.cd <= 0) {
+      if (wi.cd <= 0 && wi.wantFire) {
+        wi.wantFire = false;
         wi.cd = interval;
         fireWeapon(this, wi, res);
       }

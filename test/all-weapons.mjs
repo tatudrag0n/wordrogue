@@ -7,7 +7,7 @@ import { WeaponInst } from '../js/game/weapon.js';
 import { makeWord } from '../js/data/words.js';
 
 const audio = new Proxy({}, { get: () => () => {} });
-const input = { ax: 0, ay: 0, moving: false, angle: 0 };
+const input = { ax: 0, ay: 0, moving: false, angle: 0, autoFire: true };
 let fail = 0;
 
 for (const [id, def] of Object.entries(WEAPONS)) {

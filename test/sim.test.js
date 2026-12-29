@@ -28,7 +28,7 @@ const sec = (t) => console.log(`\n== ${t} ==`);
 const audio = new Proxy({}, { get: () => () => {} });
 const save = { d: {} };
 
-const input = { ax: 0, ay: 0, moving: false, angle: 0 };
+const input = { ax: 0, ay: 0, moving: false, angle: 0, autoFire: true };
 const dt1 = 1 / 60;
 
 // クリア報酬は言玉の直接払い。三択カードは廃止した。
@@ -388,7 +388,7 @@ sec('1 ステージを最後まで回す (ボスなし)');
   const dt = 1 / 60;
   // プレイヤーを動かす。近くに敵がいる間は離れる方向へ逃げ、いなければ円を描く。
   // (弾速を上げて殲滅が早まると敵も寄るので、棒立ちのままだと中ボスで落ちる)
-  const inp = { ax: Math.cos(r.time), ay: Math.sin(r.time), moving: true, angle: 0 };
+  const inp = { ax: Math.cos(r.time), ay: Math.sin(r.time), moving: true, angle: 0, autoFire: true };
   let cleared = false;
   r.onClear = () => { cleared = true; };
   while (r.state === 'playing' && steps < 60 * 120) {
@@ -424,7 +424,7 @@ sec('ボス戦');
   const boss = r.boss;
   ok(boss.hp > 1000, `ボスの HP が低い: ${boss.hp}`);
 
-  const inp = { ax: 0, ay: 0, moving: false, angle: 0 };
+  const inp = { ax: 0, ay: 0, moving: false, angle: 0, autoFire: true };
   let steps = 0, sawRing = false, sawBullet = false, sawField = false, acted = false;
   const startX = boss.x, startY = boss.y;
 
@@ -452,7 +452,7 @@ sec('ボスを倒すとクリアになる');
   r.player.stats.atk = 5000;
   r.hurtPlayer = () => {};
   r.spawnBoss();
-  const inp = { ax: 0, ay: 0, moving: false, angle: 0 };
+  const inp = { ax: 0, ay: 0, moving: false, angle: 0, autoFire: true };
   let cleared = false;
   r.onClear = () => { cleared = true; };
   for (let i = 0; i < 60 * 60 && r.state === 'playing'; i++) r.update(dt1, inp);
@@ -474,7 +474,7 @@ sec('全ステージのウェーブ定義が妥当');
 sec('弾とエフェクトの座標が有限値であること (NaN 防止)');
 {
   const r = newRun(1, ['gun', 'sword']);
-  const inp = { ax: 0, ay: 0, moving: false, angle: 0 };
+  const inp = { ax: 0, ay: 0, moving: false, angle: 0, autoFire: true };
   r.spawnEnemy('slime', { x: r.player.x + 200, y: r.player.y - 120 });
   r.spawnEnemy('slime', { x: r.player.x - 240, y: r.player.y + 90 });
   r.enemies.forEach((e) => { e.spawned = 1; });
@@ -503,7 +503,7 @@ sec('弾とエフェクトの座標が有限値であること (NaN 防止)');
 sec('敵がいないとき也能正常に撃つ');
 {
   const r = newRun(1, ['gun', 'sword']);
-  const inp = { ax: 0, ay: 0, moving: false, angle: 0.7 };
+  const inp = { ax: 0, ay: 0, moving: false, angle: 0.7, autoFire: true };
   for (let i = 0; i < 120; i++) r.update(1 / 60, inp);
   ok(r.bullets.length > 0 || r.slashes.length > 0, '敵が 0 体でも攻撃は出る');
   for (const b of r.bullets) {
@@ -534,7 +534,7 @@ sec('敵は画面外からしか出現しない');
   // 実際に湧いた敵も最初は画面外。
   const r2 = newRun(3);
   r2.viewW = 1280; r2.viewH = 800;
-  const inp = { ax: 0, ay: 0, moving: false, angle: 0 };
+  const inp = { ax: 0, ay: 0, moving: false, angle: 0, autoFire: true };
   let inView = 0, total = 0;
   for (let i = 0; i < 60 * 30; i++) {
     r2.update(1 / 60, inp);
@@ -551,7 +551,7 @@ sec('敵は画面外からしか出現しない');
 sec('攻撃エフェクトは十分長く見える');
 {
   const r = newRun(1, ['sword', 'gun']);
-  const inp = { ax: 0, ay: 0, moving: false, angle: 0 };
+  const inp = { ax: 0, ay: 0, moving: false, angle: 0, autoFire: true };
   r.spawnEnemy('bat', { x: r.player.x + 30, y: r.player.y });
   r.enemies.forEach((e) => { e.spawned = 1; e.hp = 1e9; });
   let frames = 0, maxConcurrent = 0;
@@ -576,8 +576,8 @@ sec('攻撃エフェクトは十分長く見える');
 
 sec('入力なし・移動を止められる');
 {
-  const idle = { ax: 0, ay: 0, moving: false, angle: 0, dash: false };
-  const go = { ax: 1, ay: 0, moving: true, angle: 0, dash: false };
+  const idle = { ax: 0, ay: 0, moving: false, angle: 0, dash: false, autoFire: true };
+  const go = { ax: 1, ay: 0, moving: true, angle: 0, dash: false, autoFire: true };
 
   // 一度も入力しない。
   const r1 = newRun(1);
@@ -1242,7 +1242,7 @@ sec('貫と拡散が実際に効く');
 sec('指数的バグ: 敵が増殖し続ける');
 {
   const r = newRun(3);
-  const inp = { ax: 0, ay: 0, moving: false, angle: 0 };
+  const inp = { ax: 0, ay: 0, moving: false, angle: 0, autoFire: true };
   r.player.stats.atk = 200;   // 刷新ulation せずに直接書く
   r.hurtPlayer = () => {};
   for (let i = 0; i < 60 * 100 && r.state === 'playing'; i++) r.update(dt1, inp);

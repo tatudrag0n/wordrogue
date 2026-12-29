@@ -3795,3 +3795,9 @@ html, body {
 
 /* 鍛冶の札はドラッグ起点。スクロールに奪わせない */
 #forge .pword, #forge .sen-word, #forge .sen-conn { touch-action: none; }
+
+/* 攻撃ボタン: 右下、親指の届く位置 */
+.hud-attack { position: absolute; right: 14px; bottom: 86px; display: flex; flex-direction: column; gap: 10px; z-index: 5; }
+.atk-btn { width: 72px; height: 72px; font-size: 1.7rem; font-weight: 900; background: #fff; border: 3px solid #212a3a; border-radius: 0; touch-action: none; }
+.atk-btn.cooling { opacity: .35; }
+.atk-btn.broken { opacity: .25; }

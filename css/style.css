@@ -3736,3 +3736,15 @@ html, body {
   border-color: #bfcadd;
   box-shadow: 0 2px 8px rgba(23, 43, 84, 0.06);
 }
+
+/* 鍛冶は1画面に収める。スクロールは語彙リストの中だけ */
+@media (max-width: 1000px) {
+  .panel-forge { height: 100dvh; max-height: 100dvh; }
+  #forge .forge-body { overflow: hidden; display: flex; flex-direction: column; }
+  #forge .forge-weapons { flex: none; overflow: visible; gap: 6px; }
+  #forge .wrow { padding: 4px 6px; gap: 3px; }
+  #forge .forge-side { flex: 1; min-height: 0; overflow: hidden; padding: 8px; gap: 8px; }
+  #forge .lexicon { flex: 1; min-height: 0; max-height: none; }
+  #forge .forge-hint, #forge .forge-detail { display: none; }
+  #forge .forge-note { display: none; }
+}

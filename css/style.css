@@ -3770,3 +3770,8 @@ html, body {
   #forge .lexicon { grid-template-columns: repeat(4, 1fr); }
   #forge .pword { min-height: 56px; }
 }
+
+/* タイトル文字は絵の上でも読めるよう白い下敷きを付ける */
+.title-tag, .title-main { text-shadow: 0 1px 0 #fff, 0 0 12px rgba(255,255,255,.95), 0 0 24px rgba(255,255,255,.9); }
+.title-tag { color: #212a3a; font-weight: 700; }
+#title .btn, #title a { text-shadow: 0 1px 0 #fff, 0 0 10px rgba(255,255,255,.95); }

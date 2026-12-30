@@ -2,23 +2,23 @@
 // ワードローグ — 起動とメインループ
 // ============================================================================
 
-import { $, clamp } from './core/util.js?v=2.73';
-import { Input } from './core/input.js?v=2.73';
-import { Audio } from './core/audio.js?v=2.73';
-import { Save } from './core/save.js?v=2.73';
-import { submitScore } from './core/net.js?v=2.73';
-import { Run } from './game/run.js?v=2.73';
-import { Renderer } from './ui/render.js?v=2.73';
-import { GLPresenter } from './ui/glpresenter.js?v=2.73';
-import { normalizeRenderMode, decideRenderMode } from './core/rendermode.js?v=2.73';
-import { Hud } from './ui/hud.js?v=2.73';
-import { Forge } from './ui/forge.js?v=2.73';
-import { Menus } from './ui/menus.js?v=2.73';
-import { installUx, applyDisplaySettings, hudAlert, hudNext, announce } from './ui/ux.js?v=2.73';
+import { $, clamp } from './core/util.js?v=2.74';
+import { Input } from './core/input.js?v=2.74';
+import { Audio } from './core/audio.js?v=2.74';
+import { Save } from './core/save.js?v=2.74';
+import { submitScore } from './core/net.js?v=2.74';
+import { Run } from './game/run.js?v=2.74';
+import { Renderer } from './ui/render.js?v=2.74';
+import { GLPresenter } from './ui/glpresenter.js?v=2.74';
+import { normalizeRenderMode, decideRenderMode } from './core/rendermode.js?v=2.74';
+import { Hud } from './ui/hud.js?v=2.74';
+import { Forge } from './ui/forge.js?v=2.74';
+import { Menus } from './ui/menus.js?v=2.74';
+import { installUx, applyDisplaySettings, hudAlert, hudNext, announce } from './ui/ux.js?v=2.74';
 
-import { STAGES } from './data/stages.js?v=2.73';
-import { dailyRng } from './core/daily.js?v=2.73';
-import { WORDS, makeWord, CONNECTOR_SET, segment } from './data/words.js?v=2.73';
+import { STAGES } from './data/stages.js?v=2.74';
+import { dailyRng } from './core/daily.js?v=2.74';
+import { WORDS, makeWord, CONNECTOR_SET, segment } from './data/words.js?v=2.74';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // 状態
@@ -512,7 +512,11 @@ function onRunEnd(cleared) {
   app.lastInk = ink;
 
   // ランキング用の記録。武器別ダメージも一緒に残す。
-  const weapons = [...(app.run.weaponDmg?.values() || [])]
+  // 体当たり (dash)・反射 (reflect) は武器ではないので、シェアカードと
+  // ランキングの武器一覧には入れない (結果画面の内訳には合計合わせで残る)。
+  // 本物の武器の wid は数値 uid、武器でないダメージ源は文字列。
+  const weapons = [...(app.run.weaponDmg?.entries() || [])]
+    .filter(([wid]) => typeof wid === 'number').map(([, w]) => w)
     .sort((a, b) => b.dmg - a.dmg).slice(0, 6)
     .map((w) => ({ name: w.name, dmg: Math.round(w.dmg) }));
   const rec = {

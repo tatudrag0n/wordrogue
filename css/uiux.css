@@ -384,7 +384,7 @@ input[type="range"] { min-height: var(--tap); }
     padding: 6px 10px; font-size: .88rem;
   }
 }
-/* 2.73: ボスHPバー (中央列) が出ている間、体力警告がバーの左半分を隠していた。
+/* 2.74: ボスHPバー (中央列) が出ている間、体力警告がバーの左半分を隠していた。
    ボス表示中だけ警告をヒントの下へ逃がす。 */
 @media (max-width: 720px) {
   #hud:has(#hudBoss:not([hidden])) .ux-alert { top: 190px; }

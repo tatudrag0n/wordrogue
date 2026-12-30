@@ -7,9 +7,9 @@
 
 import { TAU, clamp, dist2, rng } from '../core/util.js';
 import { makeBullet, makeField, ensureHitSet, hitsEnemy, cutEnemyWords, applyKnock } from './entities.js';
-import { ELEMENTS, elementPalette } from '../data/words.js?v=2.73';
-import { VERB_SLASH_STYLE, KIND_SHAPE, SUB_ACTION_MUL, SUB_ACTION_DELAY } from '../data/weapons.js?v=2.73';
-import { startWeaponMotion, syncMotionShape } from './motions.js?v=2.73';
+import { ELEMENTS, elementPalette } from '../data/words.js?v=2.74';
+import { VERB_SLASH_STYLE, KIND_SHAPE, SUB_ACTION_MUL, SUB_ACTION_DELAY } from '../data/weapons.js?v=2.74';
+import { startWeaponMotion, syncMotionShape } from './motions.js?v=2.74';
 
 /** 秒間あたりの攻撃回数からクールダウンを計算。 */
 const cdOf = (rate) => 1 / Math.max(0.05, rate);
@@ -584,7 +584,10 @@ function doShadow(run, wi, st, aim, el, elInfo) {
       vx: Math.cos(a) * 200, vy: Math.sin(a) * 200,
       r: 7 * st.size, size: st.size, dmg: st.dmg,
       life: 1.6, pierce: 99, homing: 0.5,
-      element: el, color: elInfo.color, kindName: 'shot',
+      // 暗黒球の専用描画 (drawVoidBullet) を使う。'shot' のままだと
+      // 属性なしの杖は灰色の汎用弾に見え、名前と絵が食い違う。
+      // 'void' にすると消滅時の縮退 (voidImplode) まで付いて性能が変わるので分ける。
+      element: el, color: elInfo.color, shape: 'orb', kindName: 'shadow',
     });
     b.st = st; b.wi = wi;
     run.bullets.push(b);

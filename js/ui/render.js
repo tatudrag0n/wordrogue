@@ -5,12 +5,12 @@
 // ============================================================================
 
 import { TAU, clamp, lerp, dist2 } from '../core/util.js';
-import { ELEMENTS, blendElementPalette } from '../data/words.js?v=2.73';
-import { FUSION_PALETTES } from '../data/fusion.js?v=2.73';
-import { KIND_GLYPH } from '../data/weapons.js?v=2.73';
-import { motionPose, crescentGeom, wrapAngle } from '../game/motions.js?v=2.73';
-import { initialQuality, decideQuality, effectiveDpr, particleCapFor, decorFor, decalCapFor, lightBudgetFor } from '../core/quality.js?v=2.73';
-import { groundMaterialFor, materialDetailFor, materialSeedFor, generateGroundTexture, inkPlan } from './materials.js?v=2.73';
+import { ELEMENTS, blendElementPalette } from '../data/words.js?v=2.74';
+import { FUSION_PALETTES } from '../data/fusion.js?v=2.74';
+import { KIND_GLYPH } from '../data/weapons.js?v=2.74';
+import { motionPose, crescentGeom, wrapAngle } from '../game/motions.js?v=2.74';
+import { initialQuality, decideQuality, effectiveDpr, particleCapFor, decorFor, decalCapFor, lightBudgetFor } from '../core/quality.js?v=2.74';
+import { groundMaterialFor, materialDetailFor, materialSeedFor, generateGroundTexture, inkPlan } from './materials.js?v=2.74';
 
 const NO_GHOSTS = [];
 
@@ -51,34 +51,34 @@ export class Renderer {
     if (typeof Image !== 'undefined') {
       const img = new Image();
       img.onload = () => { this._heroImg = img; };
-      img.src = 'assets/hero.webp?v=2.73';
+      img.src = 'assets/hero.webp?v=2.74';
       const wimg = new Image();
       wimg.onload = () => { this._weaponImg = wimg; };
-      wimg.src = 'assets/weapons.webp?v=2.73';
+      wimg.src = 'assets/weapons.webp?v=2.74';
       const rimg = new Image();
       rimg.onload = () => { this._heroRunImg = rimg; };
-      rimg.src = 'assets/hero-run.webp?v=2.73';
+      rimg.src = 'assets/hero-run.webp?v=2.74';
       const aimg = new Image();
       aimg.onload = () => { this._heroAttackImg = aimg; };
-      aimg.src = 'assets/hero-attack.webp?v=2.73';
+      aimg.src = 'assets/hero-attack.webp?v=2.74';
       const eimg = new Image();
       eimg.onload = () => { this._enemyImg = eimg; };
-      eimg.src = 'assets/enemies.webp?v=2.73';
+      eimg.src = 'assets/enemies.webp?v=2.74';
       const eimg2 = new Image();
       eimg2.onload = () => { this._enemyImg2 = eimg2; };
-      eimg2.src = 'assets/enemies2.webp?v=2.73';
+      eimg2.src = 'assets/enemies2.webp?v=2.74';
       const bimg = new Image();
       bimg.onload = () => { this._bossImg = bimg; };
-      bimg.src = 'assets/bosses.webp?v=2.73';
+      bimg.src = 'assets/bosses.webp?v=2.74';
       const fbimg = new Image();
       fbimg.onload = () => { this._finalBossImg = fbimg; };
-      fbimg.src = 'assets/finalbosses.webp?v=2.73';
+      fbimg.src = 'assets/finalbosses.webp?v=2.74';
       this._heroSheets = {};
       for (const [key, file] of [['back', 'hero-attack-back'], ['side', 'hero-attack-side'],
         ['thrust', 'hero-thrust'], ['ranged', 'hero-ranged'], ['heavy', 'hero-heavy'], ['whip', 'hero-whip'], ['claw', 'hero-claw'], ['tool', 'hero-tool'], ['staff', 'hero-staff']]) {
         const im = new Image();
         im.onload = () => { this._heroSheets[key] = im; };
-        im.src = 'assets/' + file + '.webp?v=2.73';
+        im.src = 'assets/' + file + '.webp?v=2.74';
       }
     }
     this.resize();
@@ -3933,7 +3933,7 @@ export class Renderer {
       return;
     }
     if (b.kindName === 'gale') { this.drawGaleBullet(g, b, t); return; }
-    if (b.kindName === 'void') { this.drawVoidBullet(g, b, t); return; }
+    if (b.kindName === 'void' || b.kindName === 'shadow') { this.drawVoidBullet(g, b, t); return; }
 
     // ── 尾。3 層 (縁の滲み→体の色→芯) で引き、属性で形を変える。
     //    炎は尾そのものが層状の炎の舌になる。
@@ -4491,7 +4491,8 @@ export class Renderer {
 
   /** 暗黒球。黒い芯と紫のオーラ、 inward の粒。 */
   drawVoidBullet(g, b, t) {
-    const pal = this.palFor(b.element || 'dark', b.elSub || b.st?.elSub || null);
+    // 属性なし ('none') の暗黒球も闇の色で描く。none のままだと灰色になる。
+    const pal = this.palFor(!b.element || b.element === 'none' ? 'dark' : b.element, b.elSub || b.st?.elSub || null);
     const r = Math.max(3, b.r);
     g.save();
     g.translate(b.x, b.y);

@@ -3848,3 +3848,9 @@ html, body {
 /* 2.40: 攻撃ボタン */
 .atk-btn { width: 84px; height: 84px; font-size: 2rem; border-width: 4px; }
 .hud-attack { bottom: 96px; right: 16px; gap: 12px; }
+
+/* 2.42: 攻撃ボタンは墨地に白文字 */
+.atk-btn { background: #212a3a; color: #fff; border: 3px solid #212a3a; box-shadow: 0 5px 0 rgba(20,24,36,.35); }
+.atk-btn:active { box-shadow: 0 1px 0 rgba(20,24,36,.35); }
+.atk-btn::after { background: rgba(255,255,255,.45); }
+.atk-btn.charging { background: linear-gradient(0deg, #b8381f calc(var(--charge,0)*100%), #212a3a calc(var(--charge,0)*100%)); color: #fff; }

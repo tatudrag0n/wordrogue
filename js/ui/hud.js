@@ -3,11 +3,11 @@
 // ============================================================================
 
 import { $, el, clear, clamp, fmtNum, fmtTime } from '../core/util.js';
-import { KIND_LABEL } from '../data/weapons.js?v=2.61';
-import { WORDS, CATEGORIES } from '../data/words.js?v=2.61';
+import { KIND_LABEL } from '../data/weapons.js?v=2.62';
+import { WORDS, CATEGORIES } from '../data/words.js?v=2.62';
 import { statRows } from '../game/stats.js';
 import { FX_LABEL, fxLine as makeFxLine } from './labels.js';
-import { hudAlert, hudNext, choicePreview } from './ux.js?v=2.61';
+import { hudAlert, hudNext, choicePreview } from './ux.js?v=2.62';
 
 export class Hud {
   constructor() {
@@ -348,7 +348,7 @@ export class Hud {
         this._atkNodes[i].style.setProperty('--cd', wi.cd > 0 ? String(Math.min(1, wi.cd / (wi.cdMax || interval))) : '0');
         this._atkNodes[i].classList.toggle('broken', !res.active);
       }
-      node.style.setProperty('--cd', wi.cd > 0 ? String(Math.min(1, wi.cd / (wi.cdMax || (1 / Math.max(0.05, res.stats?.rate || 1)))))) : '0');
+      node.style.setProperty('--cd', wi.cd > 0 ? String(Math.min(1, wi.cd / (wi.cdMax || (1 / Math.max(0.05, res.stats?.rate || 1))))) : '0');
       node.querySelector('.wchip-lv').textContent = `Lv${wi.level}`;
       node.querySelector('.wchip-txt').textContent = res.active
         ? (wi.title || '')

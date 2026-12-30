@@ -3,11 +3,11 @@
 // ============================================================================
 
 import { $, el, clear, clamp, fmtNum, fmtTime } from '../core/util.js';
-import { KIND_LABEL } from '../data/weapons.js?v=2.65';
-import { WORDS, CATEGORIES } from '../data/words.js?v=2.65';
+import { KIND_LABEL } from '../data/weapons.js?v=2.66';
+import { WORDS, CATEGORIES } from '../data/words.js?v=2.66';
 import { statRows } from '../game/stats.js';
 import { FX_LABEL, fxLine as makeFxLine } from './labels.js';
-import { hudAlert, hudNext, choicePreview } from './ux.js?v=2.65';
+import { hudAlert, hudNext, choicePreview } from './ux.js?v=2.66';
 
 export class Hud {
   constructor() {
@@ -443,10 +443,13 @@ export class Hud {
       },
         el('span', {}, w.text),
         el('span', { class: 'choice-card-cat' }, cat.name),
-        el('span', { class: 'choice-card-fx' }, this.fxLine(w)),
+        el('span', { class: 'choice-card-fx' },
+          this.fxLine(w).split(' ').filter(Boolean).map((t) => el('span', { class: 'fx-tok' }, t))),
       );
       const preview = choicePreview(run, w, (x) => this.fxLine(x));
-      if (preview) node.append(el('span', { class: 'ux-choice-preview' }, preview));
+      if (preview) node.append(el('span', { class: 'ux-choice-preview' },
+        preview.split('\n').map((line) => el('span', { class: 'pv-line' },
+          line.split(' ').filter(Boolean).map((t) => el('span', { class: 'fx-tok' }, t))))));
       node.append(el('span', { class: 'ux-key', 'aria-hidden': 'true' }, String(i + 1)));
       if (w.cat === 'connect') node.append(el('span', { class: 'conn-mark' }, '結'));
       node.addEventListener('click', () => {

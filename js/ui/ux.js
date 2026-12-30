@@ -62,7 +62,7 @@ export function hudNext(html) {
 export function choicePreview(run, w, fxLine) {
   if (!run || !w) return '';
   const canNew = typeof run.canCraftFromWord === 'function' ? run.canCraftFromWord(w) : false;
-  if (canNew) return '武器の頭になる\n（新しい文を作れる）';
+  if (canNew) return '武器の頭になる\n新しい文を作れる';
   const active = (run.weapons || [])
     .map((wi) => { try { return wi.resolve?.(run.player.stats); } catch { return null; } })
     .filter((r) => r && r.active);

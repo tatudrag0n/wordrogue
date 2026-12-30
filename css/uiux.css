@@ -163,8 +163,11 @@ b.ng::before { content: "× "; }
   display: grid; place-items: center; border-radius: 4px;
   background: rgba(27, 35, 51, .08); color: var(--p-dim); font-size: 12px; font-weight: 800;
 }
-.ux-choice-preview { display: block; margin-top: 4px; color: var(--p-dim); line-height: 1.45; white-space: pre-line; }
-.choice-card .ux-choice-preview { font-size: 11px !important; }
+.ux-choice-preview { display: block; margin-top: 4px; color: var(--p-dim); line-height: 1.45; white-space: pre-line; word-break: keep-all; overflow-wrap: anywhere; }
+.choice-card-fx { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 6px; text-align: center; }
+.fx-tok { white-space: nowrap; }
+.choice-card .ux-choice-preview { font-size: 10px !important; }
+.pv-line { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 4px; }
 .hud-choice-foot { margin-top: 8px; text-align: center; color: var(--p-dim); }
 .hud-choice-foot kbd { padding: 0 4px; border: 1px solid var(--p-line-2); border-radius: 3px; background: #fff; color: var(--p-ink); font: inherit; }
 
@@ -326,7 +329,7 @@ input[type="range"] { min-height: var(--tap); }
 }
 .title-sub button:hover, .title-sub a:hover { color: var(--accent); text-decoration: underline; }
 .title-record { opacity: .88; transform: scale(.92); margin-top: 8px !important; }
-.title-credits { margin-top: 6px; font-size: 11px; letter-spacing: .18em; color: var(--fg-mute); text-align: center; }
+.title-credits { margin-top: 6px; font-size: 11px; letter-spacing: .06em; word-break: keep-all; color: var(--fg-mute); text-align: center; }
 
 /* 物語: 一枚絵 + 1行ずつ。文の壁にしない */
 .panel-story { width: min(780px, 100%); }

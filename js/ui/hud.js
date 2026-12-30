@@ -3,11 +3,11 @@
 // ============================================================================
 
 import { $, el, clear, clamp, fmtNum, fmtTime } from '../core/util.js';
-import { KIND_LABEL } from '../data/weapons.js?v=2.70';
-import { WORDS, CATEGORIES } from '../data/words.js?v=2.70';
+import { KIND_LABEL } from '../data/weapons.js?v=2.71';
+import { WORDS, CATEGORIES } from '../data/words.js?v=2.71';
 import { statRows } from '../game/stats.js';
 import { FX_LABEL, fxLine as makeFxLine } from './labels.js';
-import { hudAlert, hudNext, choicePreview } from './ux.js?v=2.70';
+import { hudAlert, hudNext, choicePreview } from './ux.js?v=2.71';
 
 export class Hud {
   constructor() {
@@ -490,7 +490,10 @@ export class Hud {
     const touch = typeof window !== 'undefined' && (window.matchMedia?.('(pointer: coarse)').matches || (navigator.maxTouchPoints > 0 && window.innerWidth <= 720));
     const report = run.weaponReport();
     const isOn = (r) => r.active ?? r.ok ?? r.res?.active;
-    const broken = report.filter((r) => !isOn(r)).length;
+    // 語が 1 つも置かれていない空の武器は「崩れた文」ではない。
+    // 作った直後から戦闘中ずっと警告が出続け、本当に崩れた文と区別できなくなる。
+    const broken = report.filter((r) => !isOn(r)
+      && (r.wi?.sentence?.words || []).filter(Boolean).length > 0).length;
     if (broken) { hudNext(touch ? '<b>文が崩れている</b> — 右上の「語」で語を足す' : `<b>文が崩れている</b> — <kbd>Q</kbd> で語を足す`); return; }
     if (run.pendingChoices?.length) { hudNext(''); return; }
     if (run.lexiconFreeCount > 0 && typeof run.canCraftFromWord === 'function'

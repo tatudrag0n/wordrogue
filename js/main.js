@@ -2,23 +2,23 @@
 // ワードローグ — 起動とメインループ
 // ============================================================================
 
-import { $, clamp } from './core/util.js?v=2.70';
-import { Input } from './core/input.js?v=2.70';
-import { Audio } from './core/audio.js?v=2.70';
-import { Save } from './core/save.js?v=2.70';
-import { submitScore } from './core/net.js?v=2.70';
-import { Run } from './game/run.js?v=2.70';
-import { Renderer } from './ui/render.js?v=2.70';
-import { GLPresenter } from './ui/glpresenter.js?v=2.70';
-import { normalizeRenderMode, decideRenderMode } from './core/rendermode.js?v=2.70';
-import { Hud } from './ui/hud.js?v=2.70';
-import { Forge } from './ui/forge.js?v=2.70';
-import { Menus } from './ui/menus.js?v=2.70';
-import { installUx, applyDisplaySettings, hudAlert, hudNext, announce } from './ui/ux.js?v=2.70';
+import { $, clamp } from './core/util.js?v=2.71';
+import { Input } from './core/input.js?v=2.71';
+import { Audio } from './core/audio.js?v=2.71';
+import { Save } from './core/save.js?v=2.71';
+import { submitScore } from './core/net.js?v=2.71';
+import { Run } from './game/run.js?v=2.71';
+import { Renderer } from './ui/render.js?v=2.71';
+import { GLPresenter } from './ui/glpresenter.js?v=2.71';
+import { normalizeRenderMode, decideRenderMode } from './core/rendermode.js?v=2.71';
+import { Hud } from './ui/hud.js?v=2.71';
+import { Forge } from './ui/forge.js?v=2.71';
+import { Menus } from './ui/menus.js?v=2.71';
+import { installUx, applyDisplaySettings, hudAlert, hudNext, announce } from './ui/ux.js?v=2.71';
 
-import { STAGES } from './data/stages.js?v=2.70';
-import { dailyRng } from './core/daily.js?v=2.70';
-import { WORDS, makeWord, CONNECTOR_SET, segment } from './data/words.js?v=2.70';
+import { STAGES } from './data/stages.js?v=2.71';
+import { dailyRng } from './core/daily.js?v=2.71';
+import { WORDS, makeWord, CONNECTOR_SET, segment } from './data/words.js?v=2.71';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // 状態
@@ -443,7 +443,9 @@ function runVerdict(run, cleared) {
   const kills = run.kills || 0;
   const dmgTaken = Math.round(run.dmgTaken || 0);
   const maxHp = Math.round(run.player?.maxHp || 1);
+  // 空の武器 (語なし) は負けた主因にしない。語を置いた文が崩れたときだけ数える。
   const broken = (run.weapons || []).filter((wi) => {
+    if (!(wi.sentence?.words || []).filter(Boolean).length) return false;
     try { return !wi.resolve(run.player.stats).active; } catch { return false; }
   }).length;
   const seconds = t >= 60 ? `${Math.floor(t / 60)} 分 ${t % 60} 秒` : `${t} 秒`;

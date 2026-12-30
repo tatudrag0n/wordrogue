@@ -27,15 +27,15 @@
 
 import {
   WORDS, ELEMENTS, CONNECTOR_SET, CONNECTORS,
-} from '../data/words.js?v=2.50';
+} from '../data/words.js?v=2.51';
 import { clamp } from '../core/util.js';
 import { evaluatePart, normPartEntries } from './parts.js';
-import { rankMul } from '../data/ranks.js?v=2.50';
+import { rankMul } from '../data/ranks.js?v=2.51';
 
 /** 素の能力。 */
 export const BASE_PLAYER = {
   maxHp: 100,
-  spd: 122,        // px/s
+  spd: 165,        // px/s
   atk: 1,          // 攻撃倍率
   atkMul: 1,       // 攻撃倍率
   xpMul: 1,

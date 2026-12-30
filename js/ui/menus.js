@@ -1313,7 +1313,8 @@ export class Menus {
       ['到達レベル', `Lv ${run.player.level}`],
       ['与ダメージ', fmtNum(run.dmgDealt)],
       ['被ダメージ', fmtNum(run.dmgTaken)],
-      ['生存時間', `${Math.floor(run.time / 60)}分${Math.floor(run.time % 60)}秒`],
+      // 負けた理由の文面 (四捨五入) と同じ秒数にする。切り捨てだと 1 秒食い違う。
+      ['生存時間', `${Math.floor(Math.round(run.time) / 60)}分${Math.round(run.time) % 60}秒`],
       ['最高スコア', fmtNum(d.bestScore)],
     ];
     clear(this.resultStats);

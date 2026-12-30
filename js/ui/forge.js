@@ -235,8 +235,12 @@ export class Forge extends SenPad {
     if (!box || !this.run) return;
     const report = this.run.weaponReport();
     const isOn = (r) => r.active ?? r.ok ?? r.res?.active;
-    const broken = report.filter((r) => !isOn(r));
-    const res = broken.length ? broken[0].res : report[0]?.res;
+    // 語が 1 つも置かれていない空の武器は「崩れた文」ではない (HUD の警告と同じ扱い)。
+    // 作った直後に、成立している主武器まで不成文に見せない。
+    const hasWords = (r) => (r.wi?.sentence?.words || []).filter(Boolean).length > 0;
+    const broken = report.filter((r) => !isOn(r) && hasWords(r));
+    const active = report.filter((r) => isOn(r));
+    const res = broken.length ? broken[0].res : (active[0]?.res || report[0]?.res);
     if (!res) {
       box.dataset.state = 'ng';
       box.textContent = '武器が無い。語を並べて文を作る。';
@@ -245,7 +249,9 @@ export class Forge extends SenPad {
     const ok = broken.length === 0 && !!res.active;
     box.textContent = '';
     box.append(el('b', {}, ok ? '成立' : '不成文'));
-    const title = report.map((r) => (r.res?.title || (r.res?.text || '').trim() || '（空の文）')).join(' ／ ');
+    // 見出しは判定の対象だけ。成立時は成立した武器、不成文時は崩れた武器のみを並べる。
+    const shown = ok ? active : (broken.length ? broken : report);
+    const title = shown.map((r) => (r.res?.title || (r.res?.text || '').trim() || '（空の文）')).join(' ／ ');
     box.append(el('span', {}, title));
     if (ok) {
       box.append(el('span', { class: 'ux-fs-tag is-shu' }, KIND_LABEL[res.kind] || res.kind));

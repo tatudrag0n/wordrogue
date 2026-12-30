@@ -5,12 +5,12 @@
 // ============================================================================
 
 import { TAU, clamp, lerp, dist2 } from '../core/util.js';
-import { ELEMENTS, blendElementPalette } from '../data/words.js?v=2.69';
-import { FUSION_PALETTES } from '../data/fusion.js?v=2.69';
-import { KIND_GLYPH } from '../data/weapons.js?v=2.69';
-import { motionPose, crescentGeom, wrapAngle } from '../game/motions.js?v=2.69';
-import { initialQuality, decideQuality, effectiveDpr, particleCapFor, decorFor, decalCapFor, lightBudgetFor } from '../core/quality.js?v=2.69';
-import { groundMaterialFor, materialDetailFor, materialSeedFor, generateGroundTexture, inkPlan } from './materials.js?v=2.69';
+import { ELEMENTS, blendElementPalette } from '../data/words.js?v=2.70';
+import { FUSION_PALETTES } from '../data/fusion.js?v=2.70';
+import { KIND_GLYPH } from '../data/weapons.js?v=2.70';
+import { motionPose, crescentGeom, wrapAngle } from '../game/motions.js?v=2.70';
+import { initialQuality, decideQuality, effectiveDpr, particleCapFor, decorFor, decalCapFor, lightBudgetFor } from '../core/quality.js?v=2.70';
+import { groundMaterialFor, materialDetailFor, materialSeedFor, generateGroundTexture, inkPlan } from './materials.js?v=2.70';
 
 const NO_GHOSTS = [];
 
@@ -51,34 +51,34 @@ export class Renderer {
     if (typeof Image !== 'undefined') {
       const img = new Image();
       img.onload = () => { this._heroImg = img; };
-      img.src = 'assets/hero.webp?v=2.69';
+      img.src = 'assets/hero.webp?v=2.70';
       const wimg = new Image();
       wimg.onload = () => { this._weaponImg = wimg; };
-      wimg.src = 'assets/weapons.webp?v=2.69';
+      wimg.src = 'assets/weapons.webp?v=2.70';
       const rimg = new Image();
       rimg.onload = () => { this._heroRunImg = rimg; };
-      rimg.src = 'assets/hero-run.webp?v=2.69';
+      rimg.src = 'assets/hero-run.webp?v=2.70';
       const aimg = new Image();
       aimg.onload = () => { this._heroAttackImg = aimg; };
-      aimg.src = 'assets/hero-attack.webp?v=2.69';
+      aimg.src = 'assets/hero-attack.webp?v=2.70';
       const eimg = new Image();
       eimg.onload = () => { this._enemyImg = eimg; };
-      eimg.src = 'assets/enemies.webp?v=2.69';
+      eimg.src = 'assets/enemies.webp?v=2.70';
       const eimg2 = new Image();
       eimg2.onload = () => { this._enemyImg2 = eimg2; };
-      eimg2.src = 'assets/enemies2.webp?v=2.69';
+      eimg2.src = 'assets/enemies2.webp?v=2.70';
       const bimg = new Image();
       bimg.onload = () => { this._bossImg = bimg; };
-      bimg.src = 'assets/bosses.webp?v=2.69';
+      bimg.src = 'assets/bosses.webp?v=2.70';
       const fbimg = new Image();
       fbimg.onload = () => { this._finalBossImg = fbimg; };
-      fbimg.src = 'assets/finalbosses.webp?v=2.69';
+      fbimg.src = 'assets/finalbosses.webp?v=2.70';
       this._heroSheets = {};
       for (const [key, file] of [['back', 'hero-attack-back'], ['side', 'hero-attack-side'],
         ['thrust', 'hero-thrust'], ['ranged', 'hero-ranged'], ['heavy', 'hero-heavy'], ['whip', 'hero-whip'], ['claw', 'hero-claw'], ['tool', 'hero-tool'], ['staff', 'hero-staff']]) {
         const im = new Image();
         im.onload = () => { this._heroSheets[key] = im; };
-        im.src = 'assets/' + file + '.webp?v=2.69';
+        im.src = 'assets/' + file + '.webp?v=2.70';
       }
     }
     this.resize();
@@ -1328,25 +1328,79 @@ export class Renderer {
           g.lineCap = 'butt';
           break;
         }
-        case 'gravel': { // 砂。白い面に耙の跡。
-          g.globalAlpha = 0.5; g.fillStyle = pale;
-          g.beginPath(); g.ellipse(0, 0, 66, 48, 0, 0, TAU); g.fill();
-          g.globalAlpha = 0.3; g.strokeStyle = deep; g.lineWidth = 1.6;
-          g.beginPath();
-          for (let i = -3; i <= 3; i++) { g.moveTo(-58, i * 12); g.lineTo(58, i * 12); }
-          g.stroke();
+        case 'gravel': { // 砂。白い面に耙の跡。耙線は砂の面の中だけに収める。
+          const grx = 62 + r1 * 14, gry = 44 + r2 * 10;
+          g.globalAlpha = 0.42; g.fillStyle = pale;
+          g.beginPath(); g.ellipse(0, 0, grx, gry, 0, 0, TAU); g.fill();
+          g.save();
+          g.beginPath(); g.ellipse(0, 0, grx - 3, gry - 3, 0, 0, TAU); g.clip();
+          g.globalAlpha = 0.2; g.strokeStyle = deep; g.lineWidth = 1.6;
+          for (let i = -4; i <= 4; i++) {
+            g.beginPath();
+            g.moveTo(-grx, i * 11);
+            g.quadraticCurveTo(0, i * 11 + (r0 - 0.5) * 7, grx, i * 11);
+            g.stroke();
+          }
+          g.restore();
+          g.globalAlpha = 0.28; g.strokeStyle = deep; g.lineWidth = 2;
+          g.beginPath(); g.ellipse(0, 0, grx, gry, 0, 0, TAU); g.stroke();
           break;
         }
-        case 'pond': { // 池。水の色と、二重の波紋。
-          g.globalAlpha = 0.75;
-          g.fillStyle = mixHex(st.color || '#4a7f97', '#0d2b3a', 0.45);
-          g.beginPath(); g.ellipse(0, 0, 78 + r1 * 30, 54 + r2 * 20, 0, 0, TAU); g.fill();
-          g.globalAlpha = 0.35; g.strokeStyle = '#eaf6ff'; g.lineWidth = 2;
-          g.beginPath(); g.ellipse(0, 0, 44, 30, 0, 0, TAU); g.stroke();
-          g.beginPath(); g.ellipse(0, 0, 22, 15, 0, 0, TAU); g.stroke();
-          // 水面の照り。左上に薄い白を置いて「水」として読ませる。
-          g.globalAlpha = 0.20; g.fillStyle = '#ffffff';
-          g.beginPath(); g.ellipse(-22, -16, 30, 12, -0.4, 0, TAU); g.fill();
+        case 'pond': { // 池。水の色はステージ色に寄せず青に固定し、岸は不規則にうねらせる。
+          const prx = 66 + r1 * 24, pry = 45 + r2 * 16;
+          const ph1 = r0 * TAU, ph2 = r1 * TAU;
+          const shore = (scale) => {
+            g.beginPath();
+            const pts = [];
+            for (let i = 0; i < 16; i++) {
+              const t = (i / 16) * TAU;
+              const f = (1 + 0.15 * Math.sin(3 * t + ph1) + 0.09 * Math.sin(5 * t + ph2)) * scale;
+              pts.push([Math.cos(t) * prx * f, Math.sin(t) * pry * f]);
+            }
+            g.moveTo((pts[15][0] + pts[0][0]) / 2, (pts[15][1] + pts[0][1]) / 2);
+            for (let i = 0; i < 16; i++) {
+              const p = pts[i], q = pts[(i + 1) % 16];
+              g.quadraticCurveTo(p[0], p[1], (p[0] + q[0]) / 2, (p[1] + q[1]) / 2);
+            }
+            g.closePath();
+          };
+          // 岸の砂。池より一回り大きく薄く敷く。
+          g.globalAlpha = 0.45; g.fillStyle = pale;
+          shore(1.09); g.fill();
+          // 水面。中心が明るく岸が深い。
+          const grad = g.createRadialGradient(-prx * 0.25, -pry * 0.3, 6, 0, 0, prx);
+          grad.addColorStop(0, '#8fc3d4');
+          grad.addColorStop(0.65, '#4d8aa5');
+          grad.addColorStop(1, '#2c647f');
+          g.globalAlpha = 0.82; g.fillStyle = grad;
+          shore(1); g.fill();
+          g.globalAlpha = 0.35; g.strokeStyle = '#1d4557'; g.lineWidth = 2.5;
+          shore(1); g.stroke();
+          // 波紋。中心に同心円を置かず、ずらした弧だけ描く。
+          g.strokeStyle = '#eaf6ff'; g.lineWidth = 1.8;
+          for (let i = 0; i < 3; i++) {
+            const cx = (hash01(it.s + i * 6.3) - 0.5) * prx * 1.1;
+            const cy = (hash01(it.s + i * 8.1) - 0.5) * pry * 1.1;
+            const rr = 9 + hash01(it.s + i * 4.9) * 13;
+            const a0 = hash01(it.s + i * 2.7) * TAU;
+            g.globalAlpha = 0.4;
+            g.beginPath(); g.ellipse(cx, cy, rr, rr * 0.62, 0, a0, a0 + 2.4); g.stroke();
+            g.globalAlpha = 0.22;
+            g.beginPath(); g.ellipse(cx, cy, rr * 1.7, rr * 1.05, 0, a0 + 0.5, a0 + 2.2); g.stroke();
+          }
+          // 蓮の葉。切り欠きのある円を数枚。
+          g.fillStyle = '#4a7d4f';
+          for (let i = 0; i < 3; i++) {
+            const cx = (hash01(it.s + 21 + i * 5.3) - 0.5) * prx * 1.25;
+            const cy = (hash01(it.s + 27 + i * 7.9) - 0.5) * pry * 1.25;
+            const rr = 7 + hash01(it.s + 33 + i * 3.3) * 6;
+            const a0 = hash01(it.s + 39 + i * 4.1) * TAU;
+            g.globalAlpha = 0.75;
+            g.beginPath();
+            g.moveTo(cx, cy);
+            g.arc(cx, cy, rr, a0 + 0.35, a0 + TAU - 0.35);
+            g.closePath(); g.fill();
+          }
           break;
         }
         case 'tiles': { // 石畳。四角い石を敷く。

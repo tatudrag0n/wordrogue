@@ -18,12 +18,12 @@
 import { $, el, clear } from '../core/util.js';
 import {
   WORDS, CATEGORIES, CONNECTOR_LIST, possibleCompounds, evaluate, makeWord,
-} from '../data/words.js?v=2.69';
+} from '../data/words.js?v=2.70';
 import { rankIndex } from '../data/ranks.js';
 import { CONNECTORS, CONNECT_ORDER } from '../data/words.connect.js';
-import { KIND_LABEL, WEAPON_MAX } from '../data/weapons.js?v=2.69';
+import { KIND_LABEL, WEAPON_MAX } from '../data/weapons.js?v=2.70';
 import { FX_LABEL, PS_LABEL } from './labels.js';
-import { keyStats } from '../game/weapon.js?v=2.69';
+import { keyStats } from '../game/weapon.js?v=2.70';
 import { SenPad } from './senpad.js';
 
 const round = (v) => (Number.isInteger(v) ? v : Math.round(v * 100) / 100);
@@ -642,12 +642,6 @@ export class Forge extends SenPad {
   renderLexicon() {
     const box = this.lexiconEl;
     clear(box);
-    this._countShown = new Set();
-
-    const counts = new Map();
-    for (const w of this.run.lexicon) {
-      if (w) counts.set(w.text, (counts.get(w.text) || 0) + 1);
-    }
 
     // 検索と並び替え。**置き場 (data-place) は実スロットの番号のまま**。
     // 見た目の順を変えても、ドラッグとタップの行き先がずれない。
@@ -687,12 +681,8 @@ export class Forge extends SenPad {
           : `${w.text} [${cat.name}]\nタップで選んで、文の語か行の余白をタップすると置けます。`
             + (info?.player ? `\n体にも効く: ${selfLine(info.player)}` : ''),
       }, el('span', {}, w.text));
-      const n = counts.get(w.text);
-      // 同じ語のマスが複数あるとき、総数を全マスに出すと倍に見える。最初の1マスだけ。
-      if (n > 1 && !this._countShown?.has(w.text)) {
-        (this._countShown ??= new Set()).add(w.text);
-        node.append(el('span', { class: 'pword-n' }, `×${n}`));
-      }
+      // 語彙は1マス1語。同じ語が複数あればマスも複数出るので、個数バッジは付けない
+      // (付けると「強×2」のマスともう1マスの「強」で3個に見える)。
       // ランクの印。文字でなく色ドットで示す (名前はツールチップ)。
       const rk = rankIndex(w.text);
       if (rk > 0) {

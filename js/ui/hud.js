@@ -3,11 +3,11 @@
 // ============================================================================
 
 import { $, el, clear, clamp, fmtNum, fmtTime } from '../core/util.js';
-import { KIND_LABEL } from '../data/weapons.js?v=2.46';
-import { WORDS, CATEGORIES } from '../data/words.js?v=2.46';
+import { KIND_LABEL } from '../data/weapons.js?v=2.47';
+import { WORDS, CATEGORIES } from '../data/words.js?v=2.47';
 import { statRows } from '../game/stats.js';
 import { FX_LABEL, fxLine as makeFxLine } from './labels.js';
-import { hudAlert, hudNext, choicePreview } from './ux.js?v=2.46';
+import { hudAlert, hudNext, choicePreview } from './ux.js?v=2.47';
 
 export class Hud {
   constructor() {
@@ -458,14 +458,15 @@ export class Hud {
 
   /** 「次にすること」を 1 つだけ。用が済んだら消える。 */
   _nextAction(run, p) {
+    const touch = typeof window !== 'undefined' && (window.matchMedia?.('(pointer: coarse)').matches || (navigator.maxTouchPoints > 0 && window.innerWidth <= 720));
     const report = run.weaponReport();
     const isOn = (r) => r.active ?? r.ok ?? r.res?.active;
     const broken = report.filter((r) => !isOn(r)).length;
-    if (broken) { hudNext(`<b>文が崩れている</b> — <kbd>Q</kbd> で語を足す`); return; }
+    if (broken) { hudNext(touch ? '<b>文が崩れている</b> — 右上の「語」で語を足す' : `<b>文が崩れている</b> — <kbd>Q</kbd> で語を足す`); return; }
     if (run.pendingChoices?.length) { hudNext(''); return; }
     if (run.lexiconFreeCount > 0 && typeof run.canCraftFromWord === 'function'
       && run.weapons.length < 3 && run.lexicon.some((w) => w && run.canCraftFromWord(w))) {
-      hudNext('<b>新しい武器を作れる</b> — <kbd>Q</kbd> で文を組む');
+      hudNext(touch ? '<b>新しい武器を作れる</b> — 右上の「語」で文を組む' : '<b>新しい武器を作れる</b> — <kbd>Q</kbd> で文を組む');
       return;
     }
     if (p.stamina < 12) { hudNext('スタミナ切れ — 少し待つと回復'); return; }

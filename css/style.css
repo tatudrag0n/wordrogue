@@ -3253,6 +3253,10 @@ html, body {
   color: var(--fg-mute);
 }
 .hud-combo.hot b { color: var(--accent); animation: comboHot .55s ease-in-out infinite alternate; }
+/* 狭い画面では右上ボタン列 (語・辞・一時停止) の下へ逃がす。top:118px だと一時停止に重なる。 */
+@media (max-width: 640px) {
+  .hud-combo { top: 138px; }
+}
 @keyframes comboHot {
   from { text-shadow: 0 1px 0 rgba(255,255,255,.95), 0 3px 9px rgba(23,43,84,.12); }
   to   { text-shadow: 0 1px 0 rgba(255,255,255,.95), 0 0 14px rgba(224,72,45,.32); }

@@ -253,7 +253,8 @@ html[data-motion="reduce"] .ux-next { transition: opacity 1ms; }
 /* ── モバイル ─────────────────────────────────────────────────────── */
 @media (max-width: 720px) {
   .ux-alert { top: max(56px, calc(env(safe-area-inset-top) + 48px)); max-width: 94vw; }
-  .ux-next { bottom: calc(96px + env(safe-area-inset-bottom, 0px)); max-width: 94vw; }
+  /* 攻撃ボタン (右下) に被らない高さへ。96px だとボタンの左端に重なる。 */
+  .ux-next { bottom: calc(192px + env(safe-area-inset-bottom, 0px)); max-width: 94vw; }
   .hud-dash { min-width: var(--tap); min-height: var(--tap); right: calc(10px + env(safe-area-inset-right, 0px)); }
   .hud-choice { max-height: calc(100dvh - 24px); overflow: auto; }
   .tq { min-height: 52px; }

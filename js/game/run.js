@@ -12,14 +12,14 @@ import { ENEMIES } from '../data/enemies.js';
 import {
   makeWord, drawWord, drawSimple, drawWeaponWord, ELEMENTS, CONNECTOR_SET, CONNECTOR_LIST,
   WORDS, isWeaponWord, weaponHeadKind,
-} from '../data/words.js?v=2.46';
+} from '../data/words.js?v=2.47';
 import { isConnector } from '../data/words.connect.js';
-import { WEAPONS, startingWeaponsFor, WEAPON_MAX, defForForm, canCraftFrom } from '../data/weapons.js?v=2.46';
+import { WEAPONS, startingWeaponsFor, WEAPON_MAX, defForForm, canCraftFrom } from '../data/weapons.js?v=2.47';
 import { resolvePlayerStats, BASE_PLAYER } from './stats.js';
 import { normPartEntries } from './parts.js';
-import { WeaponInst } from './weapon.js?v=2.46';
-import { startWeaponMotion, motionLead, advanceWeaponMotion, motionPose, isImpactFrame } from './motions.js?v=2.46';
-import { fireWeapon, fireSubAction, damage as damageEnemy, attackShape } from './combat.js?v=2.46';
+import { WeaponInst } from './weapon.js?v=2.47';
+import { startWeaponMotion, motionLead, advanceWeaponMotion, motionPose, isImpactFrame } from './motions.js?v=2.47';
+import { fireWeapon, fireSubAction, damage as damageEnemy, attackShape } from './combat.js?v=2.47';
 import {
   makeEnemy, makeBullet, makePickup, makeField,
   updateEnemy, updateBullet, hitsEnemy, ensureHitSet, applyKnock,
@@ -890,7 +890,12 @@ export class Run {
    * 一度最後まで出したら保存して、次からは邪魔しない。
    */
   guideTick() {
-    const lines = [
+    const touch = typeof window !== 'undefined' && (window.matchMedia?.('(pointer: coarse)').matches || (navigator.maxTouchPoints > 0 && window.innerWidth <= 720));
+    const lines = touch ? [
+      '画面ドラッグで移動。攻撃は右下ボタン',
+      '「ダッシュ」で加速。離すと止まる',
+      '右上の「語」で言葉鍛冶。語を並べて文にすると強くなる',
+    ] : [
       'WASD / 矢印 / 画面ドラッグで移動。攻撃は右下ボタン',
       'Space か「ダッシュ」で加速。離すと止まる',
       'Q か右上の「語」で言葉鍛冶。語を並べて文にすると強くなる',

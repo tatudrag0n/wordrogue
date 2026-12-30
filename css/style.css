@@ -3878,3 +3878,4 @@ html, body {
 .hud-attack .atk-btn.sel { background: #b8381f; color: #fff; }
 .hud-dash { display: none !important; }
 .atk-main:active { transform: scale(.92); }
+.hud-self { display: none !important; }

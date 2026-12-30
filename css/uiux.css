@@ -384,6 +384,11 @@ input[type="range"] { min-height: var(--tap); }
     padding: 6px 10px; font-size: .88rem;
   }
 }
+/* 2.73: ボスHPバー (中央列) が出ている間、体力警告がバーの左半分を隠していた。
+   ボス表示中だけ警告をヒントの下へ逃がす。 */
+@media (max-width: 720px) {
+  #hud:has(#hudBoss:not([hidden])) .ux-alert { top: 190px; }
+}
 /* 2.68: 鍛冶で武器3本のとき3本目カードが途中で切れて読めなかった。
    武器リストを少し広げ、札と文の行を詰めて3本とも見せる。 */
 @media (max-width: 1000px) {

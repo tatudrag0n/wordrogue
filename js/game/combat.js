@@ -7,9 +7,9 @@
 
 import { TAU, clamp, dist2, rng } from '../core/util.js';
 import { makeBullet, makeField, ensureHitSet, hitsEnemy, cutEnemyWords, applyKnock } from './entities.js';
-import { ELEMENTS, elementPalette } from '../data/words.js?v=2.72';
-import { VERB_SLASH_STYLE, KIND_SHAPE, SUB_ACTION_MUL, SUB_ACTION_DELAY } from '../data/weapons.js?v=2.72';
-import { startWeaponMotion, syncMotionShape } from './motions.js?v=2.72';
+import { ELEMENTS, elementPalette } from '../data/words.js?v=2.73';
+import { VERB_SLASH_STYLE, KIND_SHAPE, SUB_ACTION_MUL, SUB_ACTION_DELAY } from '../data/weapons.js?v=2.73';
+import { startWeaponMotion, syncMotionShape } from './motions.js?v=2.73';
 
 /** 秒間あたりの攻撃回数からクールダウンを計算。 */
 const cdOf = (rate) => 1 / Math.max(0.05, rate);
@@ -1472,7 +1472,9 @@ export function damage(run, e, st, opt = {}) {
     // 過剰ダメージは数えない (全体の与ダメージと合計を揃える)。
     const counted = Math.min(dmg, hpBefore);
     const rec = run.weaponDmg.get(st.wid);
-    if (rec) rec.dmg += counted;
+    // 文を組み替えると武器名 (文面) が変わる。初回ダメージ時の名前で固定すると
+    // 結果画面が「弓」のままになり、作った文「速弓」が残らない。
+    if (rec) { rec.dmg += counted; if (st.wname) rec.name = st.wname; }
     else run.weaponDmg.set(st.wid, { name: st.wname || st.wid, dmg: counted });
   }
 

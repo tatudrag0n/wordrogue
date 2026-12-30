@@ -6,7 +6,7 @@
 
 import { TAU, clamp, dist2, angleDiff } from '../core/util.js';
 import { ENEMIES, enemyWords, enemySentence } from '../data/enemies.js';
-import { ELEMENTS } from '../data/words.js?v=2.66';
+import { ELEMENTS } from '../data/words.js?v=2.67';
 
 let eUid = 0;
 

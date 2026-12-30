@@ -3889,3 +3889,14 @@ html, body {
 .tabbar .tq-label { font-size: .68rem; font-weight: 700; }
 .wchip { position: relative; overflow: hidden; }
 .wchip::after { content: ''; position: absolute; left: 0; right: 0; top: 0; height: calc(var(--cd, 0) * 100%); background: rgba(184,56,31,.28); pointer-events: none; }
+
+/* 2.67: HUDステージ名の見切れと鍛冶状態行の孤字を修正。
+   後段の .hud-stage 1.05rem がモバイル指定 (.72rem) を上書きし、
+   「第 9 戦・言葉の根源」が「言葉の…」で切れていた。 */
+@media (max-width: 560px) {
+  .hud-stage { font-size: .72rem; letter-spacing: 0; max-width: 40vw; }
+  .hud-timer { font-size: 1.35rem; }
+  .ux-forge-status[data-state="ok"] { flex-wrap: nowrap; gap: 5px; font-size: .78rem; white-space: nowrap; }
+  .ux-forge-status .ux-fs-reach { width: 38px; }
+  .ux-forge-status .ux-fs-tag { padding: 1px 6px; }
+}

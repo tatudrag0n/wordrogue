@@ -3820,3 +3820,13 @@ html, body {
 .atk-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #212a3a; }
 .atk-btn.charging { background: linear-gradient(0deg, #b8381f calc(var(--charge,0)*100%), #fff calc(var(--charge,0)*100%)); color: #212a3a; transform: scale(calc(1 + var(--charge,0)*0.12)); }
 * { animation: none !important; }
+
+/* 2.38: 見切れ修正 */
+.panel-result { max-height: 100dvh; overflow-y: auto; }
+@media (max-width: 640px) { .result-stats { grid-template-columns: 1fr 1fr; } }
+.hud-self { max-width: 62vw; white-space: normal; }
+.hud-self-text { white-space: normal; word-break: break-all; overflow: visible; text-overflow: clip; }
+@media (max-width: 1000px) {
+  #forge .forge-weapons { flex: 0 1 auto; max-height: 42dvh; overflow-y: auto; }
+  #forge .lexicon { min-height: 140px; }
+}

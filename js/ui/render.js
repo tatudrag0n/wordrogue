@@ -5,12 +5,12 @@
 // ============================================================================
 
 import { TAU, clamp, lerp, dist2 } from '../core/util.js';
-import { ELEMENTS, blendElementPalette } from '../data/words.js?v=2.44';
-import { FUSION_PALETTES } from '../data/fusion.js?v=2.44';
-import { KIND_GLYPH } from '../data/weapons.js?v=2.44';
-import { motionPose, crescentGeom, wrapAngle } from '../game/motions.js?v=2.44';
-import { initialQuality, decideQuality, effectiveDpr, particleCapFor, decorFor, decalCapFor, lightBudgetFor } from '../core/quality.js?v=2.44';
-import { groundMaterialFor, materialDetailFor, materialSeedFor, generateGroundTexture, inkPlan } from './materials.js?v=2.44';
+import { ELEMENTS, blendElementPalette } from '../data/words.js?v=2.45';
+import { FUSION_PALETTES } from '../data/fusion.js?v=2.45';
+import { KIND_GLYPH } from '../data/weapons.js?v=2.45';
+import { motionPose, crescentGeom, wrapAngle } from '../game/motions.js?v=2.45';
+import { initialQuality, decideQuality, effectiveDpr, particleCapFor, decorFor, decalCapFor, lightBudgetFor } from '../core/quality.js?v=2.45';
+import { groundMaterialFor, materialDetailFor, materialSeedFor, generateGroundTexture, inkPlan } from './materials.js?v=2.45';
 
 const NO_GHOSTS = [];
 
@@ -51,34 +51,34 @@ export class Renderer {
     if (typeof Image !== 'undefined') {
       const img = new Image();
       img.onload = () => { this._heroImg = img; };
-      img.src = 'assets/hero.webp?v=2.44';
+      img.src = 'assets/hero.webp?v=2.45';
       const wimg = new Image();
       wimg.onload = () => { this._weaponImg = wimg; };
-      wimg.src = 'assets/weapons.webp?v=2.44';
+      wimg.src = 'assets/weapons.webp?v=2.45';
       const rimg = new Image();
       rimg.onload = () => { this._heroRunImg = rimg; };
-      rimg.src = 'assets/hero-run.webp?v=2.44';
+      rimg.src = 'assets/hero-run.webp?v=2.45';
       const aimg = new Image();
       aimg.onload = () => { this._heroAttackImg = aimg; };
-      aimg.src = 'assets/hero-attack.webp?v=2.44';
+      aimg.src = 'assets/hero-attack.webp?v=2.45';
       const eimg = new Image();
       eimg.onload = () => { this._enemyImg = eimg; };
-      eimg.src = 'assets/enemies.webp?v=2.44';
+      eimg.src = 'assets/enemies.webp?v=2.45';
       const eimg2 = new Image();
       eimg2.onload = () => { this._enemyImg2 = eimg2; };
-      eimg2.src = 'assets/enemies2.webp?v=2.44';
+      eimg2.src = 'assets/enemies2.webp?v=2.45';
       const bimg = new Image();
       bimg.onload = () => { this._bossImg = bimg; };
-      bimg.src = 'assets/bosses.webp?v=2.44';
+      bimg.src = 'assets/bosses.webp?v=2.45';
       const fbimg = new Image();
       fbimg.onload = () => { this._finalBossImg = fbimg; };
-      fbimg.src = 'assets/finalbosses.webp?v=2.44';
+      fbimg.src = 'assets/finalbosses.webp?v=2.45';
       this._heroSheets = {};
       for (const [key, file] of [['back', 'hero-attack-back'], ['side', 'hero-attack-side'],
         ['thrust', 'hero-thrust'], ['ranged', 'hero-ranged'], ['heavy', 'hero-heavy'], ['whip', 'hero-whip'], ['claw', 'hero-claw'], ['tool', 'hero-tool'], ['staff', 'hero-staff']]) {
         const im = new Image();
         im.onload = () => { this._heroSheets[key] = im; };
-        im.src = 'assets/' + file + '.webp?v=2.44';
+        im.src = 'assets/' + file + '.webp?v=2.45';
       }
     }
     this.resize();
@@ -3296,22 +3296,6 @@ export class Renderer {
         }
       }
       g.restore();
-
-      // 体に文の最後の字を大きく刻む。見た目と文字が一致する。
-      if (e.words && e.words.length) {
-        const glyph = e.words[e.words.length - 1];
-        g.save();
-        g.globalAlpha = a * 0.92;
-        g.font = `900 ${Math.max(13, e.r * 1.35)}px "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", serif`;
-        g.textAlign = 'center';
-        g.textBaseline = 'middle';
-        g.lineWidth = 3;
-        g.strokeStyle = 'rgba(24,29,41,.75)';
-        g.strokeText(glyph, e.x, e.y + 1);
-        g.fillStyle = '#fffdf7';
-        g.fillText(glyph, e.x, e.y + 1);
-        g.restore();
-      }
 
       // 目と眉。プレイヤーのほうを見る。単なる点ではなく、生き物の目。
       const lookA = Math.atan2(run.player.y - e.y, run.player.x - e.x);

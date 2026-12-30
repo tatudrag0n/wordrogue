@@ -3879,3 +3879,9 @@ html, body {
 .hud-dash { display: none !important; }
 .atk-main:active { transform: scale(.92); }
 .hud-self { display: none !important; }
+
+/* 2.56: 下タブバー */
+.tabbar { position: fixed; left: 0; right: 0; bottom: 0; display: flex; background: #fffdf7; border-top: 2px solid #212a3a; z-index: 20; padding-bottom: env(safe-area-inset-bottom); }
+.tabbar .tq { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 0 6px; background: none; border: none; font-family: inherit; }
+.tabbar .tq-seal { font-size: 1.2rem; font-weight: 900; }
+.tabbar .tq-label { font-size: .68rem; font-weight: 700; }

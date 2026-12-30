@@ -5,12 +5,12 @@
 // ============================================================================
 
 import { TAU, clamp, lerp, dist2 } from '../core/util.js';
-import { ELEMENTS, blendElementPalette } from '../data/words.js?v=2.43';
-import { FUSION_PALETTES } from '../data/fusion.js?v=2.43';
-import { KIND_GLYPH } from '../data/weapons.js?v=2.43';
-import { motionPose, crescentGeom, wrapAngle } from '../game/motions.js?v=2.43';
-import { initialQuality, decideQuality, effectiveDpr, particleCapFor, decorFor, decalCapFor, lightBudgetFor } from '../core/quality.js?v=2.43';
-import { groundMaterialFor, materialDetailFor, materialSeedFor, generateGroundTexture, inkPlan } from './materials.js?v=2.43';
+import { ELEMENTS, blendElementPalette } from '../data/words.js?v=2.44';
+import { FUSION_PALETTES } from '../data/fusion.js?v=2.44';
+import { KIND_GLYPH } from '../data/weapons.js?v=2.44';
+import { motionPose, crescentGeom, wrapAngle } from '../game/motions.js?v=2.44';
+import { initialQuality, decideQuality, effectiveDpr, particleCapFor, decorFor, decalCapFor, lightBudgetFor } from '../core/quality.js?v=2.44';
+import { groundMaterialFor, materialDetailFor, materialSeedFor, generateGroundTexture, inkPlan } from './materials.js?v=2.44';
 
 const NO_GHOSTS = [];
 
@@ -51,34 +51,34 @@ export class Renderer {
     if (typeof Image !== 'undefined') {
       const img = new Image();
       img.onload = () => { this._heroImg = img; };
-      img.src = 'assets/hero.webp?v=2.43';
+      img.src = 'assets/hero.webp?v=2.44';
       const wimg = new Image();
       wimg.onload = () => { this._weaponImg = wimg; };
-      wimg.src = 'assets/weapons.webp?v=2.43';
+      wimg.src = 'assets/weapons.webp?v=2.44';
       const rimg = new Image();
       rimg.onload = () => { this._heroRunImg = rimg; };
-      rimg.src = 'assets/hero-run.webp?v=2.43';
+      rimg.src = 'assets/hero-run.webp?v=2.44';
       const aimg = new Image();
       aimg.onload = () => { this._heroAttackImg = aimg; };
-      aimg.src = 'assets/hero-attack.webp?v=2.43';
+      aimg.src = 'assets/hero-attack.webp?v=2.44';
       const eimg = new Image();
       eimg.onload = () => { this._enemyImg = eimg; };
-      eimg.src = 'assets/enemies.webp?v=2.43';
+      eimg.src = 'assets/enemies.webp?v=2.44';
       const eimg2 = new Image();
       eimg2.onload = () => { this._enemyImg2 = eimg2; };
-      eimg2.src = 'assets/enemies2.webp?v=2.43';
+      eimg2.src = 'assets/enemies2.webp?v=2.44';
       const bimg = new Image();
       bimg.onload = () => { this._bossImg = bimg; };
-      bimg.src = 'assets/bosses.webp?v=2.43';
+      bimg.src = 'assets/bosses.webp?v=2.44';
       const fbimg = new Image();
       fbimg.onload = () => { this._finalBossImg = fbimg; };
-      fbimg.src = 'assets/finalbosses.webp?v=2.43';
+      fbimg.src = 'assets/finalbosses.webp?v=2.44';
       this._heroSheets = {};
       for (const [key, file] of [['back', 'hero-attack-back'], ['side', 'hero-attack-side'],
         ['thrust', 'hero-thrust'], ['ranged', 'hero-ranged'], ['heavy', 'hero-heavy'], ['whip', 'hero-whip'], ['claw', 'hero-claw'], ['tool', 'hero-tool'], ['staff', 'hero-staff']]) {
         const im = new Image();
         im.onload = () => { this._heroSheets[key] = im; };
-        im.src = 'assets/' + file + '.webp?v=2.43';
+        im.src = 'assets/' + file + '.webp?v=2.44';
       }
     }
     this.resize();
@@ -807,12 +807,12 @@ export class Renderer {
     /*off*/ void('decals', () => this.drawDecals(run));
     this.step('field', () => this.drawField(run));
     this.step('corpses', () => this.drawCorpses(run));
-    /*off*/ void('fields', () => this.drawFields(run));
+    this.step('fields', () => this.drawFields(run));
     /*off*/ void('lights', () => this.drawLights(run));
     this.step('pickups', () => this.drawPickups(run));
     this.step('slashes', () => this.drawSlashes(run));
     this.step('rings', () => this.drawRings(run));
-    /*off*/ void('beams', () => this.drawBeams(run));
+    this.step('beams', () => this.drawBeams(run));
     this.step('enemies', () => this.drawEnemies(run));
     this.step('bullets', () => this.drawBullets(run));
     /*off*/ void('impacts', () => this.drawImpacts(run));
@@ -820,8 +820,8 @@ export class Renderer {
     this.step('player', () => this.drawPlayer(run));
     /*off*/ void('weapon-spirits', () => this.drawWeaponSpirits(run));
     /*off*/ void('motion-casters', () => this.drawMotionCasters(run));
-    /*off*/ void('helpers', () => this.drawHelpers(run));
-    /*off*/ void('lightnings', () => this.drawLightnings(run));
+    this.step('helpers', () => this.drawHelpers(run));
+    this.step('lightnings', () => this.drawLightnings(run));
     this.step('texts', () => this.drawDamageTexts(run));
     /*off*/ void('canopy', () => this.drawCanopy(run));
 
@@ -2144,7 +2144,7 @@ export class Renderer {
       const rOut = s.r * (1.12 - t * 0.14);
       const rIn = s.r * (0.3 + (1 - t) * 0.14);
       // 攻撃範囲の扇。薄く塗って範囲が分かるようにする。
-      g.globalAlpha = t * 0.16;
+      g.globalAlpha = t * 0.30;
       g.fillStyle = s.color;
       g.beginPath(); g.moveTo(s.x, s.y); g.arc(s.x, s.y, rOut, a0, a1); g.closePath(); g.fill();
       // 刃先の縁。紙なので白は飛ばない。墨で引いて形を立てる。

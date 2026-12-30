@@ -12,14 +12,14 @@ import { ENEMIES } from '../data/enemies.js';
 import {
   makeWord, drawWord, drawSimple, drawWeaponWord, ELEMENTS, CONNECTOR_SET, CONNECTOR_LIST,
   WORDS, isWeaponWord, weaponHeadKind,
-} from '../data/words.js?v=2.71';
+} from '../data/words.js?v=2.72';
 import { isConnector } from '../data/words.connect.js';
-import { WEAPONS, startingWeaponsFor, WEAPON_MAX, defForForm, canCraftFrom } from '../data/weapons.js?v=2.71';
+import { WEAPONS, startingWeaponsFor, WEAPON_MAX, defForForm, canCraftFrom } from '../data/weapons.js?v=2.72';
 import { resolvePlayerStats, BASE_PLAYER } from './stats.js';
 import { normPartEntries } from './parts.js';
-import { WeaponInst } from './weapon.js?v=2.71';
-import { startWeaponMotion, motionLead, advanceWeaponMotion, motionPose, isImpactFrame } from './motions.js?v=2.71';
-import { fireWeapon, fireSubAction, damage as damageEnemy, attackShape } from './combat.js?v=2.71';
+import { WeaponInst } from './weapon.js?v=2.72';
+import { startWeaponMotion, motionLead, advanceWeaponMotion, motionPose, isImpactFrame } from './motions.js?v=2.72';
+import { fireWeapon, fireSubAction, damage as damageEnemy, attackShape } from './combat.js?v=2.72';
 import {
   makeEnemy, makeBullet, makePickup, makeField,
   updateEnemy, updateBullet, hitsEnemy, ensureHitSet, applyKnock,
@@ -2573,6 +2573,7 @@ export class Run {
       f.life -= dt;
       if (f.attached) { f.x = this.player.x; f.y = this.player.y; }
       if (f.life <= 0) { this.fields.splice(i, 1); continue; }
+      if (f.hostile) continue; // 敵側の場は見た目だけ。敵同士・発生源には当てない
 
       if (f.tick > 0) {
         // 継続型の場 (融合の蒸気・吹雪・泥・汚染)。中にいる敵へ
@@ -2848,8 +2849,10 @@ export class Run {
   }
 
   bossSlam(b) {
+    // 叩きつけの衝撃は敵側の攻撃。場は見た目だけにし、ボス自身や
+    // 周りの敵を傷つけたり、与ダメージに数えたりしない。
     this.fields.push(makeField(b.x, b.y, 190, 30, {
-      wid: 'boss', wname: 'ボスの衝撃',
+      hostile: true,
       life: 0.4, element: 'earth', knock: 140, chill: 0.2,
     }));
     this.shake(18);

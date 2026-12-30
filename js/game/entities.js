@@ -6,7 +6,7 @@
 
 import { TAU, clamp, dist2, angleDiff } from '../core/util.js';
 import { ENEMIES, enemyWords, enemySentence } from '../data/enemies.js';
-import { ELEMENTS } from '../data/words.js?v=2.71';
+import { ELEMENTS } from '../data/words.js?v=2.72';
 
 let eUid = 0;
 
@@ -159,6 +159,9 @@ export function makeField(x, y, r, dmg, opts = {}) {
     freeze: opts.freeze || 0,
     knock: opts.knock || 0,
     wid: opts.wid || null, wname: opts.wname || null,
+    // hostile な場は敵側の攻撃 (ボスの叩きつけ等)。見た目だけの場で、
+    // 敵には当てない。プレイヤーへのダメージは発生側で即時判定する。
+    hostile: !!opts.hostile,
     hitIds: new Set(),
     // tick > 0 の場は「中にいる敵へ継続的に効く」場。敵ごとに最終ヒット
     // 時刻を持ち、tick 秒ごとに当て直す (蒸気・吹雪・泥・汚染など融合の場)。

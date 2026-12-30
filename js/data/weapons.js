@@ -13,8 +13,8 @@
 // level を上げるほど基礎値が伸びる。文の長さは武器レベルとは無関係で 10 文字まで。
 // ============================================================================
 
-import { WEAPON_WORD_SET } from './words.core.js?v=2.57';
-import { WORDS, weaponHeadKind } from './words.js?v=2.57';
+import { WEAPON_WORD_SET } from './words.core.js?v=2.58';
+import { WORDS, weaponHeadKind } from './words.js?v=2.58';
 
 /**
  * kind の種類と挙動:
@@ -36,7 +36,7 @@ export const WEAPONS = {
     desc: '斬撃を飛ばす。刃を離れた波が、扇ごと薙ぎ払う。',
     base: { dmg: 9, rate: 1.9, range: 92, arc: 1.9, size: 1, crit: 0.05 },
     grow: { dmg: 3.2, rate: 0.1, range: 4, arc: 0.05 },
-    startWord: '炎', startWord2: '必', maxLevel: 8, unlock: null,
+    startWord: '炎', startWord2: '必', maxLevel: 8, unlock: { stage: 5 },
   },
   gun: {
     trait: '連射', traitDesc: '弾数が多い',

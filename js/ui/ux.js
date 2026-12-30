@@ -62,7 +62,7 @@ export function hudNext(html) {
 export function choicePreview(run, w, fxLine) {
   if (!run || !w) return '';
   const canNew = typeof run.canCraftFromWord === 'function' ? run.canCraftFromWord(w) : false;
-  if (canNew) return '武器の頭になる（新しい文を作れる）';
+  if (canNew) return '武器の頭になる\n（新しい文を作れる）';
   const active = (run.weapons || [])
     .map((wi) => { try { return wi.resolve?.(run.player.stats); } catch { return null; } })
     .filter((r) => r && r.active);
@@ -70,7 +70,7 @@ export function choicePreview(run, w, fxLine) {
   const shortest = active.slice().sort((a, b) => (a.text || '').length - (b.text || '').length)[0];
   if ((shortest.text || '').length >= 10) return 'いまの文は 10 文字。1 語外してから足す';
   const fx = fxLine ? fxLine(w) : '';
-  return fx ? `「${shortest.text}」に足すと: ${fx}` : `「${shortest.text}」に足せる`;
+  return fx ? `${shortest.text}に足すと\n${fx}` : `${shortest.text}に足せる`;
 }
 
 // ── モーダル ────────────────────────────────────────────────────────────────

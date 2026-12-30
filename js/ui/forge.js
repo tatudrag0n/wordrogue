@@ -18,12 +18,12 @@
 import { $, el, clear } from '../core/util.js';
 import {
   WORDS, CATEGORIES, CONNECTOR_LIST, possibleCompounds, evaluate, makeWord,
-} from '../data/words.js?v=2.64';
+} from '../data/words.js?v=2.65';
 import { rankIndex } from '../data/ranks.js';
 import { CONNECTORS, CONNECT_ORDER } from '../data/words.connect.js';
-import { KIND_LABEL, WEAPON_MAX } from '../data/weapons.js?v=2.64';
+import { KIND_LABEL, WEAPON_MAX } from '../data/weapons.js?v=2.65';
 import { FX_LABEL, PS_LABEL } from './labels.js';
-import { keyStats } from '../game/weapon.js?v=2.64';
+import { keyStats } from '../game/weapon.js?v=2.65';
 import { SenPad } from './senpad.js';
 
 const round = (v) => (Number.isInteger(v) ? v : Math.round(v * 100) / 100);
@@ -257,7 +257,8 @@ export class Forge extends SenPad {
       if (Number.isFinite(arc) && arc > 0) {
         box.append(el('span', { class: 'ux-fs-arc' }, `扇 ${Math.round((arc * 180) / Math.PI)}°`));
       }
-      if (res.gradeInfo?.name) box.append(el('span', { class: 'ux-fs-tag' }, res.gradeInfo.name));
+      // 文格「成立」(plain) は先頭の成立表示と重なるので出さない。
+      if (res.gradeInfo?.name && res.gradeInfo.key !== 'plain') box.append(el('span', { class: 'ux-fs-tag' }, res.gradeInfo.name));
     } else {
       const why = res.reasonText || '日本語として通らない。';
       box.append(el('span', { class: 'ux-fs-reason' },

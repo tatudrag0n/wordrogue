@@ -163,7 +163,8 @@ b.ng::before { content: "× "; }
   display: grid; place-items: center; border-radius: 4px;
   background: rgba(27, 35, 51, .08); color: var(--p-dim); font-size: 12px; font-weight: 800;
 }
-.ux-choice-preview { display: block; margin-top: 4px; color: var(--p-dim); line-height: 1.45; }
+.ux-choice-preview { display: block; margin-top: 4px; color: var(--p-dim); line-height: 1.45; white-space: pre-line; }
+.choice-card .ux-choice-preview { font-size: 11px !important; }
 .hud-choice-foot { margin-top: 8px; text-align: center; color: var(--p-dim); }
 .hud-choice-foot kbd { padding: 0 4px; border: 1px solid var(--p-line-2); border-radius: 3px; background: #fff; color: var(--p-ink); font: inherit; }
 

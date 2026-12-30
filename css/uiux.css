@@ -398,3 +398,12 @@ input[type="range"] { min-height: var(--tap); }
   #forge .pword { min-height: 48px; }
   #forge .lexicon { min-height: 120px; }
 }
+
+/* 2.78: 武器3本のとき語彙の最小高さ120pxが操作ボタン列を押し出し、
+   戻す/忘れる/文のヒント/辞書が半分切れて読めなかった。
+   語彙は内部スクロールに任せて縮み、操作ボタン列は必ず残す。 */
+@media (max-width: 1000px) {
+  #forge .forge-weapons { max-height: 46dvh; }
+  #forge .lexicon { min-height: 0; }
+  #forge .forge-actions { flex: none; }
+}

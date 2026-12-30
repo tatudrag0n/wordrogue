@@ -3830,3 +3830,17 @@ html, body {
   #forge .forge-weapons { flex: 0 1 auto; max-height: 42dvh; overflow-y: auto; }
   #forge .lexicon { min-height: 140px; }
 }
+
+/* 2.39: モバイル監査修正 */
+@media (max-width: 1000px) {
+  #forge .forge-weapons { max-height: 36dvh; }
+  #forge .sen-row { min-height: 44px; }
+  #forge .sen-word { min-height: 40px; font-size: 1.05rem; }
+  #forge .forge-status { font-size: .8rem; padding: 6px 8px; }
+  #growWords .pword { width: 54px; height: 54px; }
+  #growWords .pword span { position: static !important; display: block; line-height: 1.05; }
+  .share-card-box img { max-height: 20dvh; object-fit: contain; }
+  .hud-stage, .hud-timer, .hud-score { font-size: 1.05rem; }
+  .title-credit, .title-daily-note { white-space: nowrap; font-size: .72rem; }
+  .panel-settings, .panel-howto { max-height: 100dvh; overflow-y: auto; }
+}

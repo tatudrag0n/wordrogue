@@ -3858,3 +3858,9 @@ html, body {
 .atk-btn:active { box-shadow: 0 1px 0 rgba(20,24,36,.35); }
 .atk-btn::after { background: rgba(255,255,255,.45); }
 .atk-btn.charging { background: linear-gradient(0deg, #b8381f calc(var(--charge,0)*100%), #212a3a calc(var(--charge,0)*100%)); color: #fff; }
+
+/* 2.48: 攻撃ボタンは紙札 */
+.atk-btn { background: #fffdf7; color: #212a3a; border: 2px solid #212a3a; box-shadow: 4px 4px 0 #212a3a; }
+.atk-btn:active { transform: translate(3px,3px); box-shadow: 1px 1px 0 #212a3a; }
+.atk-btn::after { background: rgba(184,56,31,.28); }
+.atk-btn.charging { background: linear-gradient(0deg, #b8381f calc(var(--charge,0)*100%), #fffdf7 calc(var(--charge,0)*100%)); color: #212a3a; }

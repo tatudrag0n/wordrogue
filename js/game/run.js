@@ -12,14 +12,14 @@ import { ENEMIES } from '../data/enemies.js';
 import {
   makeWord, drawWord, drawSimple, drawWeaponWord, ELEMENTS, CONNECTOR_SET, CONNECTOR_LIST,
   WORDS, isWeaponWord, weaponHeadKind,
-} from '../data/words.js?v=2.52';
+} from '../data/words.js?v=2.53';
 import { isConnector } from '../data/words.connect.js';
-import { WEAPONS, startingWeaponsFor, WEAPON_MAX, defForForm, canCraftFrom } from '../data/weapons.js?v=2.52';
+import { WEAPONS, startingWeaponsFor, WEAPON_MAX, defForForm, canCraftFrom } from '../data/weapons.js?v=2.53';
 import { resolvePlayerStats, BASE_PLAYER } from './stats.js';
 import { normPartEntries } from './parts.js';
-import { WeaponInst } from './weapon.js?v=2.52';
-import { startWeaponMotion, motionLead, advanceWeaponMotion, motionPose, isImpactFrame } from './motions.js?v=2.52';
-import { fireWeapon, fireSubAction, damage as damageEnemy, attackShape } from './combat.js?v=2.52';
+import { WeaponInst } from './weapon.js?v=2.53';
+import { startWeaponMotion, motionLead, advanceWeaponMotion, motionPose, isImpactFrame } from './motions.js?v=2.53';
+import { fireWeapon, fireSubAction, damage as damageEnemy, attackShape } from './combat.js?v=2.53';
 import {
   makeEnemy, makeBullet, makePickup, makeField,
   updateEnemy, updateBullet, hitsEnemy, ensureHitSet, applyKnock,
@@ -1318,6 +1318,10 @@ export class Run {
     // 乱数はランのシード付き乱数から引く。再現性のため Math.random は使わない。
     const e = makeEnemy(id, pos.x, pos.y, hpScale, dmgScale, this.rand);
     e.spawned = 0;
+    if (!d.boss && !d.midBoss && this.rand() < 0.05) {
+      e.elite = true; e.hp *= 6; e.maxHp *= 6; e.r *= 1.45; e.xp *= 8; e.dmg *= 1.5;
+      e.words = [...(e.words || []), '強'];
+    }
     if (d.boss || d.midBoss) {
       e.atkCd = 2.4; e.patIdx = 0; e.ring = 0; e.windup = 0; e.spawned = 1;
     }

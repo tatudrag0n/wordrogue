@@ -3,11 +3,11 @@
 // ============================================================================
 
 import { $, el, clear, clamp, fmtNum, fmtTime } from '../core/util.js';
-import { KIND_LABEL } from '../data/weapons.js?v=2.75';
-import { WORDS, CATEGORIES } from '../data/words.js?v=2.75';
+import { KIND_LABEL, canCraftFrom } from '../data/weapons.js?v=2.77';
+import { WORDS, CATEGORIES } from '../data/words.js?v=2.77';
 import { statRows } from '../game/stats.js';
 import { FX_LABEL, fxLine as makeFxLine } from './labels.js';
-import { hudAlert, hudNext, choicePreview } from './ux.js?v=2.75';
+import { hudAlert, hudNext, choicePreview } from './ux.js?v=2.77';
 
 export class Hud {
   constructor() {
@@ -501,8 +501,17 @@ export class Hud {
       && (r.wi?.sentence?.words || []).filter(Boolean).length > 0).length;
     if (broken) { hudNext(touch ? '<b>文が崩れている</b> — 右上の「語」で語を足す' : `<b>文が崩れている</b> — <kbd>Q</kbd> で語を足す`); return; }
     if (run.pendingChoices?.length) { hudNext(''); return; }
-    if (run.lexiconFreeCount > 0 && typeof run.canCraftFromWord === 'function'
-      && run.weapons.length < 3 && run.lexicon.some((w) => w && run.canCraftFromWord(w))) {
+    // 文の頭になれる語を語彙に持っているか。canCraftFromWord は武器数の上限も見るため、
+    // 空の武器が既にある場合 (3 本目が空でも) はこちらで判定する。
+    const headWord = run.lexiconFreeCount > 0
+      && run.lexicon.some((w) => w && canCraftFrom(w.text).ok);
+    const emptyWeapon = report.some((r) => (r.wi?.sentence?.words || []).filter(Boolean).length === 0);
+    if (headWord && emptyWeapon) {
+      // 空の武器があるのに「新しい武器を作れる」と言うと、作るべきは 3 本目だと誤解する。
+      hudNext(touch ? '<b>空の武器に文を組める</b> — 右上の「語」で語を置く' : '<b>空の武器に文を組める</b> — <kbd>Q</kbd> で語を置く');
+      return;
+    }
+    if (headWord && run.weapons.length < 3) {
       hudNext(touch ? '<b>新しい武器を作れる</b> — 右上の「語」で文を組む' : '<b>新しい武器を作れる</b> — <kbd>Q</kbd> で文を組む');
       return;
     }

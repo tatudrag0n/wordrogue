@@ -35,7 +35,7 @@
 // ============================================================================
 
 import { PHRASE_BONUS } from './words.phrase.js';
-import { compoundFormSpec } from './words.compound-forms.js?v=2.62';
+import { compoundFormSpec } from './words.compound-forms.js?v=2.63';
 
 /**
  * 名詞が共通で持つ格の接続詞。

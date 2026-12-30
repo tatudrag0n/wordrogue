@@ -14,9 +14,9 @@
 // 武器語が文に無いときは、その武器の既定の型を使う。
 // ============================================================================
 
-import { WEAPONS, baseStatsForLevel, lookupDef, ELEMENT_KIND, WORD_KIND, FORM_SHAPE, KIND_SHAPE, BASIC_WEAPONS, SPECIAL_SHAPE, ELEMENT_SHAPE, VERB_SHAPE, VERB_SLASH_STYLE, COMPOUND_WEAPON_KINDS, COMPOSE_KINDS, COMPOSE_PAIRS, SUB_ACTION_MUL } from '../data/weapons.js?v=2.68';
-import { evaluate, makeWord, ELEMENTS, WORDS, GRADES, PHRASE_BONUS, inCompoundSpan, isShapeWord } from '../data/words.js?v=2.68';
-import { fusionOf } from '../data/fusion.js?v=2.68';
+import { WEAPONS, baseStatsForLevel, lookupDef, ELEMENT_KIND, WORD_KIND, FORM_SHAPE, KIND_SHAPE, BASIC_WEAPONS, SPECIAL_SHAPE, ELEMENT_SHAPE, VERB_SHAPE, VERB_SLASH_STYLE, COMPOUND_WEAPON_KINDS, COMPOSE_KINDS, COMPOSE_PAIRS, SUB_ACTION_MUL } from '../data/weapons.js?v=2.69';
+import { evaluate, makeWord, ELEMENTS, WORDS, GRADES, PHRASE_BONUS, inCompoundSpan, isShapeWord } from '../data/words.js?v=2.69';
+import { fusionOf } from '../data/fusion.js?v=2.69';
 import { clamp } from '../core/util.js';
 import { Sentence, MAX_SENTENCE_LEN } from './sentence.js';
 
@@ -397,11 +397,13 @@ export class WeaponInst {
       || elementKind || (info && info[1]) || this.def.kind;
     // 武器に合わない攻撃にしない (1.87)。剣から弾は飛ばない。
     // 近接武器語の文は、動詞が射撃系でも近接の型へ戻す。威力・間隔は変えない。
+    // 武器語ごとの型は FORM_SHAPE と同じにする。ここで粗い型へ潰すと
+    // 刀の薙ぎ払い・槌の地走り・剣の突き等が消え、選択画面の表示と食い違う。
     const MELEE_KIND = {
-      刃: 'slash', 剣: 'slash', 刀: 'slash', 斧: 'smash', 槌: 'smash',
-      爪: 'slash', 牙: 'slash', 拳: 'flurry', 鋏: 'snip', 鋸: 'grind',
-      鎖: 'whip', 鞭: 'whip', 槍: 'thrust', 矛: 'thrust', 針: 'pierce',
-      銃: 'shot', 弓: 'pierce', 杖: 'shot', 盾: 'smash',
+      刃: 'slash', 剣: 'thrust', 刀: 'sweep', 斧: 'smash', 槌: 'quake',
+      爪: 'flurry', 牙: 'reap', 拳: 'dual', 鋏: 'snip', 鋸: 'grind',
+      鎖: 'whip', 鞭: 'whip', 槍: 'shard', 矛: 'thrust', 針: 'shot',
+      銃: 'shot', 弓: 'pierce', 杖: 'shadow', 盾: 'smash',
     };
     // 武器語がある文は、その武器の動きになる。燃える槌は槌の動きで燃える。
     if (tail && MELEE_KIND[tail]) kind = MELEE_KIND[tail];

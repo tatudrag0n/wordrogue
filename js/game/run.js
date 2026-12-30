@@ -12,14 +12,14 @@ import { ENEMIES } from '../data/enemies.js';
 import {
   makeWord, drawWord, drawSimple, drawWeaponWord, ELEMENTS, CONNECTOR_SET, CONNECTOR_LIST,
   WORDS, isWeaponWord, weaponHeadKind,
-} from '../data/words.js?v=2.49';
+} from '../data/words.js?v=2.50';
 import { isConnector } from '../data/words.connect.js';
-import { WEAPONS, startingWeaponsFor, WEAPON_MAX, defForForm, canCraftFrom } from '../data/weapons.js?v=2.49';
+import { WEAPONS, startingWeaponsFor, WEAPON_MAX, defForForm, canCraftFrom } from '../data/weapons.js?v=2.50';
 import { resolvePlayerStats, BASE_PLAYER } from './stats.js';
 import { normPartEntries } from './parts.js';
-import { WeaponInst } from './weapon.js?v=2.49';
-import { startWeaponMotion, motionLead, advanceWeaponMotion, motionPose, isImpactFrame } from './motions.js?v=2.49';
-import { fireWeapon, fireSubAction, damage as damageEnemy, attackShape } from './combat.js?v=2.49';
+import { WeaponInst } from './weapon.js?v=2.50';
+import { startWeaponMotion, motionLead, advanceWeaponMotion, motionPose, isImpactFrame } from './motions.js?v=2.50';
+import { fireWeapon, fireSubAction, damage as damageEnemy, attackShape } from './combat.js?v=2.50';
 import {
   makeEnemy, makeBullet, makePickup, makeField,
   updateEnemy, updateBullet, hitsEnemy, ensureHitSet, applyKnock,
@@ -1719,9 +1719,9 @@ export class Run {
     // ── ダッシュ ──
     // スペースを押している間だけ。スタミナを交会しながら加速する。
     const wasDashing = p.dashing;
-    const wantDash = !!input?.dash && p.stamina > 1;
+    const wantDash = moving && (p.accel = Math.min(1, (p.accel||0) + dt * 0.8)) > 0.35;
     if (wantDash) {
-      p.stamina = Math.max(0, p.stamina - DASH_COST * dt);
+      
       p.dashCd = DASH_RECOVER_DELAY;
       p.dashing = true;
     } else {
@@ -1753,7 +1753,7 @@ export class Run {
       dirX = Math.cos(p.face);
       dirY = Math.sin(p.face);
     }
-    if (!p.dashing && !moving) {
+    if (!moving) { p.accel = 0;
       // 摩擦。放したキーの勢いが残らないようにする。
       const f = Math.exp(-18 * dt);
       p.vx *= f;
@@ -1763,7 +1763,7 @@ export class Run {
     } else {
       // 墨の沼は足を取る。ただしダッシュであれば抜けられる。
       const ink = p.dashing ? 1 : this.inkSlowAt(p.x, p.y);
-      const spd = p.stats.spd * (p.dashing ? DASH_MULT : 1) * ink;
+      const spd = p.stats.spd * (1 + 0.6 * (p.accel||0)) * ink;
       const k = Math.min(1, (p.dashing ? 26 : 16) * dt);
       p.vx += (dirX * spd - p.vx) * k;
       p.vy += (dirY * spd - p.vy) * k;

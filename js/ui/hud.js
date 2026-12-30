@@ -3,11 +3,11 @@
 // ============================================================================
 
 import { $, el, clear, clamp, fmtNum, fmtTime } from '../core/util.js';
-import { KIND_LABEL } from '../data/weapons.js?v=2.48';
-import { WORDS, CATEGORIES } from '../data/words.js?v=2.48';
+import { KIND_LABEL } from '../data/weapons.js?v=2.49';
+import { WORDS, CATEGORIES } from '../data/words.js?v=2.49';
 import { statRows } from '../game/stats.js';
 import { FX_LABEL, fxLine as makeFxLine } from './labels.js';
-import { hudAlert, hudNext, choicePreview } from './ux.js?v=2.48';
+import { hudAlert, hudNext, choicePreview } from './ux.js?v=2.49';
 
 export class Hud {
   constructor() {
@@ -299,13 +299,37 @@ export class Hud {
     if (this.hudAttack && this._atkSig !== sig) {
       this._atkSig = sig;
       this.hudAttack.textContent = '';
-      this._atkNodes = report.map(({ wi }) => {
+      const main = el('button', { class: 'atk-main', type: 'button' }, '攻');
+      this.hudAttack.append(main);
+      this._atkNodes = report.map(({ wi }, i) => {
         const b = el('button', { class: 'atk-btn', type: 'button' }, '');
-        b.addEventListener('pointerdown', (e) => { e.preventDefault(); wi.chargeStart = performance.now(); b.classList.add('charging'); if (wi.def.id !== 'arrow') wi.wantFire = true; });
-        b.addEventListener('pointerup', (e) => { e.preventDefault(); if (wi.def.id === 'arrow') { const held = Math.min(1, (performance.now() - (wi.chargeStart || performance.now())) / 1000); wi.chargeMul = 1 + held * 2; wi.wantFire = true; b.classList.remove('charging'); wi.chargeStart = 0; b.style.removeProperty('--charge'); } });
+        b.dataset.i = i;
         this.hudAttack.append(b);
         return b;
       });
+      const wis = report.map(({ wi }) => wi);
+      let start = null, sel = -1;
+      const dirs = [[-0.7,-0.7],[-1,0],[-0.7,0.7],[0,-1],[0,1]];
+      main.addEventListener('pointerdown', (e) => { e.preventDefault(); main.setPointerCapture(e.pointerId); start = { x: e.clientX, y: e.clientY }; sel = -1; this.hudAttack.classList.add('open'); });
+      main.addEventListener('pointermove', (e) => {
+        if (!start) return;
+        const dx = e.clientX - start.x, dy = e.clientY - start.y;
+        if (Math.hypot(dx, dy) < 24) { sel = -1; }
+        else {
+          let best = -2; sel = -1;
+          dirs.slice(0, wis.length).forEach(([ux, uy], i) => { const d = (dx*ux+dy*uy)/Math.hypot(dx,dy); if (d > best) { best = d; sel = i; } });
+        }
+        this._atkNodes.forEach((b, i) => b.classList.toggle('sel', i === sel));
+      });
+      const release = (e) => {
+        if (!start) return; start = null; this.hudAttack.classList.remove('open');
+        this._atkNodes.forEach((b) => b.classList.remove('sel'));
+        const wi = wis[sel >= 0 ? sel : 0];
+        if (wi) { if (wi.def.id === 'arrow') wi.chargeMul = 2; wi.wantFire = true; }
+        sel = -1;
+      };
+      main.addEventListener('pointerup', release);
+      main.addEventListener('pointercancel', release);
     }
     for (let i = 0; i < report.length; i++) {
       // 表示は必ず現状の武器。キャッシュ側の古い武器を見ない。

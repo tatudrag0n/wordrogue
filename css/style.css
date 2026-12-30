@@ -3864,3 +3864,15 @@ html, body {
 .atk-btn:active { transform: translate(3px,3px); box-shadow: 1px 1px 0 #212a3a; }
 .atk-btn::after { background: rgba(184,56,31,.28); }
 .atk-btn.charging { background: linear-gradient(0deg, #b8381f calc(var(--charge,0)*100%), #fffdf7 calc(var(--charge,0)*100%)); color: #212a3a; }
+
+/* 2.49: フリック攻撃 */
+.hud-attack { width: 96px; height: 96px; }
+.atk-main { position: absolute; right: 0; bottom: 0; width: 96px; height: 96px; border-radius: 50%; background: #212a3a; color: #fff; font-size: 2rem; font-weight: 900; border: 3px solid #212a3a; touch-action: none; pointer-events: auto; }
+.hud-attack .atk-btn { position: absolute; right: 8px; bottom: 8px; width: 64px; height: 64px; font-size: 1.5rem; opacity: 0; pointer-events: none; transition: transform .12s, opacity .12s; }
+.hud-attack.open .atk-btn { opacity: 1; }
+.hud-attack.open .atk-btn[data-i="0"] { transform: translate(-78px,-78px); }
+.hud-attack.open .atk-btn[data-i="1"] { transform: translate(-112px,0); }
+.hud-attack.open .atk-btn[data-i="2"] { transform: translate(-78px,78px); }
+.hud-attack.open .atk-btn[data-i="3"] { transform: translate(0,-112px); }
+.hud-attack.open .atk-btn[data-i="4"] { transform: translate(0,112px); }
+.hud-attack .atk-btn.sel { background: #b8381f; color: #fff; }

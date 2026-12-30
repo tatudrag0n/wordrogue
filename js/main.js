@@ -2,23 +2,23 @@
 // ワードローグ — 起動とメインループ
 // ============================================================================
 
-import { $, clamp } from './core/util.js?v=2.48';
-import { Input } from './core/input.js?v=2.48';
-import { Audio } from './core/audio.js?v=2.48';
-import { Save } from './core/save.js?v=2.48';
-import { submitScore } from './core/net.js?v=2.48';
-import { Run } from './game/run.js?v=2.48';
-import { Renderer } from './ui/render.js?v=2.48';
-import { GLPresenter } from './ui/glpresenter.js?v=2.48';
-import { normalizeRenderMode, decideRenderMode } from './core/rendermode.js?v=2.48';
-import { Hud } from './ui/hud.js?v=2.48';
-import { Forge } from './ui/forge.js?v=2.48';
-import { Menus } from './ui/menus.js?v=2.48';
-import { installUx, applyDisplaySettings, hudAlert, hudNext, announce } from './ui/ux.js?v=2.48';
+import { $, clamp } from './core/util.js?v=2.49';
+import { Input } from './core/input.js?v=2.49';
+import { Audio } from './core/audio.js?v=2.49';
+import { Save } from './core/save.js?v=2.49';
+import { submitScore } from './core/net.js?v=2.49';
+import { Run } from './game/run.js?v=2.49';
+import { Renderer } from './ui/render.js?v=2.49';
+import { GLPresenter } from './ui/glpresenter.js?v=2.49';
+import { normalizeRenderMode, decideRenderMode } from './core/rendermode.js?v=2.49';
+import { Hud } from './ui/hud.js?v=2.49';
+import { Forge } from './ui/forge.js?v=2.49';
+import { Menus } from './ui/menus.js?v=2.49';
+import { installUx, applyDisplaySettings, hudAlert, hudNext, announce } from './ui/ux.js?v=2.49';
 
-import { STAGES } from './data/stages.js?v=2.48';
-import { dailyRng } from './core/daily.js?v=2.48';
-import { WORDS, makeWord, CONNECTOR_SET, segment } from './data/words.js?v=2.48';
+import { STAGES } from './data/stages.js?v=2.49';
+import { dailyRng } from './core/daily.js?v=2.49';
+import { WORDS, makeWord, CONNECTOR_SET, segment } from './data/words.js?v=2.49';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // 状態

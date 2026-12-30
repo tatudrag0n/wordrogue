@@ -15,7 +15,7 @@
 // 順に落とし、最軽量では「色調の整え」だけを残す。
 // ============================================================================
 
-import { clampQuality } from './quality.js?v=2.56';
+import { clampQuality } from './quality.js?v=2.57';
 
 export const RENDER_MODES = ['auto', 'gl', '2d'];
 

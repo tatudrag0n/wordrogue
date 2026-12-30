@@ -7,9 +7,9 @@
 
 import { TAU, clamp, dist2, rng } from '../core/util.js';
 import { makeBullet, makeField, ensureHitSet, hitsEnemy, cutEnemyWords, applyKnock } from './entities.js';
-import { ELEMENTS, elementPalette } from '../data/words.js?v=2.56';
-import { VERB_SLASH_STYLE, KIND_SHAPE, SUB_ACTION_MUL, SUB_ACTION_DELAY } from '../data/weapons.js?v=2.56';
-import { startWeaponMotion, syncMotionShape } from './motions.js?v=2.56';
+import { ELEMENTS, elementPalette } from '../data/words.js?v=2.57';
+import { VERB_SLASH_STYLE, KIND_SHAPE, SUB_ACTION_MUL, SUB_ACTION_DELAY } from '../data/weapons.js?v=2.57';
+import { startWeaponMotion, syncMotionShape } from './motions.js?v=2.57';
 
 /** 秒間あたりの攻撃回数からクールダウンを計算。 */
 const cdOf = (rate) => 1 / Math.max(0.05, rate);
@@ -1382,6 +1382,7 @@ export function damage(run, e, st, opt = {}) {
   // ボスは倒れない。止まるのは攻撃パターンだけ。
   if (e.broken) dmg = Math.max(1, Math.round(dmg * (e.boss ? 1.5 : 2.5)));
 
+  const hpBefore = Math.max(0, e.hp);
   e.hp -= dmg;
   e.flash = 1;
   // 被弾の潰れの軸。一撃が来た向きに体が潰れて伸びる (描画側が flash と
@@ -1467,9 +1468,11 @@ export function damage(run, e, st, opt = {}) {
   if (e.def.armor && !st.pierce && !st.area) dmg *= 0.7;
 
   if (st.wid && run.weaponDmg) {
+    // 過剰ダメージは数えない (全体の与ダメージと合計を揃える)。
+    const counted = Math.min(dmg, hpBefore);
     const rec = run.weaponDmg.get(st.wid);
-    if (rec) rec.dmg += dmg;
-    else run.weaponDmg.set(st.wid, { name: st.wname || st.wid, dmg });
+    if (rec) rec.dmg += counted;
+    else run.weaponDmg.set(st.wid, { name: st.wname || st.wid, dmg: counted });
   }
 
   run.damageNumbers?.(e.x, e.y, dmg, crit);

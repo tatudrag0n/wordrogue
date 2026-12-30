@@ -3,11 +3,11 @@
 // ============================================================================
 
 import { $, el, clear, clamp, fmtNum, fmtTime } from '../core/util.js';
-import { KIND_LABEL } from '../data/weapons.js?v=2.56';
-import { WORDS, CATEGORIES } from '../data/words.js?v=2.56';
+import { KIND_LABEL } from '../data/weapons.js?v=2.57';
+import { WORDS, CATEGORIES } from '../data/words.js?v=2.57';
 import { statRows } from '../game/stats.js';
 import { FX_LABEL, fxLine as makeFxLine } from './labels.js';
-import { hudAlert, hudNext, choicePreview } from './ux.js?v=2.56';
+import { hudAlert, hudNext, choicePreview } from './ux.js?v=2.57';
 
 export class Hud {
   constructor() {
@@ -99,9 +99,9 @@ export class Hud {
    */
   bindDash(input) {
     const show = () => {
-      // ダッシュボタンと 3 択がぶつからないよう、CSS 側で 3 択をずらす。
+      // 2.50でダッシュは廃止 (走り続けると加速)。ボタンは出さず、
+      // タッチ向けCSSの目印だけ付ける。
       document.body.classList.add('touch');
-      this.wireDash(input);
     };
     // ホバーできない = タッチ (スマホ / タブレット) とみなす。
     if (window.matchMedia?.('(hover: none) and (pointer: coarse)')?.matches) {
@@ -175,7 +175,7 @@ export class Hud {
     // スタミナ
     const staPct = clamp(p.stamina / p.maxStamina, 0, 1) * 100;
     this.staFill.style.width = `${staPct}%`;
-    this.staText.textContent = p.dashing ? 'ダッシュ中' : `${Math.ceil(p.stamina)}`;
+    this.staText.textContent = p.dashing ? '加速中' : `${Math.ceil(p.stamina)}`;
     this.staFill.classList.toggle('dashing', p.dashing);
     this.staFill.classList.toggle('empty', p.stamina < 12);
     if (this.btnDash) this.btnDash.classList.toggle('empty', p.stamina < 12);
@@ -469,7 +469,7 @@ export class Hud {
     let text = '';
     if (hpPct <= 15) text = `危険 — 体力 ${Math.ceil(hpPct)}%。回復か距離を`;
     else if (hpPct <= 30) text = `体力 ${Math.ceil(hpPct)}% — 無理をしない`;
-    else if (run.boss && (run.boss.windup || 0) > 0.25) text = 'ボスの予備動作 — ダッシュで外へ';
+    else if (run.boss && (run.boss.windup || 0) > 0.25) text = 'ボスの予備動作 — 走って外へ';
     else if (run.midBoss && (run.midBoss.windup || 0) > 0.25) text = '中ボスの予備動作 — 離れる';
     if (!text) {
       if (this._dangerShown) { hudAlert('', 'warn', 0); this._dangerShown = ''; }

@@ -3256,6 +3256,8 @@ html, body {
 /* 狭い画面では右上ボタン列 (語・辞・一時停止) の下へ逃がす。top:118px だと一時停止に重なる。 */
 @media (max-width: 640px) {
   .hud-combo { top: 138px; }
+  /* ヒントが全幅だと右の連斬に重なる。連斬の分だけ右を空ける。 */
+  .hud-hint { max-width: calc(100vw - 92px); margin-right: 56px; }
 }
 @keyframes comboHot {
   from { text-shadow: 0 1px 0 rgba(255,255,255,.95), 0 3px 9px rgba(23,43,84,.12); }
@@ -3880,7 +3882,7 @@ html, body {
 .atk-main:active { transform: scale(.92); }
 .hud-self { display: none !important; }
 
-/* 2.56: 下タブバー */
+/* 2.57: 下タブバー */
 .tabbar { position: fixed; left: 0; right: 0; bottom: 0; display: flex; background: #fffdf7; border-top: 2px solid #212a3a; z-index: 20; padding-bottom: env(safe-area-inset-bottom); }
 .tabbar .tq { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 0 6px; background: none; border: none; font-family: inherit; }
 .tabbar .tq-seal { font-size: 1.2rem; font-weight: 900; }

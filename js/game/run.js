@@ -12,14 +12,14 @@ import { ENEMIES } from '../data/enemies.js';
 import {
   makeWord, drawWord, drawSimple, drawWeaponWord, ELEMENTS, CONNECTOR_SET, CONNECTOR_LIST,
   WORDS, isWeaponWord, weaponHeadKind,
-} from '../data/words.js?v=2.45';
+} from '../data/words.js?v=2.46';
 import { isConnector } from '../data/words.connect.js';
-import { WEAPONS, startingWeaponsFor, WEAPON_MAX, defForForm, canCraftFrom } from '../data/weapons.js?v=2.45';
+import { WEAPONS, startingWeaponsFor, WEAPON_MAX, defForForm, canCraftFrom } from '../data/weapons.js?v=2.46';
 import { resolvePlayerStats, BASE_PLAYER } from './stats.js';
 import { normPartEntries } from './parts.js';
-import { WeaponInst } from './weapon.js?v=2.45';
-import { startWeaponMotion, motionLead, advanceWeaponMotion, motionPose, isImpactFrame } from './motions.js?v=2.45';
-import { fireWeapon, fireSubAction, damage as damageEnemy, attackShape } from './combat.js?v=2.45';
+import { WeaponInst } from './weapon.js?v=2.46';
+import { startWeaponMotion, motionLead, advanceWeaponMotion, motionPose, isImpactFrame } from './motions.js?v=2.46';
+import { fireWeapon, fireSubAction, damage as damageEnemy, attackShape } from './combat.js?v=2.46';
 import {
   makeEnemy, makeBullet, makePickup, makeField,
   updateEnemy, updateBullet, hitsEnemy, ensureHitSet, applyKnock,
@@ -1915,7 +1915,7 @@ export class Run {
       // 攻撃の直前、予備動作だけを先に始める。打撃の瞬間が攻撃の瞬間に
       // 重なるよう、打撃までの時間だけ早く振り始める。当たり判定は cd が
       // 0 になった瞬間 (fireWeapon) なので、威力と間隔は従来どおり。
-      if (!wi.motion && wi.cd > 0) {
+      if (!wi.motion && wi.cd > 0 && wi.wantFire) {
         const lead = motionLead(wi, res, interval);
         if (wi.cd <= lead) {
           const tgt = this.nearestEnemy(this.player.x, this.player.y);
@@ -1932,6 +1932,12 @@ export class Run {
       if (wi.cd <= 0 && wi.wantFire) {
         wi.wantFire = false;
         wi.cd = interval;
+        wi.cdMax = interval;
+        if (!wi.motion) {
+          const tgt = this.nearestEnemy(this.player.x, this.player.y);
+          const aim = tgt ? Math.atan2(tgt.y - this.player.y, tgt.x - this.player.x) : this.player.face;
+          startWeaponMotion(wi, res, aim, { interval, elapsed: motionLead(wi, res, interval), ...attackShape(st, this.player.stats) });
+        }
         fireWeapon(this, wi, res);
       }
     }

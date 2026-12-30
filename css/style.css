@@ -3844,3 +3844,7 @@ html, body {
   .title-credit, .title-daily-note { white-space: nowrap; font-size: .72rem; }
   .panel-settings, .panel-howto { max-height: 100dvh; overflow-y: auto; }
 }
+
+/* 2.40: 攻撃ボタン */
+.atk-btn { width: 84px; height: 84px; font-size: 2rem; border-width: 4px; }
+.hud-attack { bottom: 96px; right: 16px; gap: 12px; }

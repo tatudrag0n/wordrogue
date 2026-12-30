@@ -5,12 +5,12 @@
 // ============================================================================
 
 import { TAU, clamp, lerp, dist2 } from '../core/util.js';
-import { ELEMENTS, blendElementPalette } from '../data/words.js?v=2.67';
-import { FUSION_PALETTES } from '../data/fusion.js?v=2.67';
-import { KIND_GLYPH } from '../data/weapons.js?v=2.67';
-import { motionPose, crescentGeom, wrapAngle } from '../game/motions.js?v=2.67';
-import { initialQuality, decideQuality, effectiveDpr, particleCapFor, decorFor, decalCapFor, lightBudgetFor } from '../core/quality.js?v=2.67';
-import { groundMaterialFor, materialDetailFor, materialSeedFor, generateGroundTexture, inkPlan } from './materials.js?v=2.67';
+import { ELEMENTS, blendElementPalette } from '../data/words.js?v=2.68';
+import { FUSION_PALETTES } from '../data/fusion.js?v=2.68';
+import { KIND_GLYPH } from '../data/weapons.js?v=2.68';
+import { motionPose, crescentGeom, wrapAngle } from '../game/motions.js?v=2.68';
+import { initialQuality, decideQuality, effectiveDpr, particleCapFor, decorFor, decalCapFor, lightBudgetFor } from '../core/quality.js?v=2.68';
+import { groundMaterialFor, materialDetailFor, materialSeedFor, generateGroundTexture, inkPlan } from './materials.js?v=2.68';
 
 const NO_GHOSTS = [];
 
@@ -51,34 +51,34 @@ export class Renderer {
     if (typeof Image !== 'undefined') {
       const img = new Image();
       img.onload = () => { this._heroImg = img; };
-      img.src = 'assets/hero.webp?v=2.67';
+      img.src = 'assets/hero.webp?v=2.68';
       const wimg = new Image();
       wimg.onload = () => { this._weaponImg = wimg; };
-      wimg.src = 'assets/weapons.webp?v=2.67';
+      wimg.src = 'assets/weapons.webp?v=2.68';
       const rimg = new Image();
       rimg.onload = () => { this._heroRunImg = rimg; };
-      rimg.src = 'assets/hero-run.webp?v=2.67';
+      rimg.src = 'assets/hero-run.webp?v=2.68';
       const aimg = new Image();
       aimg.onload = () => { this._heroAttackImg = aimg; };
-      aimg.src = 'assets/hero-attack.webp?v=2.67';
+      aimg.src = 'assets/hero-attack.webp?v=2.68';
       const eimg = new Image();
       eimg.onload = () => { this._enemyImg = eimg; };
-      eimg.src = 'assets/enemies.webp?v=2.67';
+      eimg.src = 'assets/enemies.webp?v=2.68';
       const eimg2 = new Image();
       eimg2.onload = () => { this._enemyImg2 = eimg2; };
-      eimg2.src = 'assets/enemies2.webp?v=2.67';
+      eimg2.src = 'assets/enemies2.webp?v=2.68';
       const bimg = new Image();
       bimg.onload = () => { this._bossImg = bimg; };
-      bimg.src = 'assets/bosses.webp?v=2.67';
+      bimg.src = 'assets/bosses.webp?v=2.68';
       const fbimg = new Image();
       fbimg.onload = () => { this._finalBossImg = fbimg; };
-      fbimg.src = 'assets/finalbosses.webp?v=2.67';
+      fbimg.src = 'assets/finalbosses.webp?v=2.68';
       this._heroSheets = {};
       for (const [key, file] of [['back', 'hero-attack-back'], ['side', 'hero-attack-side'],
         ['thrust', 'hero-thrust'], ['ranged', 'hero-ranged'], ['heavy', 'hero-heavy'], ['whip', 'hero-whip'], ['claw', 'hero-claw'], ['tool', 'hero-tool'], ['staff', 'hero-staff']]) {
         const im = new Image();
         im.onload = () => { this._heroSheets[key] = im; };
-        im.src = 'assets/' + file + '.webp?v=2.67';
+        im.src = 'assets/' + file + '.webp?v=2.68';
       }
     }
     this.resize();
@@ -1269,15 +1269,39 @@ export class Renderer {
           g.beginPath(); g.arc(9, 2, 7, 0, TAU); g.fill();
           break;
         }
-        case 'bamboo': { // 竹。縦の筋と節。
-          g.globalAlpha = 0.4; g.strokeStyle = deep; g.lineWidth = 6;
-          g.beginPath();
-          for (let i = -2; i <= 2; i++) { g.moveTo(i * 22, -54); g.lineTo(i * 22, 54); }
-          g.stroke();
-          g.globalAlpha = 0.55; g.lineWidth = 2;
-          g.beginPath();
-          for (let i = -2; i <= 2; i++) for (const yy of [-26, 14]) { g.moveTo(i * 22 - 5, yy); g.lineTo(i * 22 + 5, yy); }
-          g.stroke();
+        case 'bamboo': { // 竹林。太さと傾きの違う稈を束ね、節と葉を付ける。等間隔の平行線は梯子に見えるので使わない。
+          g.rotate(-r0 * TAU + (r1 - 0.5) * 0.35); // 稈は上向きに立てる (庭全体の回転を打ち消す)
+          g.globalAlpha = 0.2; g.fillStyle = '#1e2a18';
+          g.beginPath(); g.ellipse(14, 30, 54, 30, 0, 0, TAU); g.fill();
+          for (let i = 0; i < 6; i++) {
+            const cx = -38 + i * 15 + (hash01(it.s + i * 3.1) - 0.5) * 10;
+            const len = 74 + hash01(it.s + i * 5.7) * 44;
+            const tilt = (hash01(it.s + i * 7.3) - 0.5) * 22;
+            const w = 9 + hash01(it.s + i * 9.9) * 5;
+            const x0 = cx, y0 = 34, x1 = cx + tilt, y1 = 34 - len;
+            // 稈。丸い端の太線で描き、左に照りを入れる。
+            g.globalAlpha = 0.58; g.strokeStyle = deep; g.lineCap = 'round';
+            g.lineWidth = w;
+            g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke();
+            g.globalAlpha = 0.45; g.strokeStyle = pale; g.lineWidth = Math.max(2, w * 0.32);
+            g.beginPath(); g.moveTo(x0 - w * 0.22, y0 - 4); g.lineTo(x1 - w * 0.22, y1 + 6); g.stroke();
+            // 節。稈を横切る短い線を不規則な間隔で。
+            g.globalAlpha = 0.65; g.strokeStyle = deep; g.lineWidth = 2;
+            for (let j = 1; j <= 3; j++) {
+              const t = j / 4 + (hash01(it.s + i * 13.7 + j) - 0.5) * 0.08;
+              const jx = x0 + (x1 - x0) * t, jy = y0 + (y1 - y0) * t;
+              g.beginPath(); g.moveTo(jx - w * 0.55, jy); g.lineTo(jx + w * 0.55, jy); g.stroke();
+            }
+            // 葉。稈の先から細長く垂らす。
+            g.globalAlpha = 0.42; g.fillStyle = deep;
+            for (let j = 0; j < 2; j++) {
+              const la = -0.9 + j * 1.1 + (hash01(it.s + i * 17.3 + j) - 0.5) * 0.5;
+              g.save(); g.translate(x1, y1 + 4); g.rotate(la);
+              g.beginPath(); g.ellipse(15, 0, 16, 3.4, 0, 0, TAU); g.fill();
+              g.restore();
+            }
+            g.lineCap = 'butt';
+          }
           break;
         }
         case 'rock': { // 石。角のある塊と影。

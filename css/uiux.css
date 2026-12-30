@@ -374,3 +374,22 @@ input[type="range"] { min-height: var(--tap); }
   #forge .forge-weapons { flex: 0 1 auto; min-height: 0; max-height: 42dvh; overflow-y: auto; }
   #forge .wrow { flex: none; }
 }
+
+/* 2.68: 体力警告が右上ボタン列 (語・辞・一時停止) に重なっていた。
+   モバイルではボタン列の左、HPバーの下へ寄せる。 */
+@media (max-width: 720px) {
+  .ux-alert {
+    top: 76px; left: 12px; transform: none;
+    max-width: calc(100vw - 176px);
+    padding: 6px 10px; font-size: .88rem;
+  }
+}
+/* 2.68: 鍛冶で武器3本のとき3本目カードが途中で切れて読めなかった。
+   武器リストを少し広げ、札と文の行を詰めて3本とも見せる。 */
+@media (max-width: 1000px) {
+  #forge .forge-weapons { max-height: 50dvh; }
+  #forge .sen-row { min-height: 40px; }
+  #forge .sen-word { min-height: 36px; }
+  #forge .pword { min-height: 48px; }
+  #forge .lexicon { min-height: 120px; }
+}

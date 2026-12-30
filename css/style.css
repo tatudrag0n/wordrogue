@@ -3890,7 +3890,7 @@ html, body {
 .wchip { position: relative; overflow: hidden; }
 .wchip::after { content: ''; position: absolute; left: 0; right: 0; top: 0; height: calc(var(--cd, 0) * 100%); background: rgba(184,56,31,.28); pointer-events: none; }
 
-/* 2.67: HUDステージ名の見切れと鍛冶状態行の孤字を修正。
+/* 2.68: HUDステージ名の見切れと鍛冶状態行の孤字を修正。
    後段の .hud-stage 1.05rem がモバイル指定 (.72rem) を上書きし、
    「第 9 戦・言葉の根源」が「言葉の…」で切れていた。 */
 @media (max-width: 560px) {

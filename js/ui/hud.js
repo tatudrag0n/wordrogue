@@ -3,11 +3,11 @@
 // ============================================================================
 
 import { $, el, clear, clamp, fmtNum, fmtTime } from '../core/util.js';
-import { KIND_LABEL } from '../data/weapons.js?v=2.74';
-import { WORDS, CATEGORIES } from '../data/words.js?v=2.74';
+import { KIND_LABEL } from '../data/weapons.js?v=2.75';
+import { WORDS, CATEGORIES } from '../data/words.js?v=2.75';
 import { statRows } from '../game/stats.js';
 import { FX_LABEL, fxLine as makeFxLine } from './labels.js';
-import { hudAlert, hudNext, choicePreview } from './ux.js?v=2.74';
+import { hudAlert, hudNext, choicePreview } from './ux.js?v=2.75';
 
 export class Hud {
   constructor() {
@@ -287,7 +287,10 @@ export class Hud {
         const node = el('button', { class: 'wchip', type: 'button' },
           el('span', { class: 'wchip-lv' }, `Lv${wi.level}`),
           el('span', { class: 'wchip-body' },
-            el('span', { class: 'wchip-txt' }, ''),
+            el('span', { class: 'wchip-txt' },
+              el('span', { class: 'wchip-name' }, ''),
+              el('span', { class: 'wchip-reason' }, ''),
+            ),
             el('span', { class: 'wchip-meta' }, ''),
           ),
         );
@@ -350,9 +353,11 @@ export class Hud {
       }
       node.style.setProperty('--cd', wi.cd > 0 ? String(Math.min(1, wi.cd / (wi.cdMax || (1 / Math.max(0.05, res.stats?.rate || 1))))) : '0');
       node.querySelector('.wchip-lv').textContent = `Lv${wi.level}`;
-      node.querySelector('.wchip-txt').textContent = res.active
-        ? (wi.title || '')
-        : (wi.title ? `${wi.title} — ${res.reasonText}` : res.reasonText);
+      // 取り消し線は武器名だけ。理由文まで線が貫通すると読めなくなる。
+      node.querySelector('.wchip-name').textContent = wi.title || '';
+      node.querySelector('.wchip-reason').textContent = res.active
+        ? ''
+        : (wi.title ? ` — ${res.reasonText}` : res.reasonText);
       node.querySelector('.wchip-meta').textContent = res.active
         ? `${KIND_LABEL[res.kind] || res.kind}　威力 ${Math.round(res.stats.dmg)}`
         : '不成文 — 語を足すか、並べ替えて';

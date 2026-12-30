@@ -696,7 +696,7 @@ code {
   background: rgba(247, 222, 219, 0.95);
   color: #b8355c;
 }
-.wchip.broken .wchip-txt { text-decoration: line-through; text-decoration-thickness: 1px; }
+.wchip.broken .wchip-name { text-decoration: line-through; text-decoration-thickness: 1px; }
 .wchip.idiom { border-color: var(--idiom); }
 .wchip.great { border-color: var(--great); box-shadow: 0 0 0 1px rgba(176, 42, 99, 0.28); }
 

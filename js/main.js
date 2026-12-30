@@ -2,23 +2,23 @@
 // ワードローグ — 起動とメインループ
 // ============================================================================
 
-import { $, clamp } from './core/util.js?v=2.53';
-import { Input } from './core/input.js?v=2.53';
-import { Audio } from './core/audio.js?v=2.53';
-import { Save } from './core/save.js?v=2.53';
-import { submitScore } from './core/net.js?v=2.53';
-import { Run } from './game/run.js?v=2.53';
-import { Renderer } from './ui/render.js?v=2.53';
-import { GLPresenter } from './ui/glpresenter.js?v=2.53';
-import { normalizeRenderMode, decideRenderMode } from './core/rendermode.js?v=2.53';
-import { Hud } from './ui/hud.js?v=2.53';
-import { Forge } from './ui/forge.js?v=2.53';
-import { Menus } from './ui/menus.js?v=2.53';
-import { installUx, applyDisplaySettings, hudAlert, hudNext, announce } from './ui/ux.js?v=2.53';
+import { $, clamp } from './core/util.js?v=2.54';
+import { Input } from './core/input.js?v=2.54';
+import { Audio } from './core/audio.js?v=2.54';
+import { Save } from './core/save.js?v=2.54';
+import { submitScore } from './core/net.js?v=2.54';
+import { Run } from './game/run.js?v=2.54';
+import { Renderer } from './ui/render.js?v=2.54';
+import { GLPresenter } from './ui/glpresenter.js?v=2.54';
+import { normalizeRenderMode, decideRenderMode } from './core/rendermode.js?v=2.54';
+import { Hud } from './ui/hud.js?v=2.54';
+import { Forge } from './ui/forge.js?v=2.54';
+import { Menus } from './ui/menus.js?v=2.54';
+import { installUx, applyDisplaySettings, hudAlert, hudNext, announce } from './ui/ux.js?v=2.54';
 
-import { STAGES } from './data/stages.js?v=2.53';
-import { dailyRng } from './core/daily.js?v=2.53';
-import { WORDS, makeWord, CONNECTOR_SET, segment } from './data/words.js?v=2.53';
+import { STAGES } from './data/stages.js?v=2.54';
+import { dailyRng } from './core/daily.js?v=2.54';
+import { WORDS, makeWord, CONNECTOR_SET, segment } from './data/words.js?v=2.54';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // 状態
@@ -330,6 +330,12 @@ function boot() {
 // ─────────────────────────────────────────────────────────────────────────────
 // 画面遷移
 // ─────────────────────────────────────────────────────────────────────────────
+// 共有リンク ?w=文 の語を所持語に加える
+try {
+  const w = new URLSearchParams(location.search).get('w');
+  if (w) for (const ch of w) if (!app.save.data.collection.includes(ch)) app.save.data.collection.push(ch);
+  if (w) app.save.save();
+} catch {}
 function startRun(weaponIds) {
   app.audio.resume();
   const stageId = app.menus.stageId || 1;

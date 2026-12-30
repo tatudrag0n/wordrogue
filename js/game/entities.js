@@ -6,7 +6,7 @@
 
 import { TAU, clamp, dist2, angleDiff } from '../core/util.js';
 import { ENEMIES, enemyWords, enemySentence } from '../data/enemies.js';
-import { ELEMENTS } from '../data/words.js?v=2.63';
+import { ELEMENTS } from '../data/words.js?v=2.64';
 
 let eUid = 0;
 
@@ -158,6 +158,7 @@ export function makeField(x, y, r, dmg, opts = {}) {
     shock: opts.shock || 0,
     freeze: opts.freeze || 0,
     knock: opts.knock || 0,
+    wid: opts.wid || null, wname: opts.wname || null,
     hitIds: new Set(),
     // tick > 0 の場は「中にいる敵へ継続的に効く」場。敵ごとに最終ヒット
     // 時刻を持ち、tick 秒ごとに当て直す (蒸気・吹雪・泥・汚染など融合の場)。

@@ -7,9 +7,9 @@
 
 import { TAU, clamp, dist2, rng } from '../core/util.js';
 import { makeBullet, makeField, ensureHitSet, hitsEnemy, cutEnemyWords, applyKnock } from './entities.js';
-import { ELEMENTS, elementPalette } from '../data/words.js?v=2.63';
-import { VERB_SLASH_STYLE, KIND_SHAPE, SUB_ACTION_MUL, SUB_ACTION_DELAY } from '../data/weapons.js?v=2.63';
-import { startWeaponMotion, syncMotionShape } from './motions.js?v=2.63';
+import { ELEMENTS, elementPalette } from '../data/words.js?v=2.64';
+import { VERB_SLASH_STYLE, KIND_SHAPE, SUB_ACTION_MUL, SUB_ACTION_DELAY } from '../data/weapons.js?v=2.64';
+import { startWeaponMotion, syncMotionShape } from './motions.js?v=2.64';
 
 /** 秒間あたりの攻撃回数からクールダウンを計算。 */
 const cdOf = (rate) => 1 / Math.max(0.05, rate);
@@ -325,6 +325,7 @@ function fusionFocus(run, st, aim) {
  */
 function fusionField(run, st, x, y, r, tickDmg, life, element, status, fusionId) {
   const f = makeField(x, y, r, tickDmg, {
+    wid: st.wid, wname: st.wname,
     life, tick: 0.5, element, elSub: st.elSub || null, fusion: fusionId, ...status,
   });
   f.el = fusionId;
@@ -698,7 +699,7 @@ function doBlaze(run, wi, st, aim, el, elInfo) {
   const arc = Math.min(2.0, 1.15 + (st.area || 0) / 100);
   run.slashes.push({ x: p.x, y: p.y, a: aim, r: reach, arc, life: 0.38, maxLife: 0.38, color: elInfo.color, el, elSub: st.elSub || null, flame: true, hit: new Set() });
   const cx = p.x + Math.cos(aim) * reach * 0.6, cy = p.y + Math.sin(aim) * reach * 0.6;
-  run.fields.push(makeField(cx, cy, reach * 0.5, st.dmg * 0.5, { life: 2.2, element: el, elSub: st.elSub || null, burn: Math.max(st.burn || 0, 2) }));
+  run.fields.push(makeField(cx, cy, reach * 0.5, st.dmg * 0.5, { wid: st.wid, wname: st.wname, life: 2.2, element: el, elSub: st.elSub || null, burn: Math.max(st.burn || 0, 2) }));
   // 燃やした地面は焦げ跡として残る (1.79)。
   run.addDecal({ x: cx, y: cy, r: reach * 0.4, color: elInfo.color, kind: 'scorch', life: 13, maxLife: 13, seed: (cx * 0.011 + cy * 0.013) % 1 });
   run.burst(cx, cy, 16, elInfo.color, { a: aim, spread: arc, spd: 160, spdMin: 40, life: 0.5, r: 2.6, shape: 'ember', drag: 2, grav: -30 });
@@ -719,7 +720,7 @@ function doVenom(run, wi, st, aim, el, elInfo) {
   const cx = tgt ? tgt.x : p.x + Math.cos(aim) * st.range;
   const cy = tgt ? tgt.y : p.y + Math.sin(aim) * st.range;
   const rad = (st.range * 0.5 + (st.area || 0)) * st.size;
-  run.fields.push(makeField(cx, cy, rad, st.dmg * 0.5, { life: 2.6, element: el, elSub: st.elSub || null, poison: Math.max(st.poison || 0, 2) }));
+  run.fields.push(makeField(cx, cy, rad, st.dmg * 0.5, { wid: st.wid, wname: st.wname, life: 2.6, element: el, elSub: st.elSub || null, poison: Math.max(st.poison || 0, 2) }));
   run.burst(cx, cy, 10, elInfo.color, { spd: 90, spdMin: 20, life: 0.7, r: 2.6, shape: 'bubble', drag: 3, grav: -20 });
   run.audio.tone({ freq: 320, type: 'sine', dur: 0.2, vol: 0.05, slide: -0.6 });
 }
@@ -875,7 +876,7 @@ function doGrind(run, wi, st, aim, el, elInfo) {
   if (motion) syncMotionShape(motion, reach, arc);
   run.slashes.push({ x: p.x, y: p.y, a: aim, r: reach, arc, life: 0.4, maxLife: 0.4, color: elInfo.color, el, elSub: st.elSub || null, wide: true, motion, hit: new Set() });
   const cx = p.x + Math.cos(aim) * reach * 0.6, cy = p.y + Math.sin(aim) * reach * 0.6;
-  run.fields.push(makeField(cx, cy, reach * 0.55, st.dmg * 0.4, { life: 1.2, element: el, elSub: st.elSub || null, knock: st.knock }));
+  run.fields.push(makeField(cx, cy, reach * 0.55, st.dmg * 0.4, { wid: st.wid, wname: st.wname, life: 1.2, element: el, elSub: st.elSub || null, knock: st.knock }));
   hitSector(run, p.x, p.y, aim, reach, arc, st, el, run.slashes.at(-1).hit);
   run.audio.tone({ freq: 140, type: 'sawtooth', dur: 0.2, vol: 0.06, slide: 0.6 });
 }
@@ -1285,7 +1286,7 @@ function doBeam(run, wi, st, aim, el, elInfo) {
 function doAura(run, wi, st, el) {
   const p = run.player;
   const reach = st.range * (p.stats.size || 1) * st.size;
-  run.fields.push(makeField(p.x, p.y, reach, st.dmg, {
+  run.fields.push(makeField(p.x, p.y, reach, st.dmg, { wid: st.wid, wname: st.wname,
     life: 0.5,
     element: el,
     burn: st.burn, poison: st.poison, chill: st.chill, shock: st.shock,
@@ -1295,7 +1296,7 @@ function doAura(run, wi, st, el) {
   // 数増やす系の語でオーラを重ねる (半径を段階的に広げる)。
   const n = Math.max(1, Math.min(3, Math.round(st.count || 1)));
   for (let i = 1; i < n; i++) {
-    run.fields.push(makeField(p.x, p.y, reach * (1 + i * 0.28), st.dmg, {
+    run.fields.push(makeField(p.x, p.y, reach * (1 + i * 0.28), st.dmg, { wid: st.wid, wname: st.wname,
       life: 0.5,
       element: el,
       burn: st.burn, poison: st.poison, chill: st.chill, shock: st.shock,

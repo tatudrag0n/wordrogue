@@ -359,3 +359,14 @@ input[type="range"] { min-height: var(--tap); }
 .tut-step p, .tut-step .story-quote { max-width: 62ch; }
 .hud-left { max-width: min(360px, 42vw); }
 .bar-hp { height: 17px; }
+
+/* 2.64: タッチ端末ではキー案内を出さない (3 択の 1/2/3) */
+@media (hover: none) and (pointer: coarse) {
+  .hud-choice-foot, .choice-card .ux-key { display: none; }
+}
+/* 2.64: 鍛冶で武器が 2 本以上になると 2 本目のカードが語彙パネルに重なっていた。
+   武器リストだけ内部スクロールにして、カードは潰さない。 */
+@media (max-width: 1000px) {
+  #forge .forge-weapons { flex: 0 1 auto; min-height: 0; max-height: 42dvh; overflow-y: auto; }
+  #forge .wrow { flex: none; }
+}

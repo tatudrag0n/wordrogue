@@ -12,14 +12,14 @@ import { ENEMIES } from '../data/enemies.js';
 import {
   makeWord, drawWord, drawSimple, drawWeaponWord, ELEMENTS, CONNECTOR_SET, CONNECTOR_LIST,
   WORDS, isWeaponWord, weaponHeadKind,
-} from '../data/words.js?v=2.63';
+} from '../data/words.js?v=2.64';
 import { isConnector } from '../data/words.connect.js';
-import { WEAPONS, startingWeaponsFor, WEAPON_MAX, defForForm, canCraftFrom } from '../data/weapons.js?v=2.63';
+import { WEAPONS, startingWeaponsFor, WEAPON_MAX, defForForm, canCraftFrom } from '../data/weapons.js?v=2.64';
 import { resolvePlayerStats, BASE_PLAYER } from './stats.js';
 import { normPartEntries } from './parts.js';
-import { WeaponInst } from './weapon.js?v=2.63';
-import { startWeaponMotion, motionLead, advanceWeaponMotion, motionPose, isImpactFrame } from './motions.js?v=2.63';
-import { fireWeapon, fireSubAction, damage as damageEnemy, attackShape } from './combat.js?v=2.63';
+import { WeaponInst } from './weapon.js?v=2.64';
+import { startWeaponMotion, motionLead, advanceWeaponMotion, motionPose, isImpactFrame } from './motions.js?v=2.64';
+import { fireWeapon, fireSubAction, damage as damageEnemy, attackShape } from './combat.js?v=2.64';
 import {
   makeEnemy, makeBullet, makePickup, makeField,
   updateEnemy, updateBullet, hitsEnemy, ensureHitSet, applyKnock,
@@ -1570,6 +1570,7 @@ export class Run {
       if (near) {
         this.damage(near, {
           dmg: amount * rf * 2, crit: 0, critDmg: 1.5, lifesteal: 0, pierce: 1, knock: 60,
+          wid: 'reflect', wname: '反射',
         }, { crit: false, knock: 60 });
       }
     }
@@ -1836,6 +1837,7 @@ export class Run {
   dashStrike(e, a) {
     const p = this.player;
     const st = {
+      wid: 'dash', wname: '体当たり',
       dmg: 7 * (p.stats.atk || 1) * (p.stats.atkMul || 1),
       crit: 0, critDmg: 1.5, lifesteal: 0, cutPower: 0, cutChance: 0,
       knock: 40, size: 1, el: 'none', pierce: 0, area: 0,
@@ -2094,6 +2096,7 @@ export class Run {
       if (!strike) continue;
       // 鉄球が掃く瞬間。球のいまの場所に、短い当たりと掃きの弧。
       this.fields.push(makeField(ball.x, ball.y, 15 * (st.size || 1) * (p.stats.size || 1), st.dmg, {
+        wid: st.wid, wname: st.wname,
         life: 0.12,
         element: st.el, elSub: st.elSub || null,
         knock: st.knock || 90,
@@ -2490,6 +2493,7 @@ export class Run {
     const r = 40 + (st?.area || 0) + (b.explode || 0) * 0.55;
     const el = b.element || st?.el || 'none';
     this.fields.push(makeField(b.x, b.y, r, Math.max(1, (st?.dmg || 6) * 0.8), {
+      wid: st?.wid, wname: st?.wname,
       life: 0.3,
       element: el,
       burn: b.burn, poison: b.poison, chill: b.chill, shock: b.shock, freeze: b.freeze,
@@ -2552,6 +2556,7 @@ export class Run {
   fieldHit(e, f) {
     this.damage(e, {
       dmg: f.dmg, crit: 0, critDmg: 1.5, lifesteal: 0, pierce: 99, knock: f.knock, el: f.element,
+      wid: f.wid, wname: f.wname,
     }, {
       crit: false, knock: f.knock, element: f.element,
       burn: f.burn, poison: f.poison, chill: f.chill, shock: f.shock, freeze: f.freeze,
@@ -2844,6 +2849,7 @@ export class Run {
 
   bossSlam(b) {
     this.fields.push(makeField(b.x, b.y, 190, 30, {
+      wid: 'boss', wname: 'ボスの衝撃',
       life: 0.4, element: 'earth', knock: 140, chill: 0.2,
     }));
     this.shake(18);

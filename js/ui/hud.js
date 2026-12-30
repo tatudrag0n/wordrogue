@@ -3,11 +3,11 @@
 // ============================================================================
 
 import { $, el, clear, clamp, fmtNum, fmtTime } from '../core/util.js';
-import { KIND_LABEL } from '../data/weapons.js?v=2.51';
-import { WORDS, CATEGORIES } from '../data/words.js?v=2.51';
+import { KIND_LABEL } from '../data/weapons.js?v=2.52';
+import { WORDS, CATEGORIES } from '../data/words.js?v=2.52';
 import { statRows } from '../game/stats.js';
 import { FX_LABEL, fxLine as makeFxLine } from './labels.js';
-import { hudAlert, hudNext, choicePreview } from './ux.js?v=2.51';
+import { hudAlert, hudNext, choicePreview } from './ux.js?v=2.52';
 
 export class Hud {
   constructor() {
@@ -325,7 +325,7 @@ export class Hud {
         if (!start) return; start = null; this.hudAttack.classList.remove('open');
         this._atkNodes.forEach((b) => b.classList.remove('sel'));
         const wi = wis[sel >= 0 ? sel : 0];
-        if (wi) { if (wi.def.id === 'arrow') wi.chargeMul = 2; wi.wantFire = true; }
+        if (wi) { if (wi.def.id === 'arrow') wi.chargeMul = 2; wi.wantFire = true; navigator.vibrate?.(12); }
         sel = -1;
       };
       main.addEventListener('pointerup', release);

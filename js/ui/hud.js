@@ -3,11 +3,11 @@
 // ============================================================================
 
 import { $, el, clear, clamp, fmtNum, fmtTime } from '../core/util.js';
-import { KIND_LABEL, canCraftFrom } from '../data/weapons.js?v=2.96';
-import { WORDS, CATEGORIES } from '../data/words.js?v=2.96';
+import { KIND_LABEL, canCraftFrom } from '../data/weapons.js?v=2.97';
+import { WORDS, CATEGORIES } from '../data/words.js?v=2.97';
 import { statRows } from '../game/stats.js';
 import { FX_LABEL, fxLine as makeFxLine } from './labels.js';
-import { hudAlert, hudNext, choicePreview } from './ux.js?v=2.96';
+import { hudAlert, hudNext, choicePreview } from './ux.js?v=2.97';
 
 export class Hud {
   constructor() {
@@ -293,7 +293,7 @@ export class Hud {
         ? ''
         : (empty ? ' — 語なし' : (wi.title ? ` — ${res.reasonText}` : res.reasonText));
       node.querySelector('.wchip-meta').textContent = res.active
-        ? `${KIND_LABEL[res.kind] || res.kind}　威力 ${Math.round(res.stats.dmg)}${wi.cd <= 0 ? '　READY' : ''}`
+        ? `${KIND_LABEL[res.kind] || res.kind}${wi.def.trait && wi.def.trait !== (KIND_LABEL[res.kind] || res.kind) ? `・${wi.def.trait}` : ''}\n威力\u00a0${Math.round(res.stats.dmg)}${wi.cd <= 0 ? '　READY' : ''}`
         // 語が無い武器に「並べ替えて」はできない。案内を分ける。
         : (empty ? '語を置く' : '不成文 — 語を足すか並べ替える');
       node.title = res.active

@@ -622,3 +622,6 @@ input[type="range"] { min-height: var(--tap); }
   #forge .panel-foot { position: static; }
   #forge .panel-forge { padding-bottom: 6px; }
 }
+
+/* 2.97 プレイ確認15:20: 武器チップのメタ行が「威/力73」と語中で割れる。語中では折らない。 */
+.wchip .wchip-meta { overflow-wrap: normal; word-break: keep-all; white-space: pre-line; }

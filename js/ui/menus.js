@@ -6,16 +6,16 @@ import { $, el, clear, fmtNum } from '../core/util.js';
 import { STAGES } from '../data/stages.js';
 import { storyFor, chapterFor, EPILOGUE } from '../data/story.js';
 import { ENEMIES } from '../data/enemies.js';
-import { WEAPONS, BASIC_WEAPONS, startingWeaponsFor, KIND_LABEL, WEAPON_MAX } from '../data/weapons.js?v=2.96';
-import { WORDS, CATEGORIES, CONNECTOR_SET, PHRASE_BONUS } from '../data/words.js?v=2.96';
+import { WEAPONS, BASIC_WEAPONS, startingWeaponsFor, KIND_LABEL, WEAPON_MAX } from '../data/weapons.js?v=2.97';
+import { WORDS, CATEGORIES, CONNECTOR_SET, PHRASE_BONUS } from '../data/words.js?v=2.97';
 import { evaluatePart, partConnChoices } from '../game/parts.js';
 import { partEffectRows, partTotalRows } from '../game/stats.js';
 import { GrowPad } from './growpad.js';
-import { Tips } from './tips.js?v=2.96';
+import { Tips } from './tips.js?v=2.97';
 import { fetchLeaderboard } from '../core/net.js';
 import { FX_LABEL, PS_LABEL } from './labels.js';
-import { todayJST, dailyStageId, dailyLabel } from '../core/daily.js?v=2.96';
-import { buildShareCardData, buildShareText, drawShareCard } from './sharecard.js?v=2.96';
+import { todayJST, dailyStageId, dailyLabel } from '../core/daily.js?v=2.97';
+import { buildShareCardData, buildShareText, drawShareCard } from './sharecard.js?v=2.97';
 import {
   PARTS, DECK_MIN, DECK_MAX, GACHA_COST, GACHA_REFUND,
 } from '../core/save.js';
@@ -1233,7 +1233,7 @@ export class Menus {
         },
           el('span', { class: 'lo-name' },
             el('span', {}, d.name),
-            el('span', { class: 'lo-kind' }, KIND_LABEL[d.kind] || d.kind)),
+            el('span', { class: 'lo-kind' }, (KIND_LABEL[d.kind] || d.kind) + (d.trait && d.trait !== (KIND_LABEL[d.kind] || d.kind) ? `・${d.trait}` : ''))),
           el('span', { class: 'lo-lock' }, unlockAt ? `第 ${unlockAt} 戦で解放` : '使用不可'),
         );
         list.append(card);
@@ -1245,7 +1245,7 @@ export class Menus {
       },
         el('div', { class: 'lo-name' },
           el('span', {}, d.name),
-          el('span', { class: 'lo-kind' }, KIND_LABEL[d.kind] || d.kind)),
+          el('span', { class: 'lo-kind' }, (KIND_LABEL[d.kind] || d.kind) + (d.trait && d.trait !== (KIND_LABEL[d.kind] || d.kind) ? `・${d.trait}` : ''))),
         el('div', { class: 'lo-desc' }, d.desc),
       );
       if (on) card.append(el('span', { class: 'lo-check' }, '✓'));
@@ -1257,7 +1257,7 @@ export class Menus {
     // フッターには「何を選んだか」を出す。1 / 1 では分からない。
     const picked = this.picked[0] ? WEAPONS[this.picked[0]] : null;
     this.loadoutCount.textContent = picked
-      ? `選択：${picked.name}（${KIND_LABEL[picked.kind] || picked.kind}）`
+      ? `選択：${picked.name}（${KIND_LABEL[picked.kind] || picked.kind}${picked.trait && picked.trait !== (KIND_LABEL[picked.kind] || picked.kind) ? `・${picked.trait}` : ''}）`
       : '武器を 1 つ選べ';
     this.loadoutGo.disabled = !picked;
   }

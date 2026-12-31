@@ -626,7 +626,7 @@ input[type="range"] { min-height: var(--tap); }
 /* 2.97 プレイ確認15:20: 武器チップのメタ行が「威/力73」と語中で割れる。語中では折らない。 */
 .wchip .wchip-meta { overflow-wrap: normal; word-break: keep-all; white-space: pre-line; }
 
-/* 2.99 プレイ確認16:20修正 */
+/* 3.00 プレイ確認16:20修正 */
 /* 3択中も上部ボタン (一時停止・鍛冶・辞書) を押せる。ベールより上に出す。
    ポーズ中は制限時間が止まるが、ベールに塞がれて押せなかった。 */
 .hud-top { position: relative; z-index: 17; pointer-events: auto; }

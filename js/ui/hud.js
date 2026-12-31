@@ -3,11 +3,11 @@
 // ============================================================================
 
 import { $, el, clear, clamp, fmtNum, fmtTime } from '../core/util.js';
-import { KIND_LABEL, canCraftFrom } from '../data/weapons.js?v=2.99';
-import { WORDS, CATEGORIES } from '../data/words.js?v=2.99';
+import { KIND_LABEL, canCraftFrom } from '../data/weapons.js?v=3.00';
+import { WORDS, CATEGORIES } from '../data/words.js?v=3.00';
 import { statRows } from '../game/stats.js';
 import { FX_LABEL, fxLine as makeFxLine } from './labels.js';
-import { hudAlert, hudNext, choicePreview } from './ux.js?v=2.99';
+import { hudAlert, hudNext, choicePreview } from './ux.js?v=3.00';
 
 export class Hud {
   constructor() {
@@ -71,7 +71,10 @@ export class Hud {
     });
   }
 
-  show(on) { this.root.hidden = !on; }
+  show(on) {
+    this.root.hidden = !on;
+    if (!on) { hudAlert('', 'warn', 0); hudNext(''); this._dangerShown = ''; }
+  }
 
   /**
    * ポーズ画面の表示。run を渡すと、止めた場所と戦況を出す。
@@ -431,7 +434,8 @@ export class Hud {
       if (this._dangerShown) { hudAlert('', 'warn', 0); this._dangerShown = ''; }
       return;
     }
-    if (text === this._dangerShown) return;
+    // 外部で消された場合でも食い違わないよう、毎回DOMへ同期する。
+    // 回復して条件を外れたら、そのフレームで必ず消える。
     this._dangerShown = text;
     hudAlert(text, 'warn', 0);
   }

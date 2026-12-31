@@ -8,7 +8,7 @@
 // ============================================================================
 
 import { fmtNum } from '../core/util.js';
-import { dailyLabel } from '../core/daily.js?v=2.99';
+import { dailyLabel } from '../core/daily.js?v=3.00';
 
 export const CARD_W = 1200;
 export const CARD_H = 630;
@@ -170,8 +170,9 @@ export function drawShareCard(canvas, d) {
   if (d.sentences.length) {
     const n = d.sentences.length;
     const gap = 12;
-    const chipH = Math.min(76, Math.floor((chipsBottom - chipsTop - gap * (n - 1)) / n));
-    const basePx = Math.min(56, chipH - 20);
+    // 帯は置き場いっぱいに広げる。1本でも下に大きな空白を残さない。
+    const chipH = Math.floor((chipsBottom - chipsTop - gap * (n - 1)) / n);
+    const basePx = Math.min(84, chipH - 28);
     let y = chipsTop;
     for (const s of d.sentences) {
       const fit = fitText(ctx, s, CARD_W - 128 - 48, basePx, 800, 28);

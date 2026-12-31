@@ -2,23 +2,23 @@
 // ワードローグ — 起動とメインループ
 // ============================================================================
 
-import { $, clamp } from './core/util.js?v=2.99';
-import { Input } from './core/input.js?v=2.99';
-import { Audio } from './core/audio.js?v=2.99';
-import { Save } from './core/save.js?v=2.99';
-import { submitScore } from './core/net.js?v=2.99';
-import { Run } from './game/run.js?v=2.99';
-import { Renderer } from './ui/render.js?v=2.99';
-import { GLPresenter } from './ui/glpresenter.js?v=2.99';
-import { normalizeRenderMode, decideRenderMode } from './core/rendermode.js?v=2.99';
-import { Hud } from './ui/hud.js?v=2.99';
-import { Forge } from './ui/forge.js?v=2.99';
-import { Menus } from './ui/menus.js?v=2.99';
-import { installUx, applyDisplaySettings, hudAlert, hudNext, announce } from './ui/ux.js?v=2.99';
+import { $, clamp } from './core/util.js?v=3.00';
+import { Input } from './core/input.js?v=3.00';
+import { Audio } from './core/audio.js?v=3.00';
+import { Save } from './core/save.js?v=3.00';
+import { submitScore } from './core/net.js?v=3.00';
+import { Run } from './game/run.js?v=3.00';
+import { Renderer } from './ui/render.js?v=3.00';
+import { GLPresenter } from './ui/glpresenter.js?v=3.00';
+import { normalizeRenderMode, decideRenderMode } from './core/rendermode.js?v=3.00';
+import { Hud } from './ui/hud.js?v=3.00';
+import { Forge } from './ui/forge.js?v=3.00';
+import { Menus } from './ui/menus.js?v=3.00';
+import { installUx, applyDisplaySettings, hudAlert, hudNext, announce } from './ui/ux.js?v=3.00';
 
-import { STAGES } from './data/stages.js?v=2.99';
-import { dailyRng } from './core/daily.js?v=2.99';
-import { WORDS, makeWord, CONNECTOR_SET, segment } from './data/words.js?v=2.99';
+import { STAGES } from './data/stages.js?v=3.00';
+import { dailyRng } from './core/daily.js?v=3.00';
+import { WORDS, makeWord, CONNECTOR_SET, segment } from './data/words.js?v=3.00';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // 状態
@@ -541,6 +541,9 @@ function onRunEnd(cleared) {
   });
 
   app.mode = 'result';
+  hudAlert('', 'warn', 0); // 結果画面の裏に体力警告を残さない
+  hudNext('');
+  if (app.hud) app.hud._dangerShown = '';
   announce(cleared ? 'ステージクリア' : '力尽きた');
   // 戦闘を離れるので BGM も止める。結果画面は静かに読ませる。
   app.audio.bgmStop?.();
@@ -557,6 +560,8 @@ function onRunEnd(cleared) {
 
 function openForge() {
   if (!app.run || (app.mode !== 'play' && app.mode !== 'pause')) return;
+  // 3択表示中に鍛冶を開くと3択が裏に残って選べなくなる。選んでから開く。
+  if (app.run.pendingChoices?.length) return;
   app.input?.clear?.();
   hudNext('');
   hudAlert('', 'warn', 0);
@@ -574,6 +579,8 @@ function toggleForge() {
 }
 function pauseRun() {
   if (app.mode !== 'play' || !app.run) return false;
+  hudAlert('', 'warn', 0);
+  if (app.hud) app.hud._dangerShown = '';
   app.input?.clear?.();
   app.run.paused = true;
   app.mode = 'pause';

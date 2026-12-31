@@ -2,23 +2,23 @@
 // ワードローグ — 起動とメインループ
 // ============================================================================
 
-import { $, clamp } from './core/util.js?v=3.01';
-import { Input } from './core/input.js?v=3.01';
-import { Audio } from './core/audio.js?v=3.01';
-import { Save } from './core/save.js?v=3.01';
-import { submitScore } from './core/net.js?v=3.01';
-import { Run } from './game/run.js?v=3.01';
-import { Renderer } from './ui/render.js?v=3.01';
-import { GLPresenter } from './ui/glpresenter.js?v=3.01';
-import { normalizeRenderMode, decideRenderMode } from './core/rendermode.js?v=3.01';
-import { Hud } from './ui/hud.js?v=3.01';
-import { Forge } from './ui/forge.js?v=3.01';
-import { Menus } from './ui/menus.js?v=3.01';
-import { installUx, applyDisplaySettings, hudAlert, hudNext, announce } from './ui/ux.js?v=3.01';
+import { $, clamp } from './core/util.js?v=3.02';
+import { Input } from './core/input.js?v=3.02';
+import { Audio } from './core/audio.js?v=3.02';
+import { Save } from './core/save.js?v=3.02';
+import { submitScore } from './core/net.js?v=3.02';
+import { Run } from './game/run.js?v=3.02';
+import { Renderer } from './ui/render.js?v=3.02';
+import { GLPresenter } from './ui/glpresenter.js?v=3.02';
+import { normalizeRenderMode, decideRenderMode } from './core/rendermode.js?v=3.02';
+import { Hud } from './ui/hud.js?v=3.02';
+import { Forge } from './ui/forge.js?v=3.02';
+import { Menus } from './ui/menus.js?v=3.02';
+import { installUx, applyDisplaySettings, hudAlert, hudNext, announce } from './ui/ux.js?v=3.02';
 
-import { STAGES } from './data/stages.js?v=3.01';
-import { dailyRng } from './core/daily.js?v=3.01';
-import { WORDS, makeWord, CONNECTOR_SET, segment } from './data/words.js?v=3.01';
+import { STAGES } from './data/stages.js?v=3.02';
+import { dailyRng } from './core/daily.js?v=3.02';
+import { WORDS, makeWord, CONNECTOR_SET, segment } from './data/words.js?v=3.02';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // 状態
@@ -475,7 +475,7 @@ function runVerdict(run, cleared) {
       next: [retry, { id: 'howto', label: '避け方を読む' }],
     };
   }
-  if (t < 60) {
+  if (t < 35 && kills < 30) {
     return {
       kind: 'dead', kicker: '負けた理由',
       title: '立ち上がる前に囲まれた',
@@ -483,12 +483,20 @@ function runVerdict(run, cleared) {
       next: [retry, { id: 'stages', label: 'ステージを選ぶ' }],
     };
   }
-  if (dmgTaken > maxHp * 3) {
+  if (dmgTaken > maxHp * 2) {
     return {
       kind: 'dead', kicker: '負けた理由',
       title: '被弾が多かった',
       body: `${seconds}・被弾 ${dmgTaken}。体力が 3 割を切ったら、回復か距離を選ぶ。`,
       next: [retry, { id: 'howto', label: '立ち回りを読む' }],
+    };
+  }
+  if (t < 90) {
+    return {
+      kind: 'dead', kicker: '負けた理由',
+      title: '囲まれて押し切られた',
+      body: `${seconds}・討伐 ${kills}。敵の列を 1 本にして、背後を空けておく。`,
+      next: [retry, { id: 'stages', label: 'ステージを選ぶ' }],
     };
   }
   return {

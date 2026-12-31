@@ -12,14 +12,14 @@
 // ============================================================================
 
 import { el, clear } from '../core/util.js';
-import { WORDS, CATEGORIES } from '../data/words.js?v=3.26';
+import { WORDS, CATEGORIES } from '../data/words.js?v=3.27';
 import { PART_MAX_LEN, PARTS } from '../core/save.js';
 import { makePartSentence, evaluatePart } from '../game/parts.js';
 import {
   wordEffectRows, wordDirectEffectRows, wordMeaningParts, PART_KIND_LABELS,
 } from '../game/stats.js';
 import { FX_LABEL, PS_LABEL } from './labels.js';
-import { SenPad } from './senpad.js?v=3.26';
+import { SenPad } from './senpad.js?v=3.27';
 
 /** 語の効果を 1 行にまとめる (ツールチップ用)。 */
 function fxText(src, label) {

@@ -6,16 +6,16 @@ import { $, el, clear, fmtNum } from '../core/util.js';
 import { STAGES } from '../data/stages.js';
 import { storyFor, chapterFor, EPILOGUE } from '../data/story.js';
 import { ENEMIES } from '../data/enemies.js';
-import { WEAPONS, BASIC_WEAPONS, startingWeaponsFor, KIND_LABEL, WEAPON_MAX } from '../data/weapons.js?v=3.26';
-import { WORDS, CATEGORIES, CONNECTOR_SET, PHRASE_BONUS } from '../data/words.js?v=3.26';
+import { WEAPONS, BASIC_WEAPONS, startingWeaponsFor, KIND_LABEL, WEAPON_MAX } from '../data/weapons.js?v=3.27';
+import { WORDS, CATEGORIES, CONNECTOR_SET, PHRASE_BONUS } from '../data/words.js?v=3.27';
 import { evaluatePart, partConnChoices } from '../game/parts.js';
 import { partEffectRows, partTotalRows } from '../game/stats.js';
 import { GrowPad } from './growpad.js';
-import { Tips } from './tips.js?v=3.26';
+import { Tips } from './tips.js?v=3.27';
 import { fetchLeaderboard } from '../core/net.js';
 import { FX_LABEL, PS_LABEL } from './labels.js';
-import { todayJST, dailyStageId, dailyLabel } from '../core/daily.js?v=3.26';
-import { buildShareCardData, buildShareText, drawShareCard } from './sharecard.js?v=3.26';
+import { todayJST, dailyStageId, dailyLabel } from '../core/daily.js?v=3.27';
+import { buildShareCardData, buildShareText, drawShareCard } from './sharecard.js?v=3.27';
 import {
   PARTS, DECK_MIN, DECK_MAX, GACHA_COST, GACHA_REFUND,
 } from '../core/save.js';
@@ -1220,12 +1220,27 @@ export class Menus {
     // 選択中の武器カードが一覧の下に隠れていると、フッターの文字だけが頼りになる。
     // 前回のスクロール位置を持ち越さず、選択中カード全体が見える最小限だけ送る。
     const list = this.loadoutList;
+    list.scrollTop = 0;
     const card = list.querySelector('.lo-card.on');
     if (card) {
       const lr = list.getBoundingClientRect();
       const cr = card.getBoundingClientRect();
       if (cr.bottom > lr.bottom) list.scrollTop += cr.bottom - lr.bottom + 8;
       else if (cr.top < lr.top) list.scrollTop -= lr.top - cr.top + 8;
+      // 送った先で上端のカードが半分だけ切れて見える状態にしない
+      // (ステージ選択と同じ合わせ方。選択中カードが見えたままのときだけ)。
+      const lr2 = list.getBoundingClientRect();
+      for (const child of list.children) {
+        const r = child.getBoundingClientRect();
+        if (r.top < lr2.top - 1 && r.bottom > lr2.top + 1) {
+          const delta = (r.bottom - lr2.top) + 10;
+          const cr2 = card.getBoundingClientRect();
+          if (cr2.top - delta >= lr2.top && cr2.bottom - delta <= lr2.bottom) {
+            list.scrollTop += delta;
+          }
+          break;
+        }
+      }
     }
   }
 

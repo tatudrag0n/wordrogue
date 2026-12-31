@@ -4157,7 +4157,7 @@ html, body {
    巨大漢字は本物の筆文字 (Yuji Syuku サブセット、OFL) */
 @font-face {
   font-family: 'Yuji Syuku';
-  src: url('../assets/fonts/yuji-syuku-subset.woff2?v=2.92') format('woff2');
+  src: url('../assets/fonts/yuji-syuku-subset.woff2?v=2.93') format('woff2');
   font-weight: 400; font-display: swap;
 }
 :root { --brush: 'Yuji Syuku', var(--serif-jp); }
@@ -4648,3 +4648,18 @@ body.touch .hud-choice-title { font-size: 1.9rem; }
 .wchip-body { flex-direction: column; align-items: flex-start; gap: 1px; min-width: 0; }
 #forge .forge-detail { max-height: 24dvh; overflow-y: auto; }
 #forge .panel-foot { position: sticky; bottom: 0; background: #fff; z-index: 3; padding-top: 8px; }
+
+/* 2.93 プレイ確認14:20修正
+   1. 鍛冶右欄の並び替えボタン列が右端で見切れる
+   2. 下部通知が「戦場へ戻る」に重なる */
+#forge .forge-tools { flex-direction: column; align-items: stretch; max-width: 100%; box-sizing: border-box; }
+#forge .forge-tools input[type="search"] { flex: none; width: 100%; box-sizing: border-box; border-radius: 0; }
+#forge .forge-tools .word-sorts { display: flex; width: 100%; box-sizing: border-box; }
+#forge .forge-tools .word-sort { flex: 1 1 0; min-width: 0; border-radius: 0; padding: 7px 2px; font-size: .85rem; font-weight: 800; }
+.menu-toast {
+  bottom: calc(112px + env(safe-area-inset-bottom, 0px));
+  max-width: calc(100vw - 32px); text-align: center; border-radius: 0;
+  background: var(--sumi, #111); border: 2px solid #fff; box-shadow: 4px 4px 0 rgba(17,17,17,.8);
+  font-size: .92rem; font-weight: 800; padding: 10px 16px;
+}
+#loadoutSub.loadout-warn { color: var(--shu, #b8381f) !important; font-weight: 900; }

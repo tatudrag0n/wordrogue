@@ -5,12 +5,12 @@
 // ============================================================================
 
 import { TAU, clamp, lerp, dist2 } from '../core/util.js';
-import { ELEMENTS, blendElementPalette } from '../data/words.js?v=2.92';
-import { FUSION_PALETTES } from '../data/fusion.js?v=2.92';
-import { KIND_GLYPH } from '../data/weapons.js?v=2.92';
-import { motionPose, crescentGeom, wrapAngle } from '../game/motions.js?v=2.92';
-import { initialQuality, decideQuality, effectiveDpr, particleCapFor, decorFor, decalCapFor, lightBudgetFor } from '../core/quality.js?v=2.92';
-import { groundMaterialFor, materialDetailFor, materialSeedFor, generateGroundTexture, inkPlan } from './materials.js?v=2.92';
+import { ELEMENTS, blendElementPalette } from '../data/words.js?v=2.93';
+import { FUSION_PALETTES } from '../data/fusion.js?v=2.93';
+import { KIND_GLYPH } from '../data/weapons.js?v=2.93';
+import { motionPose, crescentGeom, wrapAngle } from '../game/motions.js?v=2.93';
+import { initialQuality, decideQuality, effectiveDpr, particleCapFor, decorFor, decalCapFor, lightBudgetFor } from '../core/quality.js?v=2.93';
+import { groundMaterialFor, materialDetailFor, materialSeedFor, generateGroundTexture, inkPlan } from './materials.js?v=2.93';
 
 const NO_GHOSTS = [];
 
@@ -51,34 +51,34 @@ export class Renderer {
     if (typeof Image !== 'undefined') {
       const img = new Image();
       img.onload = () => { this._heroImg = img; };
-      img.src = 'assets/hero.webp?v=2.92';
+      img.src = 'assets/hero.webp?v=2.93';
       const wimg = new Image();
       wimg.onload = () => { this._weaponImg = wimg; };
-      wimg.src = 'assets/weapons.webp?v=2.92';
+      wimg.src = 'assets/weapons.webp?v=2.93';
       const rimg = new Image();
       rimg.onload = () => { this._heroRunImg = rimg; };
-      rimg.src = 'assets/hero-run.webp?v=2.92';
+      rimg.src = 'assets/hero-run.webp?v=2.93';
       const aimg = new Image();
       aimg.onload = () => { this._heroAttackImg = aimg; };
-      aimg.src = 'assets/hero-attack.webp?v=2.92';
+      aimg.src = 'assets/hero-attack.webp?v=2.93';
       const eimg = new Image();
       eimg.onload = () => { this._enemyImg = eimg; };
-      eimg.src = 'assets/enemies.webp?v=2.92';
+      eimg.src = 'assets/enemies.webp?v=2.93';
       const eimg2 = new Image();
       eimg2.onload = () => { this._enemyImg2 = eimg2; };
-      eimg2.src = 'assets/enemies2.webp?v=2.92';
+      eimg2.src = 'assets/enemies2.webp?v=2.93';
       const bimg = new Image();
       bimg.onload = () => { this._bossImg = bimg; };
-      bimg.src = 'assets/bosses.webp?v=2.92';
+      bimg.src = 'assets/bosses.webp?v=2.93';
       const fbimg = new Image();
       fbimg.onload = () => { this._finalBossImg = fbimg; };
-      fbimg.src = 'assets/finalbosses.webp?v=2.92';
+      fbimg.src = 'assets/finalbosses.webp?v=2.93';
       this._heroSheets = {};
       for (const [key, file] of [['back', 'hero-attack-back'], ['side', 'hero-attack-side'],
         ['thrust', 'hero-thrust'], ['ranged', 'hero-ranged'], ['heavy', 'hero-heavy'], ['whip', 'hero-whip'], ['claw', 'hero-claw'], ['tool', 'hero-tool'], ['staff', 'hero-staff']]) {
         const im = new Image();
         im.onload = () => { this._heroSheets[key] = im; };
-        im.src = 'assets/' + file + '.webp?v=2.92';
+        im.src = 'assets/' + file + '.webp?v=2.93';
       }
     }
     this.resize();
@@ -3437,8 +3437,9 @@ export class Renderer {
     // 含めて数枚だけ。ボス・中ボスは必ず出す。
     const maxTags = 3;
     this._tagTarget = run.nearestEnemy?.(p.x, p.y) || null;
-    for (let i = 0; i < list.length && i < maxTags; i++) {
-      this.drawEnemySentence(list[i].e, run);
+    let drawn = 0;
+    for (let i = 0; i < list.length && drawn < maxTags; i++) {
+      if (this.drawEnemySentence(list[i].e, run) !== false) drawn++;
     }
     this._tagTarget = null;
   }
@@ -3616,8 +3617,13 @@ export class Renderer {
     // 札がプレイヤーの体に重なると、自機が見えなくなる。そのときは
     // 敵の下側へ回す (糸は下向きにつなぎ直す)。
     const pl = run.player;
-    const coversPlayer = (cy) => Math.abs(pl.x - e.x) < tw / 2 + pl.r + 4
-      && Math.abs(pl.y - cy) < th / 2 + pl.r + 4;
+    // 自機は立ち絵全体 (頭から足まで) を避ける。当たり判定の半径だけ見ると
+    // 札が頭と体にかぶって自機が見えなくなる。札は自機より後ろに描かれるが、
+    // 重なった札自体が視界を塞ぐので、避けられない札は下の判定で省く。
+    const plTop = pl.y - pl.r * 3.48;
+    const plBottom = pl.y + pl.r * 1.12;
+    const coversPlayer = (cy, cx = e.x) => Math.abs(pl.x - cx) < tw / 2 + pl.r * 1.3 + 4
+      && cy + th / 2 > plTop - 4 && cy - th / 2 < plBottom + 4;
     let belowTag = false;
     if (coversPlayer(tagY)) {
       const below = e.y + e.r + 10 + th / 2;
@@ -3647,6 +3653,8 @@ export class Renderer {
       }
       if (hits(rect)) { g.restore(); return false; }
     }
+    // ずらしても自機にかぶる札は省く (ボスの名は上部バーにも出る)。
+    if (coversPlayer(tagY, tagX)) { g.restore(); return false; }
     if (!this._tagRects) this._tagRects = [];
     this._tagRects.push(rect);
 

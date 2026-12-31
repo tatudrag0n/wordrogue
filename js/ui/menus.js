@@ -6,16 +6,16 @@ import { $, el, clear, fmtNum } from '../core/util.js';
 import { STAGES } from '../data/stages.js';
 import { storyFor, chapterFor, EPILOGUE } from '../data/story.js';
 import { ENEMIES } from '../data/enemies.js';
-import { WEAPONS, BASIC_WEAPONS, startingWeaponsFor, KIND_LABEL, WEAPON_MAX } from '../data/weapons.js?v=2.92';
-import { WORDS, CATEGORIES, CONNECTOR_SET, PHRASE_BONUS } from '../data/words.js?v=2.92';
+import { WEAPONS, BASIC_WEAPONS, startingWeaponsFor, KIND_LABEL, WEAPON_MAX } from '../data/weapons.js?v=2.93';
+import { WORDS, CATEGORIES, CONNECTOR_SET, PHRASE_BONUS } from '../data/words.js?v=2.93';
 import { evaluatePart, partConnChoices } from '../game/parts.js';
 import { partEffectRows, partTotalRows } from '../game/stats.js';
 import { GrowPad } from './growpad.js';
-import { Tips } from './tips.js?v=2.92';
+import { Tips } from './tips.js?v=2.93';
 import { fetchLeaderboard } from '../core/net.js';
 import { FX_LABEL, PS_LABEL } from './labels.js';
-import { todayJST, dailyStageId, dailyLabel } from '../core/daily.js?v=2.92';
-import { buildShareCardData, buildShareText, drawShareCard } from './sharecard.js?v=2.92';
+import { todayJST, dailyStageId, dailyLabel } from '../core/daily.js?v=2.93';
+import { buildShareCardData, buildShareText, drawShareCard } from './sharecard.js?v=2.93';
 import {
   PARTS, DECK_MIN, DECK_MAX, GACHA_COST, GACHA_REFUND,
 } from '../core/save.js';
@@ -1190,8 +1190,12 @@ export class Menus {
     this.loadoutTitle.textContent = opt.daily
       ? `${dailyLabel(this.dailyDate)}・第 ${stageId} 戦・${st.name}`
       : `第 ${stageId} 戦・${st.name}`;
-    this.loadoutSub.textContent = (opt.daily ? '今日は全員が同じステージ・同じ単語で挑む。' : '')
+    const dailyLocked = opt.daily && stageId > this.save.maxStage;
+    this.loadoutSub.textContent = (dailyLocked
+      ? `警告：未解放の高難度です（通常は第 ${this.save.maxStage} 戦まで解放）。敵が強く、数秒で倒れることがあります。`
+      : opt.daily ? '今日は全員が同じステージ・同じ単語で挑む。' : '')
       + '開始時の文は武器名だけ（10 文字まで）。戦闘中に語を足して、文を伸ばす。';
+    this.loadoutSub.classList.toggle('loadout-warn', !!dailyLocked);
 
     this.renderLoadout();
     this.hideAll();

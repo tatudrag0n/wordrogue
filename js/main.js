@@ -2,23 +2,23 @@
 // ワードローグ — 起動とメインループ
 // ============================================================================
 
-import { $, clamp } from './core/util.js?v=2.92';
-import { Input } from './core/input.js?v=2.92';
-import { Audio } from './core/audio.js?v=2.92';
-import { Save } from './core/save.js?v=2.92';
-import { submitScore } from './core/net.js?v=2.92';
-import { Run } from './game/run.js?v=2.92';
-import { Renderer } from './ui/render.js?v=2.92';
-import { GLPresenter } from './ui/glpresenter.js?v=2.92';
-import { normalizeRenderMode, decideRenderMode } from './core/rendermode.js?v=2.92';
-import { Hud } from './ui/hud.js?v=2.92';
-import { Forge } from './ui/forge.js?v=2.92';
-import { Menus } from './ui/menus.js?v=2.92';
-import { installUx, applyDisplaySettings, hudAlert, hudNext, announce } from './ui/ux.js?v=2.92';
+import { $, clamp } from './core/util.js?v=2.93';
+import { Input } from './core/input.js?v=2.93';
+import { Audio } from './core/audio.js?v=2.93';
+import { Save } from './core/save.js?v=2.93';
+import { submitScore } from './core/net.js?v=2.93';
+import { Run } from './game/run.js?v=2.93';
+import { Renderer } from './ui/render.js?v=2.93';
+import { GLPresenter } from './ui/glpresenter.js?v=2.93';
+import { normalizeRenderMode, decideRenderMode } from './core/rendermode.js?v=2.93';
+import { Hud } from './ui/hud.js?v=2.93';
+import { Forge } from './ui/forge.js?v=2.93';
+import { Menus } from './ui/menus.js?v=2.93';
+import { installUx, applyDisplaySettings, hudAlert, hudNext, announce } from './ui/ux.js?v=2.93';
 
-import { STAGES } from './data/stages.js?v=2.92';
-import { dailyRng } from './core/daily.js?v=2.92';
-import { WORDS, makeWord, CONNECTOR_SET, segment } from './data/words.js?v=2.92';
+import { STAGES } from './data/stages.js?v=2.93';
+import { dailyRng } from './core/daily.js?v=2.93';
+import { WORDS, makeWord, CONNECTOR_SET, segment } from './data/words.js?v=2.93';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // 状態
@@ -398,6 +398,9 @@ function startRun(weaponIds) {
     onClose: () => {
       if (app.mode !== 'forge') return;
       app.mode = 'play';
+      app.run.paused = false;
+      // 復帰直後は短い無敵。囲まれた状態で戻っても見えないうちに削られない
+      app.run.player.invuln = Math.max(app.run.player.invuln || 0, 1.2);
       app.acc = 0;
       app.last = performance.now();
       app.hud.setPaused(false);
@@ -550,7 +553,9 @@ function openForge() {
   if (!app.run || (app.mode !== 'play' && app.mode !== 'pause')) return;
   app.input?.clear?.();
   hudNext('');
+  hudAlert('', 'warn', 0);
   app.mode = 'forge';
+  app.run.paused = true; // 鍛冶中は世界を完全停止。開いている間に削られない
   app.acc = 0;
   resetQuitButton();
   app.hud.setPaused(false);

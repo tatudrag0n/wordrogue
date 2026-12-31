@@ -3,11 +3,11 @@
 // ============================================================================
 
 import { $, el, clear, clamp, fmtNum, fmtTime } from '../core/util.js';
-import { KIND_LABEL, canCraftFrom } from '../data/weapons.js?v=2.92';
-import { WORDS, CATEGORIES } from '../data/words.js?v=2.92';
+import { KIND_LABEL, canCraftFrom } from '../data/weapons.js?v=2.93';
+import { WORDS, CATEGORIES } from '../data/words.js?v=2.93';
 import { statRows } from '../game/stats.js';
 import { FX_LABEL, fxLine as makeFxLine } from './labels.js';
-import { hudAlert, hudNext, choicePreview } from './ux.js?v=2.92';
+import { hudAlert, hudNext, choicePreview } from './ux.js?v=2.93';
 
 export class Hud {
   constructor() {
@@ -417,6 +417,10 @@ export class Hud {
 
   /** 危険の帯。色だけでなく「!」と文字で伝える。 */
   _danger(run, hpPct) {
+    if (run.paused) { // 鍛冶中は通知を出さない (「戦場へ戻る」に重なる)
+      if (this._dangerShown) { hudAlert('', 'warn', 0); this._dangerShown = ''; }
+      return;
+    }
     let text = '';
     if (hpPct <= 0) text = ''; // 死亡後に「体力 0%」の警告を残さない
     else if (hpPct <= 15) text = `体力 ${Math.ceil(hpPct)}% — 距離を取る`;
@@ -434,6 +438,7 @@ export class Hud {
 
   /** 「次にすること」を 1 つだけ。用が済んだら消える。 */
   _nextAction(run, p) {
+    if (run.paused) { hudNext(''); return; } // 鍛冶中は通知を出さない
     const touch = typeof window !== 'undefined' && (window.matchMedia?.('(pointer: coarse)').matches || (navigator.maxTouchPoints > 0 && window.innerWidth <= 720));
     const report = run.weaponReport();
     const isOn = (r) => r.active ?? r.ok ?? r.res?.active;

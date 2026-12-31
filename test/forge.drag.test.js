@@ -657,7 +657,7 @@ sec('熟語が成立すると、構成する語が光る');
   console.log(`  毒蝕弾の硬刃 → 光る語「${litTexts().join('・')}」`);
 }
 
-sec('語彙の＋で属性語から特殊武器の文を作る');
+sec('語彙タイルのタップは選択だけ。新しい文は詳細欄の専用ボタンで作る');
 {
   const { run, forge } = openForge();
   // 語彙を空にしてから 光 (属性語) を 1 つ置く。
@@ -669,10 +669,15 @@ sec('語彙の＋で属性語から特殊武器の文を作る');
 
   const chip = lexWords()[0];
   ok(!!chip, '語彙に「光」が出ない');
-  const plus = chip.querySelector('.pword-craft');
-  ok(!!plus && !plus.classList.contains('disabled'), '語彙に＋ ボタンが無い');
+  ok(!chip.querySelector('.pword-craft'), 'タイルの上に＋ ボタンが残っている');
 
   const w0 = run.weapons.length;
+  // タイルをタップしても新しい文は生まれない。選択だけ。
+  tap(chip);
+  ok(run.weapons.length === w0, `タイルのタップで新しい文が生まれた: ${w0} -> ${run.weapons.length}`);
+  ok(forge.armed && forge.armed.text === '光', 'タイルのタップで選択になっていない');
+  const plus = dom.doc.querySelector('#forgeDetail .forge-craft-btn');
+  ok(!!plus, '詳細欄に新しい文を作る専用ボタンが無い');
   tap(plus);
   ok(run.weapons.length === w0 + 1, `＋ で新しい文が増えない: ${w0} -> ${run.weapons.length}`);
   const wi = run.weapons[run.weapons.length - 1];
@@ -698,7 +703,7 @@ sec('語彙の＋で属性語から特殊武器の文を作る');
   console.log(`  ＋ →「${wi.sentence.text}」(${run.weapons.length} 本目)`);
 }
 
-sec('物の語 (弾・環・玉) は武器語ではない — ＋ も付かない');
+sec('物の語 (弾・環・玉) は武器語ではない — 新しい文のボタンも出ない');
 {
   const { run, forge } = openForge();
   run.lexicon.fill(null);
@@ -708,8 +713,13 @@ sec('物の語 (弾・環・玉) は武器語ではない — ＋ も付かな�
   ok(chips.length >= 4, `語彙が足りない: ${chips.length}`);
   for (const c of chips) {
     const t = c.querySelector('span').textContent;
-    if (t === '剣') { ok(!!c.querySelector('.pword-craft'), `武器語「${t}」に＋ が無い`); continue; }
-    ok(!c.querySelector('.pword-craft'), `物の語「${t}」に＋ が付いている`);
+    ok(!c.querySelector('.pword-craft'), `語「${t}」のタイルに＋ が付いている`);
+    // 選んだときだけ、作れる語に専用ボタンが出る。
+    tap(c);
+    const btn = dom.doc.querySelector('#forgeDetail .forge-craft-btn');
+    if (t === '剣') ok(!!btn, `武器語「${t}」を選んでも新しい文のボタンが出ない`);
+    else ok(!btn, `物の語「${t}」を選ぶと新しい文のボタンが出る`);
+    tap(c); // 選択を外す
   }
   // 物の語の語彙は文の中にも置ける (ただの語)。置いた語は取り外せる。
   const wi = run.weapons[0];
@@ -728,12 +738,15 @@ sec('物の語 (弾・環・玉) は武器語ではない — ＋ も付かな�
   const kenChip = lexWords().find((c) => c.querySelector('span').textContent === '剣');
   ok(!!kenChip, '語彙に「剣」が無い');
   await settle();
-  tap(kenChip.querySelector('.pword-craft'));
+  tap(kenChip);
+  tap(dom.doc.querySelector('#forgeDetail .forge-craft-btn'));
   ok(run.weapons.length === 2, `「剣」から文が増えない: ${run.weapons.length}`);
   await settle();
   forge.render();
   const drop = [...dom.doc.getElementById('forgeWeapons').querySelectorAll('.wrow-drop')][0];
   ok(!!drop, '文を外すボタンが無い');
+  ok(drop.getAttribute('aria-label') === '剣 の文を外す',
+    `文を外すボタンの表示が現在の文と違う: ${drop.getAttribute('aria-label')}`);
   const w0 = run.weapons.length;
   const lexBefore = run.lexicon.filter(Boolean).length;
   ok(!!drop, '文を外すボタンが無い');

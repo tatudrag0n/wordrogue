@@ -6,16 +6,16 @@ import { $, el, clear, fmtNum } from '../core/util.js';
 import { STAGES } from '../data/stages.js';
 import { storyFor, chapterFor, EPILOGUE } from '../data/story.js';
 import { ENEMIES } from '../data/enemies.js';
-import { WEAPONS, BASIC_WEAPONS, startingWeaponsFor, KIND_LABEL, WEAPON_MAX } from '../data/weapons.js?v=3.25';
-import { WORDS, CATEGORIES, CONNECTOR_SET, PHRASE_BONUS } from '../data/words.js?v=3.25';
+import { WEAPONS, BASIC_WEAPONS, startingWeaponsFor, KIND_LABEL, WEAPON_MAX } from '../data/weapons.js?v=3.26';
+import { WORDS, CATEGORIES, CONNECTOR_SET, PHRASE_BONUS } from '../data/words.js?v=3.26';
 import { evaluatePart, partConnChoices } from '../game/parts.js';
 import { partEffectRows, partTotalRows } from '../game/stats.js';
 import { GrowPad } from './growpad.js';
-import { Tips } from './tips.js?v=3.25';
+import { Tips } from './tips.js?v=3.26';
 import { fetchLeaderboard } from '../core/net.js';
 import { FX_LABEL, PS_LABEL } from './labels.js';
-import { todayJST, dailyStageId, dailyLabel } from '../core/daily.js?v=3.25';
-import { buildShareCardData, buildShareText, drawShareCard } from './sharecard.js?v=3.25';
+import { todayJST, dailyStageId, dailyLabel } from '../core/daily.js?v=3.26';
+import { buildShareCardData, buildShareText, drawShareCard } from './sharecard.js?v=3.26';
 import {
   PARTS, DECK_MIN, DECK_MAX, GACHA_COST, GACHA_REFUND,
 } from '../core/save.js';
@@ -1104,10 +1104,20 @@ export class Menus {
         const cr = card.getBoundingClientRect();
         // 先頭から全部見えているなら動かさない。
         if (cr.top >= lr.top && cr.bottom <= lr.bottom) return;
-        // 次カード全体が見える最小限だけ送る。前の戦が最大限残り、
-        // 第 4 戦が次のときも第 1 戦が画面内に残る。
+        // 次カード全体が見える最小限だけ送る。前の戦が最大限残る。
         list.scrollTop = Math.max(0,
           list.scrollTop + (cr.bottom - lr.bottom) + 8);
+        // 送った先で上端のカードが半分だけ切れて見える状態にしない。
+        // 上端に跨る要素があれば、その下端まで送って次の要素の頭を
+        // 一覧の上端に合わせる (次カードは上に寄るだけで見えたまま)。
+        const lr2 = list.getBoundingClientRect();
+        for (const child of list.children) {
+          const r = child.getBoundingClientRect();
+          if (r.top < lr2.top - 1 && r.bottom > lr2.top + 1) {
+            list.scrollTop += (r.bottom - lr2.top) + 10;
+            break;
+          }
+        }
       };
       if (typeof requestAnimationFrame === 'function') requestAnimationFrame(go);
       else go();

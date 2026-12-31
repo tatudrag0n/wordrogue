@@ -1088,3 +1088,29 @@ input[type="range"] { min-height: var(--tap); }
   #loadout .lo-desc { font-size: .85rem !important; line-height: 1.4; margin-top: 2px; }
   #loadout .lo-card.locked { padding: 6px 10px; }
 }
+
+/* 3.26 プレイ確認04:20修正
+   1. 語彙タイル右上の「＋」がタイル中央まで覆い、選択タップで
+      新しい文が自動生成されていた。タイルのタップは選択だけにし、
+      新しい文は選んだ後に詳細欄へ出る専用ボタンでだけ作る。
+   2. ステージ選択で第1戦カード上部が切れていた。カードを圧縮して
+      第1〜4戦が1画面に収まる高さにし、送り位置もカード境界に合わせる
+      (menus.js 側)。 */
+#forge .forge-craft-btn {
+  display: block; width: 100%; box-sizing: border-box;
+  margin: 4px 0 6px; padding: 7px 10px;
+  background: #fff; color: var(--sumi);
+  border: 3px solid var(--sumi); border-radius: 0;
+  box-shadow: 3px 3px 0 rgba(17,17,17,.8);
+  font-weight: 900; font-size: .95rem; line-height: 1.3;
+  cursor: pointer; touch-action: manipulation;
+}
+#forge .forge-craft-btn:active { transform: translate(2px,2px); box-shadow: 1px 1px 0 rgba(17,17,17,.8); }
+.stage-list { gap: 8px; }
+.stage-card { padding: 8px 12px; }
+.stage-badge { font-size: 1.6rem; }
+.stage-name { font-size: 1.25rem; line-height: 1.25; }
+.stage-story-title { font-size: .88rem; line-height: 1.35; }
+.stage-intro { font-size: .86rem; line-height: 1.4; }
+.stage-tags { margin-top: 3px; }
+.stage-card .tag { font-size: .78rem; padding: 0 6px; }

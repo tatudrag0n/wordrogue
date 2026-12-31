@@ -18,12 +18,12 @@
 import { $, el, clear } from '../core/util.js';
 import {
   WORDS, CATEGORIES, CONNECTOR_LIST, possibleCompounds, evaluate, makeWord, BASIC_WEAPONS,
-} from '../data/words.js?v=3.25';
+} from '../data/words.js?v=3.26';
 import { rankIndex } from '../data/ranks.js';
 import { CONNECTORS, CONNECT_ORDER } from '../data/words.connect.js';
-import { KIND_LABEL, WEAPON_MAX } from '../data/weapons.js?v=3.25';
+import { KIND_LABEL, WEAPON_MAX } from '../data/weapons.js?v=3.26';
 import { FX_LABEL, PS_LABEL, weaponTags } from './labels.js';
-import { SenPad } from './senpad.js?v=3.25';
+import { SenPad } from './senpad.js?v=3.26';
 
 const round = (v) => (Number.isInteger(v) ? v : Math.round(v * 100) / 100);
 
@@ -333,7 +333,7 @@ export class Forge extends SenPad {
     this.beginEdit();
     const r = this.run.dropWeapon(wi);
     if (r.ok) {
-      this.msg = `文「${wi.title || wi.def.name}」を外した — ${r.returned} 語を語彙へ戻す。`;
+      this.msg = `文「${wi.sentence.text || '空の文'}」を外した — ${r.returned} 語を語彙へ戻す。`;
       this.armed = null;
       this.held = null;
       this.opt.audio?.uns?.();
@@ -598,10 +598,13 @@ export class Forge extends SenPad {
       // 武器語から作った文は、ここで行ごと外せる。外すと語は語彙へ戻る。
       // (3 本が埋まったまま空いた文だけ残して新しい武器語が取れない、を防ぐ)
       if (wi.def.isForm) {
+        // 表示は現在の文に追随させる。作ったときの頭の語 (def.name) を
+        // 残すと、語を移した後も「雷 の文を外す」のまま中身と食い違う。
+        const curName = wi.sentence.text || '空の文';
         const dropBtn = el('button', {
           class: 'wrow-drop', type: 'button',
-          title: 'この文を外す。入っている語は語彙へ戻る',
-          'aria-label': `${wi.def.name} の文を外す`,
+          title: `「${curName}」を外す。入っている語は語彙へ戻る`,
+          'aria-label': `${curName} の文を外す`,
         }, el('span', {}, '文を外す'));
         this.makeTappable(dropBtn, () => this.dropWeaponRow(wi));
         head.append(dropBtn);
@@ -611,7 +614,7 @@ export class Forge extends SenPad {
         const clearBtn = el('button', {
           class: 'wrow-clear', type: 'button',
           title: 'この文の語をすべて語彙へ戻す',
-          'aria-label': `${wi.def.name} の文を空にする`,
+          'aria-label': `${wi.sentence.text || '空の文'} の文を空にする`,
         }, el('span', {}, '空にする'));
         this.makeTappable(clearBtn, () => this.clearSentence(wi.sentence));
         head.append(clearBtn);
@@ -749,6 +752,7 @@ export class Forge extends SenPad {
         title: this.forgetMode
           ? `${w.text} を忘れる（捨てる）`
           : `${w.text} [${cat.name}]\nタップで選んで、文の語か行の余白をタップすると置けます。`
+            + (this.run.canCraftFromWord(w) ? '\n選ぶと詳細欄のボタンで新しい文も作れます。' : '')
             + (info?.player ? `\n体にも効く: ${selfLine(info.player)}` : ''),
       }, el('span', {}, w.text));
       // 語彙は1マス1語。同じ語が複数あればマスも複数出るので、個数バッジは付けない
@@ -766,13 +770,9 @@ export class Forge extends SenPad {
       this.makeDropTarget(node, place);
       if (this.forgetMode) this.makeTappable(node, () => this.onPoolTap(w));
       else this.makeDraggable(node, place, () => this.onPoolTap(w));
-      // 武器語 (基本武器) と属性語・現象語は、この語から新しい文を作れる。
-      // 弾・環・玉 のような物の語はただの語なので + が出ない。
-      const canCraft = !this.forgetMode && this.run.canCraftFromWord(w);
-      if (canCraft) {
-        node.classList.add('has-craft');
-        node.append(this.renderCraftButton(w, info));
-      }
+      // タイルのタップは選択だけ。以前は右上の「＋」がタイル中央まで
+      // 覆っていて、選択のつもりのタップで新しい文が自動生成された。
+      // 新しい文は、選んだ後に詳細欄へ出る専用ボタンでだけ作る。
       box.append(node);
     };
 
@@ -857,6 +857,9 @@ export class Forge extends SenPad {
     const info = WORDS[sel.text];
     const cat = CATEGORIES[info?.cat] || CATEGORIES.modifier;
     d.append(el('span', { class: 'dt' }, `${sel.text}  [${cat.name}]`));
+    // 新しい文はこの専用ボタンでだけ作る。タイルのタップは選択のみ。
+    const canCraft = !this.held && this.run.canCraftFromWord(sel);
+    if (canCraft) d.append(this.renderCraftButton(sel, info));
 
     const fx = info?.fx || {};
     const parts = [];
@@ -876,10 +879,11 @@ export class Forge extends SenPad {
         d.append(this.connChips(e, place));
       }
     }
-    if (info?.cat === 'element' || info?.cat === 'phenom') {
+    if (canCraft) {
+      // ボタン自体が案内になるので、長い説明は重ねない (詳細欄が溢れる)。
+    } else if (info?.cat === 'element' || info?.cat === 'phenom') {
       d.append(el('span', { class: 'dl' },
-        '属性・現象の語。語彙の右の＋でこの語を頭にした文 (特殊武器) を作れる。'
-        + '述語を属性語の前に置くと撃つようになる（例：貫く鉄）。文末は語で閉じる。'));
+        '属性・現象の語。述語を属性語の前に置くと撃つようになる（例：貫く鉄）。文末は語で閉じる。'));
     } else if (info?.cat === 'weapon') {
       d.append(el('span', { class: 'dl' },
         '武器語 (基本武器)。文の中に置くと攻撃の型が決まり、文の末尾にも置ける。'
@@ -936,19 +940,20 @@ export class Forge extends SenPad {
   // ───────────────────────────────────────────────────────────────────────────
 
   /**
-   * 語彙の語につける「＋ 文を作る」ボタン。
+   * 選んだ語から新しい文を作る専用ボタン (詳細欄に出す)。
    * 押すとその語を頭にした新しい武器の文が生まれる (最大 3 本)。
    * 属性語・現象語なら **特殊武器** — 攻撃できる動詞を述語に足すまで撃たない。
+   * 語彙タイルの上には置かない。タイルのタップは選択だけに統一する。
    */
   renderCraftButton(word, info) {
     const special = info?.cat === 'element' || info?.cat === 'phenom';
     const b = el('button', {
-      class: 'pword-craft' + (special ? ' special' : ''), type: 'button',
+      class: 'btn forge-craft-btn' + (special ? ' special' : ''), type: 'button',
       title: special
         ? `${word.text} — 特殊武器の文を作る (動詞を述べると撃てる)`
         : `${word.text} — この語で新しい武器の文を作る`,
       'aria-label': `${word.text} で新しい文を作る`,
-    }, el('span', {}, '＋'));
+    }, el('span', {}, `＋「${word.text}」で新しい文を作る`));
     this.makeTappable(b, () => this.craftFrom(word));
     return b;
   }

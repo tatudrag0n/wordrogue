@@ -18,12 +18,12 @@
 import { $, el, clear } from '../core/util.js';
 import {
   WORDS, CATEGORIES, CONNECTOR_LIST, possibleCompounds, evaluate, makeWord, BASIC_WEAPONS,
-} from '../data/words.js?v=3.19';
+} from '../data/words.js?v=3.20';
 import { rankIndex } from '../data/ranks.js';
 import { CONNECTORS, CONNECT_ORDER } from '../data/words.connect.js';
-import { KIND_LABEL, WEAPON_MAX } from '../data/weapons.js?v=3.19';
+import { KIND_LABEL, WEAPON_MAX } from '../data/weapons.js?v=3.20';
 import { FX_LABEL, PS_LABEL, weaponTags } from './labels.js';
-import { SenPad } from './senpad.js?v=3.19';
+import { SenPad } from './senpad.js?v=3.20';
 
 const round = (v) => (Number.isInteger(v) ? v : Math.round(v * 100) / 100);
 
@@ -390,6 +390,10 @@ export class Forge extends SenPad {
       row.addEventListener('pointercancel', () => { rowDown = null; });
     }
 
+    if (!sen.count && !sen.tailText) {
+      row.append(el('div', { class: 'sen-empty' }, 'ここに語を置く（タップ／ドラッグ）'));
+    }
+
     sen.entries.forEach((e, i) => {
       const place = { kind: wordKind, index: i, wi, wIdx };
       row.append(this.renderWordChip(e, place, opt.idiomIdx?.has(i), opt.idiomName));
@@ -618,27 +622,35 @@ export class Forge extends SenPad {
         const powerMul = res.stats?.powerMul || (0.8 + 0.2 * power);
         const natural = res.evalResult.natural || 0;
         const hint = natural >= 1.5
-          ? `文の力 ×${power.toFixed(2)}（威力補正 ×${powerMul.toFixed(2)}）— 文らしく組めている`
-          : `文の力 ×${power.toFixed(2)}（威力補正 ×${powerMul.toFixed(2)}）— 送り仮名や助詞（〜く・〜える・〜の）で文らしくすると強くなる`;
+          ? `文の力 ×${power.toFixed(2)}（補正 ×${powerMul.toFixed(2)}）文らしく組めている`
+          : `文の力 ×${power.toFixed(2)}（補正 ×${powerMul.toFixed(2)}）送り仮名・助詞で強くなる`;
         row.append(el('div', { class: 'wrow-why wrow-power' },
           (res.evalResult.idiom
             ? `熟語「${res.evalResult.idiom.name}」成立。${hint}`
             : hint)));
       }
 
+      let stampEl = null;
       if (res.active) {
-        row.append(el('span', {
+        stampEl = el('span', {
           class: 'wrow-stamp' + (stampIn ? ' stamp-in' : '') + (gradeRank >= 3 ? ' great' : ''),
           'aria-hidden': 'true',
-        }, res.gradeInfo?.name || '成立'));
+        }, res.gradeInfo?.name || '成立');
+        row.append(stampEl);
       }
       row.append(this.renderSentenceRow(wi.sentence, {
         wi, wIdx: n,
         idiomIdx: this.idiomWordIndices(wi.sentence, res.evalResult),
         idiomName: res.evalResult.idiom?.name || '',
       }));
-      row.append(this.renderStats(res, wi));
+      const statsEl = this.renderStats(res, wi);
+      row.append(statsEl);
       list.append(row);
+      // 統計行が折り返すと固定の bottom ではスタンプがチップに重なる。
+      // 実測した統計行の高さぶんだけスタンプを上へ逃がす。
+      if (stampEl && statsEl.offsetHeight) {
+        stampEl.style.bottom = `${statsEl.offsetHeight + 10}px`;
+      }
     }
     if (anyBorn) { this.opt.audio?.phrase?.(); }
     this._idiomPrimed = true;

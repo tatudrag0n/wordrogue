@@ -1055,3 +1055,20 @@ input[type="range"] { min-height: var(--tap); }
 @media (max-height: 760px) {
   #result .share-card-box img { max-height: 96px; }
 }
+
+/* 3.20 プレイ確認01:50修正 (第7戦・斧 / 第17戦・矛, 390x844)
+   1. 性質タグが多い文 (氷癒毒斧) で統計行が1行に収まらず、末尾の
+      「間隔 N秒」チップが右端で半分切れていた。折り返して全部出す。
+   2. 新しい武器を作った直後の空の文行は高さがほぼ無く、どこへ語を
+      置けばいいか見えなかった。置き場を破線で明示する。
+      pointer-events:none でタップ配置の判定は行自体が受ける。 */
+@media (max-width: 1000px) {
+  #forge .wrow-stats { flex-wrap: wrap; overflow: visible; }
+}
+#forge .sen-empty {
+  pointer-events: none;
+  display: flex; align-items: center; justify-content: center;
+  min-height: 38px; padding: 4px 12px; box-sizing: border-box;
+  border: 2px dashed #999; color: #666;
+  font-size: .85rem; font-weight: 700; white-space: nowrap;
+}

@@ -13,8 +13,8 @@
 // level を上げるほど基礎値が伸びる。文の長さは武器レベルとは無関係で 10 文字まで。
 // ============================================================================
 
-import { WEAPON_WORD_SET } from './words.core.js?v=2.78';
-import { WORDS, weaponHeadKind } from './words.js?v=2.78';
+import { WEAPON_WORD_SET } from './words.core.js?v=2.79';
+import { WORDS, weaponHeadKind } from './words.js?v=2.79';
 
 /**
  * kind の種類と挙動:
@@ -495,7 +495,9 @@ export const KIND_LABEL = {
   flame: '火炎放射', spray: '水鉄砲', gust: '突風', bolt: '落雷',
   rain: '雨降らせ', shadow: '暗黒球', wave: '波動', meteor: '隕石',
   boomerang: '還り刃', pierce: '貫通', none: '',
-  flail: '鉄球', dual: '双剣', helper: '分身',
+  // dual は拳と熟語「双剣」の共通の型 (左右交互+3回目全面)。武器名ではなく
+  // 攻撃の名前を出す — 「双剣」だと拳のチップが「拳 双剣」になってしまう。
+  flail: '鉄球', dual: '双撃', helper: '分身',
   thrust: '突き', smash: '打撃', sweep: '薙ぎ払い', vortex: '吸引',
   nova: '氷結', blaze: '燃焼', venom: '毒霧', gale: '竜巻', tide: '押し波',
   void: '暗黒', quake: '地走り', shard: '鉄片', reap: '血刃',

@@ -3,11 +3,11 @@
 // ============================================================================
 
 import { $, el, clear, clamp, fmtNum, fmtTime } from '../core/util.js';
-import { KIND_LABEL, canCraftFrom } from '../data/weapons.js?v=2.78';
-import { WORDS, CATEGORIES } from '../data/words.js?v=2.78';
+import { KIND_LABEL, canCraftFrom } from '../data/weapons.js?v=2.79';
+import { WORDS, CATEGORIES } from '../data/words.js?v=2.79';
 import { statRows } from '../game/stats.js';
 import { FX_LABEL, fxLine as makeFxLine } from './labels.js';
-import { hudAlert, hudNext, choicePreview } from './ux.js?v=2.78';
+import { hudAlert, hudNext, choicePreview } from './ux.js?v=2.79';
 
 export class Hud {
   constructor() {
@@ -360,7 +360,10 @@ export class Hud {
         : (wi.title ? ` — ${res.reasonText}` : res.reasonText);
       node.querySelector('.wchip-meta').textContent = res.active
         ? `${KIND_LABEL[res.kind] || res.kind}　威力 ${Math.round(res.stats.dmg)}`
-        : '不成文 — 語を足すか、並べ替えて';
+        // 語が無い武器に「並べ替えて」はできない。案内を分ける。
+        : (wi.sentence?.words?.some(Boolean)
+          ? '不成文 — 語を足すか並べ替える'
+          : '不成文 — 語を置くと使える');
       node.title = res.active
         ? `${res.fullText} — ${res.gradeInfo.name} / `
           + `${KIND_LABEL[res.kind] || res.kind} / 威力 ${res.stats.dmg.toFixed(0)}`

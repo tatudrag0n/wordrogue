@@ -14,9 +14,9 @@
 // 武器語が文に無いときは、その武器の既定の型を使う。
 // ============================================================================
 
-import { WEAPONS, baseStatsForLevel, lookupDef, ELEMENT_KIND, WORD_KIND, FORM_SHAPE, KIND_SHAPE, BASIC_WEAPONS, SPECIAL_SHAPE, ELEMENT_SHAPE, VERB_SHAPE, VERB_SLASH_STYLE, COMPOUND_WEAPON_KINDS, COMPOSE_KINDS, COMPOSE_PAIRS, SUB_ACTION_MUL } from '../data/weapons.js?v=2.78';
-import { evaluate, makeWord, ELEMENTS, WORDS, GRADES, PHRASE_BONUS, inCompoundSpan, isShapeWord } from '../data/words.js?v=2.78';
-import { fusionOf } from '../data/fusion.js?v=2.78';
+import { WEAPONS, baseStatsForLevel, lookupDef, ELEMENT_KIND, WORD_KIND, FORM_SHAPE, KIND_SHAPE, BASIC_WEAPONS, SPECIAL_SHAPE, ELEMENT_SHAPE, VERB_SHAPE, VERB_SLASH_STYLE, COMPOUND_WEAPON_KINDS, COMPOSE_KINDS, COMPOSE_PAIRS, SUB_ACTION_MUL } from '../data/weapons.js?v=2.79';
+import { evaluate, makeWord, ELEMENTS, WORDS, GRADES, PHRASE_BONUS, inCompoundSpan, isShapeWord } from '../data/words.js?v=2.79';
+import { fusionOf } from '../data/fusion.js?v=2.79';
 import { clamp } from '../core/util.js';
 import { Sentence, MAX_SENTENCE_LEN } from './sentence.js';
 
@@ -610,7 +610,13 @@ export function keyStats(st) {
   addIf('shield', 'シールド', (v) => v.toFixed(0));
   addIf('area', '範囲', (v) => v.toFixed(0));
   addIf('range', '間合い', (v) => v.toFixed(0));
-  addIf('speed', '速さ', (v) => v.toFixed(0));
+  // 速さは弾速。st.speed を実際に使う型だけ出す (全武器に下限850が入るため、
+  // 近接武器に出すと「鋸 速さ850」のような無意味な数字になる)。
+  // combat.js で st.speed を読むのは doShot/doBomb/doSpray/doThrust/doShard。
+  const SPEED_KINDS = ['shot', 'pierce', 'boomerang', 'bomb', 'spray', 'thrust', 'shard'];
+  if (SPEED_KINDS.includes(st.kind) || SPEED_KINDS.includes(st.subKind)) {
+    addIf('speed', '速さ', (v) => v.toFixed(0));
+  }
   addIf('homing', '追尾', (v) => `${(v * 100).toFixed(0)}%`);
   addIf('knock', '撃退', (v) => v.toFixed(0));
   if (st.magnet > 1.05) add('magnet', '吸引', (v) => v.toFixed(1));

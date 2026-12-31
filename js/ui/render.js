@@ -5,12 +5,12 @@
 // ============================================================================
 
 import { TAU, clamp, lerp, dist2 } from '../core/util.js';
-import { ELEMENTS, blendElementPalette } from '../data/words.js?v=3.31';
-import { FUSION_PALETTES } from '../data/fusion.js?v=3.31';
-import { KIND_GLYPH } from '../data/weapons.js?v=3.31';
-import { motionPose, crescentGeom, wrapAngle } from '../game/motions.js?v=3.31';
-import { initialQuality, decideQuality, effectiveDpr, particleCapFor, decorFor, decalCapFor, lightBudgetFor } from '../core/quality.js?v=3.31';
-import { groundMaterialFor, materialDetailFor, materialSeedFor, generateGroundTexture, inkPlan } from './materials.js?v=3.31';
+import { ELEMENTS, blendElementPalette } from '../data/words.js?v=3.32';
+import { FUSION_PALETTES } from '../data/fusion.js?v=3.32';
+import { KIND_GLYPH } from '../data/weapons.js?v=3.32';
+import { motionPose, crescentGeom, wrapAngle } from '../game/motions.js?v=3.32';
+import { initialQuality, decideQuality, effectiveDpr, particleCapFor, decorFor, decalCapFor, lightBudgetFor } from '../core/quality.js?v=3.32';
+import { groundMaterialFor, materialDetailFor, materialSeedFor, generateGroundTexture, inkPlan } from './materials.js?v=3.32';
 
 const NO_GHOSTS = [];
 
@@ -51,34 +51,34 @@ export class Renderer {
     if (typeof Image !== 'undefined') {
       const img = new Image();
       img.onload = () => { this._heroImg = img; };
-      img.src = 'assets/hero.webp?v=3.31';
+      img.src = 'assets/hero.webp?v=3.32';
       const wimg = new Image();
       wimg.onload = () => { this._weaponImg = wimg; };
-      wimg.src = 'assets/weapons.webp?v=3.31';
+      wimg.src = 'assets/weapons.webp?v=3.32';
       const rimg = new Image();
       rimg.onload = () => { this._heroRunImg = rimg; };
-      rimg.src = 'assets/hero-run.webp?v=3.31';
+      rimg.src = 'assets/hero-run.webp?v=3.32';
       const aimg = new Image();
       aimg.onload = () => { this._heroAttackImg = aimg; };
-      aimg.src = 'assets/hero-attack.webp?v=3.31';
+      aimg.src = 'assets/hero-attack.webp?v=3.32';
       const eimg = new Image();
       eimg.onload = () => { this._enemyImg = eimg; };
-      eimg.src = 'assets/enemies.webp?v=3.31';
+      eimg.src = 'assets/enemies.webp?v=3.32';
       const eimg2 = new Image();
       eimg2.onload = () => { this._enemyImg2 = eimg2; };
-      eimg2.src = 'assets/enemies2.webp?v=3.31';
+      eimg2.src = 'assets/enemies2.webp?v=3.32';
       const bimg = new Image();
       bimg.onload = () => { this._bossImg = bimg; };
-      bimg.src = 'assets/bosses.webp?v=3.31';
+      bimg.src = 'assets/bosses.webp?v=3.32';
       const fbimg = new Image();
       fbimg.onload = () => { this._finalBossImg = fbimg; };
-      fbimg.src = 'assets/finalbosses.webp?v=3.31';
+      fbimg.src = 'assets/finalbosses.webp?v=3.32';
       this._heroSheets = {};
       for (const [key, file] of [['back', 'hero-attack-back'], ['side', 'hero-attack-side'],
         ['thrust', 'hero-thrust'], ['ranged', 'hero-ranged'], ['heavy', 'hero-heavy'], ['whip', 'hero-whip'], ['claw', 'hero-claw'], ['tool', 'hero-tool'], ['staff', 'hero-staff']]) {
         const im = new Image();
         im.onload = () => { this._heroSheets[key] = im; };
-        im.src = 'assets/' + file + '.webp?v=3.31';
+        im.src = 'assets/' + file + '.webp?v=3.32';
       }
     }
     this.resize();
@@ -1949,6 +1949,47 @@ export class Renderer {
     const g = this.ctx;
     const T = run.t;
     for (const f of run.fields) {
+      // 敵の場 (ボスの叩きつけ等) は当たり判定そのものなので半径を
+      // 描画側で縮めない。平坦な色塗りではなく、墨の滲み＋朱の境界＋
+      // 放射の刻みで「ここが当たる範囲」として読める形にする。
+      if (f.hostile) {
+        const t = clamp(f.life / f.maxLife, 0, 1);
+        g.save();
+        g.globalAlpha = t * 0.13;
+        g.fillStyle = '#1c2331';
+        g.beginPath(); g.arc(f.x, f.y, f.r, 0, TAU); g.fill();
+        g.globalAlpha = t * 0.1;
+        g.fillStyle = '#b8381f';
+        g.beginPath(); g.arc(f.x, f.y, f.r * 0.82, 0, TAU); g.fill();
+        // 放射の刻み (墨)。中心から外周へ、範囲の広がりを示す。
+        g.strokeStyle = 'rgba(28,35,49,.55)';
+        g.lineWidth = 1.4;
+        for (let i = 0; i < 16; i++) {
+          const aa = (i / 16) * TAU + 0.12;
+          g.globalAlpha = t * (i % 2 ? 0.32 : 0.5);
+          g.beginPath();
+          g.moveTo(f.x + Math.cos(aa) * f.r * 0.3, f.y + Math.sin(aa) * f.r * 0.3);
+          g.lineTo(f.x + Math.cos(aa) * f.r * 0.97, f.y + Math.sin(aa) * f.r * 0.97);
+          g.stroke();
+        }
+        // 同心の朱弧と、外周の太い朱境界。
+        for (const k of [0.55, 0.78]) {
+          g.globalAlpha = t * 0.4;
+          g.strokeStyle = '#b8381f';
+          g.lineWidth = 1.6;
+          g.beginPath(); g.arc(f.x, f.y, f.r * k, 0, TAU); g.stroke();
+        }
+        g.globalAlpha = t * 0.92;
+        g.strokeStyle = '#b8381f';
+        g.lineWidth = 3.5;
+        g.beginPath(); g.arc(f.x, f.y, f.r, 0, TAU); g.stroke();
+        g.globalAlpha = t * 0.65;
+        g.strokeStyle = 'rgba(28,35,49,.8)';
+        g.lineWidth = 1.4;
+        g.beginPath(); g.arc(f.x, f.y, f.r - 3.5, 0, TAU); g.stroke();
+        g.restore();
+        continue;
+      }
       if (f.r > 110) f.r = 110;
       const t = f.life / f.maxLife;
       const el = f.el || 'none';
@@ -2247,6 +2288,21 @@ export class Renderer {
     const g = this.ctx;
     g.save();
     g.globalCompositeOperation = 'source-over';
+    // 扇が上部HUD・武器カードの下へ潜ると、範囲が途中で切れて見える。
+    // HUDの下端より上は描かず、扇の境界は見える範囲で完結させる。
+    {
+      const z = this.zoom || 1;
+      let hudBottom = Math.min(175, this.h * 0.2);
+      try {
+        const el = document.querySelector('.hud-weapons');
+        const b = el && el.offsetParent ? el.getBoundingClientRect().bottom : 0;
+        if (b > 0) hudBottom = b + 4;
+      } catch { /* DOMが無い環境では概算値を使う */ }
+      const topY = (this.camY || 0) + hudBottom / z;
+      g.beginPath();
+      g.rect((this.camX || 0) - 80, topY, this.w / z + 160, this.h / z + 160);
+      g.clip();
+    }
     for (const s of run.slashes) {
       // 新しい攻撃は武器ごとの軌道 (予備動作 → 打撃 → 振り抜け) で描く。
       // 古い形 (モーションを持たないエフェクト) は従来の描画のまま。
@@ -2277,10 +2333,46 @@ export class Renderer {
       // 広がる軌跡。外周到内に向けて濃くする。
       const rOut = s.r * (1.12 - t * 0.14);
       const rIn = s.r * (0.3 + (1 - t) * 0.14);
-      // 攻撃範囲の扇。薄く塗って範囲が分かるようにする。
-      g.globalAlpha = t * 0.45;
-      g.fillStyle = s.color;
+      // 攻撃範囲の扇。平坦な赤塗りにはしない。墨の滲みを地にし、
+      // 放射の刻みと同心の弧で質感を付け、境界は朱で締める。
+      // 範囲そのものは境界線で読める形を保つ。
+      g.globalAlpha = t * 0.15;
+      g.fillStyle = '#1c2331';
       g.beginPath(); g.moveTo(s.x, s.y); g.arc(s.x, s.y, rOut, a0, a1); g.closePath(); g.fill();
+      g.globalAlpha = t * 0.13;
+      g.fillStyle = s.color;
+      g.beginPath(); g.moveTo(s.x, s.y); g.arc(s.x, s.y, rOut * 0.86, a0, a1); g.closePath(); g.fill();
+      {
+        const steps = Math.max(3, Math.round((a1 - a0) / 0.14));
+        g.strokeStyle = 'rgba(28,35,49,.6)';
+        g.lineWidth = 1.3;
+        for (let i = 0; i <= steps; i++) {
+          const aa = a0 + (a1 - a0) * (i / steps);
+          g.globalAlpha = t * (i % 2 ? 0.26 : 0.42);
+          g.beginPath();
+          g.moveTo(s.x + Math.cos(aa) * rOut * 0.22, s.y + Math.sin(aa) * rOut * 0.22);
+          g.quadraticCurveTo(
+            s.x + Math.cos(aa + 0.03) * rOut * 0.6, s.y + Math.sin(aa + 0.03) * rOut * 0.6,
+            s.x + Math.cos(aa) * rOut * 0.98, s.y + Math.sin(aa) * rOut * 0.98);
+          g.stroke();
+        }
+        for (const k of [0.5, 0.72]) {
+          g.globalAlpha = t * 0.34;
+          g.strokeStyle = '#b8381f';
+          g.lineWidth = 1.5;
+          g.beginPath(); g.arc(s.x, s.y, rOut * k, a0, a1); g.stroke();
+        }
+        // 扇の両端の辺。墨の太線で範囲の境目を立てる。
+        g.globalAlpha = t * 0.72;
+        g.strokeStyle = 'rgba(28,35,49,.85)';
+        g.lineWidth = 2.2;
+        for (const aa of [a0, a1]) {
+          g.beginPath();
+          g.moveTo(s.x, s.y);
+          g.lineTo(s.x + Math.cos(aa) * rOut, s.y + Math.sin(aa) * rOut);
+          g.stroke();
+        }
+      }
       // 刃先の縁。紙なので白は飛ばない。墨で引いて形を立てる。
       g.globalAlpha = t * t * 0.8;
       g.strokeStyle = 'rgba(28, 35, 49, .62)';
@@ -2288,9 +2380,9 @@ export class Renderer {
       g.beginPath();
       g.arc(s.x, s.y, rOut * 0.99, a0, a1);
       g.stroke();
-      g.globalAlpha = t * 0.6;
+      g.globalAlpha = t * 0.88;
       g.strokeStyle = s.color;
-      g.lineWidth = s.vstyle === 'heavy' ? 7 : s.wide ? 2.5 : 4.5;
+      g.lineWidth = s.vstyle === 'heavy' ? 7 : s.wide ? 3 : 4.5;
       g.beginPath();
       g.arc(s.x, s.y, rOut * 0.97, a0, a1);
       g.stroke();

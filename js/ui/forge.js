@@ -18,12 +18,12 @@
 import { $, el, clear } from '../core/util.js';
 import {
   WORDS, CATEGORIES, CONNECTOR_LIST, possibleCompounds, evaluate, makeWord, BASIC_WEAPONS,
-} from '../data/words.js?v=3.31';
+} from '../data/words.js?v=3.32';
 import { rankIndex } from '../data/ranks.js';
 import { CONNECTORS, CONNECT_ORDER } from '../data/words.connect.js';
-import { KIND_LABEL, WEAPON_MAX } from '../data/weapons.js?v=3.31';
+import { KIND_LABEL, WEAPON_MAX } from '../data/weapons.js?v=3.32';
 import { FX_LABEL, PS_LABEL, weaponTags } from './labels.js';
-import { SenPad } from './senpad.js?v=3.31';
+import { SenPad } from './senpad.js?v=3.32';
 
 const round = (v) => (Number.isInteger(v) ? v : Math.round(v * 100) / 100);
 
@@ -578,7 +578,7 @@ export class Forge extends SenPad {
       this._gradeSeen.set(wi.uid, gradeRank);
       const stampIn = prevGrade != null && gradeRank > prevGrade;
       const row = el('div', {
-        class: 'wrow' + (res.active ? ` ${res.grade}` : res.pending ? ' pending' : ' broken')
+        class: 'wrow' + (res.active ? ` ${res.grade} has-stamp` : res.pending ? ' pending' : ' broken')
           + (born ? ' idiom-born' : ''),
       });
       // 行の余白 (見出し・効果表示) へ落としても文に入れられる。
@@ -801,7 +801,7 @@ export class Forge extends SenPad {
       }
       if (!filled.length) {
         box.append(el('div', { class: 'grow-words-empty' },
-          '語彙は空。レベルアップで語を獲得すると、ここに並ぶ。'));
+          '語彙は空。レベルアップで語を得ると並ぶ。'));
       }
     } else {
       if (!view.length) {

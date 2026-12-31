@@ -760,3 +760,69 @@ input[type="range"] { min-height: var(--tap); }
 #result .rw-row { display: flex; flex-direction: row; align-items: center; gap: 8px; }
 #result .rw-name { flex: 0 1 auto; max-width: 52%; }
 #result .rw-line { flex: 1 1 auto; min-width: 0; }
+
+/* 3.05 プレイ確認19:20修正 */
+/* 3択中はポーズ・鍛冶・辞書を開けない。押せないことを見た目でも示す */
+#hud.choosing #btnPause, #hud.choosing #btnForge, #hud.choosing #btnDictInGame { opacity: .35; }
+
+/* 鍛冶: 詳細欄 (接続詞一覧・説明) が右欄の下へはみ出して見切れていた。
+   右欄の中で語彙と詳細が縮み合い、詳細は内部スクロールで全部読める。
+   状態行の理由も黒地で読める色にする。 */
+#forge .ux-forge-status .ux-fs-reason { color: #fff; font-size: .88rem; line-height: 1.4; }
+#forge .forge-side { min-height: 0; overflow: hidden; }
+#forge .forge-side-head, #forge .forge-tools, #forge .forge-actions { flex: none; }
+#forge .lexicon { flex: 1 1 auto; min-height: 56px; height: auto; }
+#forge .forge-detail {
+  flex: 0 1 auto; min-height: 44px; max-height: 40%;
+  overflow-y: auto; scrollbar-width: thin;
+}
+/* 詳細の既定説明は1段落だけ。接続詞チップの場所を空ける (PCも同じ) */
+#forge .forge-detail .dl ~ .dl { display: none; }
+#forge .forge-detail .conn-list ~ .dl { display: none; }
+@media (max-width: 1000px) {
+  #forge .forge-weapons { flex: 0 1 auto; min-height: 0; max-height: 34dvh; overflow-y: auto; }
+  #forge .forge-side { flex: 1 1 auto; min-height: 0; }
+  #forge .lexicon { flex: 1 1 88px; min-height: 64px; }
+  #forge .forge-detail { flex: 0 1 auto; min-height: 44px; max-height: 26dvh; }
+}
+@media (max-width: 1000px) and (max-height: 760px) {
+  /* 縦が短い画面では武器リストを譲らせて、語彙見出しと詳細を残す */
+  #forge .forge-weapons { max-height: 32dvh; }
+  #forge .lexicon { min-height: 56px; }
+}
+
+/* 語彙の選択中タイル: 浮かせて拡大すると隣の札に重なって読めない。
+   枠の中で朱に染め、内側の影で示す。文中の語も同じ。 */
+#forge .pword.armed {
+  transform: none;
+  box-shadow: inset 0 0 0 3px #fff, 4px 4px 0 rgba(17,17,17,.85);
+}
+#forge .pword:active { transform: none; }
+#forge .sen-word.armed, #forge .sen-word.held {
+  transform: none;
+  box-shadow: inset 0 0 0 3px #fff, 3px 3px 0 rgba(17,17,17,.7);
+}
+
+/* シェアカードのプレビュー: 高さ58pxでは文字が読めなかった。
+   結果画面の余白ぶんだけ大きくし、縦が短い画面でも畳まず小さく出す。 */
+#result .share-card-box img { max-height: 128px; width: auto; max-width: 100%; }
+/* フッターの「次のステージへ」が切れていた。幅に合わせて字を詰める */
+#result .panel-foot .btn { font-size: min(.95rem, 3.4vw); letter-spacing: 0; white-space: nowrap; }
+#result .rs-row b { font-size: 1.05rem; }
+#result .rs-row.big b { font-size: .88rem; }
+#result .panel-result { gap: 5px; }
+#result .ux-verdict { padding: 8px 12px; }
+#result .rs-row { padding: 3px 10px; }
+@media (max-height: 760px) {
+  #result .share-card-box { display: block; }
+  #result .share-card-box img { max-height: 64px; }
+  /* プレビューを出したぶん、他を詰めて1画面に収める (武器3本でも) */
+  #result .panel-result { gap: 4px; padding: 6px 12px; }
+  #result .ux-verdict { padding: 6px 10px; }
+  #result .ux-verdict p { font-size: .84rem; line-height: 1.35; }
+  #result .rs-row { padding: 2px 8px; }
+  #result .rw-row { padding: 2px 8px; }
+  #result .result-share .btn { padding: 5px 2px; }
+  #result .panel-foot { padding-top: 4px; }
+  #result .panel-foot .btn { padding: 6px 2px; }
+}

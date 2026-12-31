@@ -14,9 +14,9 @@
 // 武器語が文に無いときは、その武器の既定の型を使う。
 // ============================================================================
 
-import { WEAPONS, baseStatsForLevel, lookupDef, ELEMENT_KIND, WORD_KIND, FORM_SHAPE, KIND_SHAPE, BASIC_WEAPONS, SPECIAL_SHAPE, ELEMENT_SHAPE, VERB_SHAPE, VERB_SLASH_STYLE, COMPOUND_WEAPON_KINDS, COMPOSE_KINDS, COMPOSE_PAIRS, SUB_ACTION_MUL } from '../data/weapons.js?v=3.04';
-import { evaluate, makeWord, ELEMENTS, WORDS, GRADES, PHRASE_BONUS, inCompoundSpan, isShapeWord } from '../data/words.js?v=3.04';
-import { fusionOf } from '../data/fusion.js?v=3.04';
+import { WEAPONS, baseStatsForLevel, lookupDef, ELEMENT_KIND, WORD_KIND, FORM_SHAPE, KIND_SHAPE, BASIC_WEAPONS, SPECIAL_SHAPE, ELEMENT_SHAPE, VERB_SHAPE, VERB_SLASH_STYLE, COMPOUND_WEAPON_KINDS, COMPOSE_KINDS, COMPOSE_PAIRS, SUB_ACTION_MUL } from '../data/weapons.js?v=3.05';
+import { evaluate, makeWord, ELEMENTS, WORDS, GRADES, PHRASE_BONUS, inCompoundSpan, isShapeWord } from '../data/words.js?v=3.05';
+import { fusionOf } from '../data/fusion.js?v=3.05';
 import { clamp } from '../core/util.js';
 import { Sentence, MAX_SENTENCE_LEN } from './sentence.js';
 
@@ -328,6 +328,16 @@ export class WeaponInst {
         gradeInfo: GRADES.plain, text: this.def.name,
       };
     }
+    // 空の枠に基本武器の語を 1 つ置いただけでも武器として成立する。
+    // 基本武器はそれ単体で武器になる語なので、実質語 2 つの要求は掛けない。
+    const only = this.sentence.words;
+    if (only.length === 1 && !this.sentence.conns[0] && BASIC_WEAPONS.has(only[0].text)) {
+      const e = this.sentence.evaluate({ minContent: 1 });
+      return {
+        ...e, valid: true, reason: null, reasonText: '', grade: 'plain',
+        gradeInfo: GRADES.plain, text: only[0].text,
+      };
+    }
     const e = this.sentence.evaluate({ minContent: 2 });
     if (!e.valid) return e;
     const pair = this.adjacentForms();
@@ -440,18 +450,39 @@ export class WeaponInst {
     const noWeapon = e.valid && !hasHead && !pending;
     const active = e.valid && hasHead;
 
+    // 不成文の理由は「何が足りないか」が読み取れる文面にする。
+    // 「斬鉄」のように動詞の語幹がある文に「動詞が無い」と出すと、
+    // 実際に必要なもの (述語の形か武器語) が分からない。
+    const sentWords = this.sentence.words;
+    const verbStem = sentWords.find((w) => WORDS[w.text]?.cat === 'verb')?.text || null;
+    const single = sentWords.length === 1 ? sentWords[0].text : null;
+    let reasonText = e.reasonText;
+    if (pending && verbStem) {
+      reasonText = `武器語がない。「${verbStem}」は語幹のままでは述語にならないので、`
+        + '送り仮名を付けた述語を属性語の前に置く（例：斬る鉄）か、武器語（剣・銃・弓等）を入れること。';
+    } else if (pending) {
+      reasonText = '武器語も動詞もない。武器語（剣・銃・弓等）を入れるか、'
+        + '属性語の前に動詞の述語（斬る・燃える等）を置くこと。';
+    } else if (noWeapon) {
+      reasonText = '武器語がない。武器語（剣・銃・弓等）を入れるか、'
+        + '属性語の前に動詞の述語（斬る・燃える等）を置くこと。';
+    } else if (!e.valid && single && !hasHead) {
+      const cat = WORDS[single]?.cat;
+      if (cat === 'verb') {
+        reasonText = `「${single}」だけでは文にならない。武器語を入れるか、`
+          + '「斬る鉄」のように述語にして属性語を付けること。';
+      } else if (cat === 'element' || cat === 'phenom') {
+        reasonText = `「${single}」だけでは文にならない。武器語を入れるか、`
+          + '前に動詞の述語（斬る・燃える等）を置くこと。';
+      }
+    }
+
     const out = {
       active,
       valid: e.valid,
       pending,
       reason: pending ? 'nov' : noWeapon ? 'noweapon' : e.reason,
-      reasonText: pending
-        ? '動詞が無いのでまだ武器になっていない。'
-          + '属性語・現象語に攻撃できる動詞の述語 (斬る・燃える・貫く等) を付けること。'
-        : noWeapon
-          ? '武器語がないので武器にならない。'
-            + '武器語 (剣・銃・鋏等) を入れるか、属性語・現象語に動詞を付けること。'
-          : e.reasonText,
+      reasonText,
       grade: e.grade,
       gradeInfo: e.gradeInfo,
       element: effEl,

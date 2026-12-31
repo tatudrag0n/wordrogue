@@ -309,11 +309,17 @@ export class SenPad {
     } catch { /* 初回位置は出なくても支障はない */ }
     try {
       const r = anchor.getBoundingClientRect();
-      const h = menu.getBoundingClientRect?.().height || 0;
+      const rect = menu.getBoundingClientRect?.() || {};
+      const h = rect.height || 0;
+      const w = rect.width || 0;
       const below = (r.bottom ?? 0) + 6;
-      const top = (h && below + h > (window.innerHeight || 0))
+      let top = (h && below + h > (window.innerHeight || 0))
         ? Math.max(4, (r.top ?? 0) - h - 6) : below;
-      menu.style.left = `${Math.max(4, Math.round(r.left ?? 0))}px`;
+      // 画面の右端・下端で見切れないよう、最後に画面内へ寄せる。
+      if (h && window.innerHeight) top = Math.min(top, Math.max(4, window.innerHeight - h - 4));
+      let left = Math.max(4, Math.round(r.left ?? 0));
+      if (w && window.innerWidth) left = Math.min(left, Math.max(4, window.innerWidth - w - 4));
+      menu.style.left = `${left}px`;
       menu.style.top = `${Math.round(top)}px`;
     } catch { /* 位置が取れなければそのまま */ }
     this.pickerEl = menu;

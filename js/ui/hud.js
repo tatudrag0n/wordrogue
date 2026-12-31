@@ -3,11 +3,11 @@
 // ============================================================================
 
 import { $, el, clear, clamp, fmtNum, fmtTime } from '../core/util.js';
-import { KIND_LABEL, canCraftFrom } from '../data/weapons.js?v=3.04';
-import { WORDS, CATEGORIES } from '../data/words.js?v=3.04';
+import { KIND_LABEL, canCraftFrom } from '../data/weapons.js?v=3.05';
+import { WORDS, CATEGORIES } from '../data/words.js?v=3.05';
 import { statRows } from '../game/stats.js';
 import { FX_LABEL, fxLine as makeFxLine, weaponTags } from './labels.js';
-import { hudAlert, hudNext, choicePreview } from './ux.js?v=3.04';
+import { hudAlert, hudNext, choicePreview } from './ux.js?v=3.05';
 
 export class Hud {
   constructor() {
@@ -333,6 +333,8 @@ export class Hud {
   renderChoices(run, onPick) {
     this._onPick = onPick || this._onPick;
     const c = run.pendingChoices && run.pendingChoices[0];
+    // 3択中は上部ボタン (ポーズ・鍛冶・辞書) が押せないことを見た目でも示す。
+    this.root?.classList.toggle('choosing', !!c);
     if (!c) {
       this.choiceBox.hidden = true;
       if (this.choiceVeil) this.choiceVeil.hidden = true;

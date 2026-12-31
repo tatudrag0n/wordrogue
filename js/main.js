@@ -2,23 +2,23 @@
 // ワードローグ — 起動とメインループ
 // ============================================================================
 
-import { $, clamp } from './core/util.js?v=3.04';
-import { Input } from './core/input.js?v=3.04';
-import { Audio } from './core/audio.js?v=3.04';
-import { Save } from './core/save.js?v=3.04';
-import { submitScore } from './core/net.js?v=3.04';
-import { Run } from './game/run.js?v=3.04';
-import { Renderer } from './ui/render.js?v=3.04';
-import { GLPresenter } from './ui/glpresenter.js?v=3.04';
-import { normalizeRenderMode, decideRenderMode } from './core/rendermode.js?v=3.04';
-import { Hud } from './ui/hud.js?v=3.04';
-import { Forge } from './ui/forge.js?v=3.04';
-import { Menus } from './ui/menus.js?v=3.04';
-import { installUx, applyDisplaySettings, hudAlert, hudNext, announce } from './ui/ux.js?v=3.04';
+import { $, clamp } from './core/util.js?v=3.05';
+import { Input } from './core/input.js?v=3.05';
+import { Audio } from './core/audio.js?v=3.05';
+import { Save } from './core/save.js?v=3.05';
+import { submitScore } from './core/net.js?v=3.05';
+import { Run } from './game/run.js?v=3.05';
+import { Renderer } from './ui/render.js?v=3.05';
+import { GLPresenter } from './ui/glpresenter.js?v=3.05';
+import { normalizeRenderMode, decideRenderMode } from './core/rendermode.js?v=3.05';
+import { Hud } from './ui/hud.js?v=3.05';
+import { Forge } from './ui/forge.js?v=3.05';
+import { Menus } from './ui/menus.js?v=3.05';
+import { installUx, applyDisplaySettings, hudAlert, hudNext, announce } from './ui/ux.js?v=3.05';
 
-import { STAGES } from './data/stages.js?v=3.04';
-import { dailyRng } from './core/daily.js?v=3.04';
-import { WORDS, makeWord, CONNECTOR_SET, segment } from './data/words.js?v=3.04';
+import { STAGES } from './data/stages.js?v=3.05';
+import { dailyRng } from './core/daily.js?v=3.05';
+import { WORDS, makeWord, CONNECTOR_SET, segment } from './data/words.js?v=3.05';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // 状態
@@ -590,6 +590,10 @@ function toggleForge() {
 }
 function pauseRun() {
   if (app.mode !== 'play' || !app.run) return false;
+  // 3択表示中はポーズを開けない。ドラッグを離した勢いのクリックや
+  // Esc でポーズが3択の上に重なると、語が選べなくなる (3.03の450ms
+  // ガードをすり抜ける経路があった)。選んでから止める。
+  if (app.run.pendingChoices?.length) return false;
   hudAlert('', 'warn', 0);
   if (app.hud) app.hud._dangerShown = '';
   app.input?.clear?.();
@@ -687,6 +691,8 @@ function toggleDict() {
     }
     return;
   }
+  // 3択表示中は辞書も開けない (ポーズ・鍛冶と同じ。3択を裏に残さない)。
+  if (app.mode === 'play' && app.run?.pendingChoices?.length) return;
   app.menus.show('dict');
   if (app.mode === 'play' || app.mode === 'forge' || app.mode === 'pause') {
     app.dictFrom = app.mode;

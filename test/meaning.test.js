@@ -679,5 +679,36 @@ sec('監査: 接続詞の意味差');
   console.log(`  7 件を確認 / 不一致 ${bad.length}`);
 }
 
+sec('属性語＋の＋武器語と、武器語なし文の理由');
+{
+  const blank = (spec) => {
+    const w = new WeaponInst('blank', 1);
+    for (const [t, c] of spec) { w.sentence.push(makeWord(t)); if (c) w.sentence.setConnAt(w.sentence.count - 1, c); }
+    return w.resolve(ps);
+  };
+  const bad = [];
+  // 属性語＋の＋武器語は成立する (鉄の弓・炎の鋸)。
+  if (!blank([['鉄', 'の'], ['弓']]).active) bad.push('「鉄の弓」が成立しない');
+  if (!blank([['炎', 'の'], ['鋸']]).active) bad.push('「炎の鋸」が成立しない');
+  // 空の枠に基本武器の語だけでも成立する。
+  if (!blank([['弓']]).active) bad.push('空枠の「弓」単独が成立しない');
+  // 武器語なし文の理由は、足りないものが読み取れる文面にする。
+  const zanTetsu = blank([['斬'], ['鉄']]);
+  if (zanTetsu.active) bad.push('「斬鉄」が武器になっている');
+  if (!zanTetsu.reasonText.includes('武器語がない') || !zanTetsu.reasonText.includes('語幹')) {
+    bad.push(`「斬鉄」の理由が具体でない: ${zanTetsu.reasonText}`);
+  }
+  const seiKori = blank([['聖'], ['氷']]);
+  if (!seiKori.reasonText.includes('武器語も動詞もない')) {
+    bad.push(`「聖氷」の理由が具体でない: ${seiKori.reasonText}`);
+  }
+  const zanOnly = blank([['斬']]);
+  if (!zanOnly.reasonText.includes('武器語を入れる')) {
+    bad.push(`「斬」単独の理由が具体でない: ${zanOnly.reasonText}`);
+  }
+  ok(!bad.length, `属性＋の＋武器語と理由文: ${bad.join(' / ')}`);
+  console.log(`  6 件を確認 / 不一致 ${bad.length}`);
+}
+
 console.log(`\n---- 合格 ${pass} / 不合格 ${fail} ----`);
 process.exit(fail ? 1 : 0);

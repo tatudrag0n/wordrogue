@@ -7,9 +7,9 @@
 
 import { TAU, clamp, dist2, rng } from '../core/util.js';
 import { makeBullet, makeField, ensureHitSet, hitsEnemy, cutEnemyWords, applyKnock } from './entities.js';
-import { ELEMENTS, elementPalette } from '../data/words.js?v=2.86';
-import { VERB_SLASH_STYLE, KIND_SHAPE, SUB_ACTION_MUL, SUB_ACTION_DELAY } from '../data/weapons.js?v=2.86';
-import { startWeaponMotion, syncMotionShape } from './motions.js?v=2.86';
+import { ELEMENTS, elementPalette } from '../data/words.js?v=2.87';
+import { VERB_SLASH_STYLE, KIND_SHAPE, SUB_ACTION_MUL, SUB_ACTION_DELAY } from '../data/weapons.js?v=2.87';
+import { startWeaponMotion, syncMotionShape } from './motions.js?v=2.87';
 
 /** 秒間あたりの攻撃回数からクールダウンを計算。 */
 const cdOf = (rate) => 1 / Math.max(0.05, rate);
@@ -111,6 +111,121 @@ function elementHitFx(run, e, el, crit, elSub = null) {
 }
 
 /**
+ * 属性は色替えではなく挙動を変える。武器の形はそのままに、
+ * 属性らしい追加の振る舞いを小さく重ねる (威力は主攻撃の数割まで)。
+ * 風=突風で押し出す+小竜巻 / 炎=炎柱の場 / 氷=凍結+氷片 / 雷=落雷連鎖 /
+ * 水=押し波 / 闇=吸い込む渦 / 聖=光柱 / 毒=毒霧 / 土=衝撃波 / 鉄=鉄片 /
+ * 血=吸血の飛沫 / 草=根の減速場 / 金=硬貨の跳弾。
+ */
+function elementBehavior(run, wi, st, aim, kind, el, elInfo) {
+  if (!el || el === 'none') return;
+  const p = run.player;
+  const tgt = run.nearestEnemy(p.x, p.y);
+  const fx = tgt ? tgt.x : p.x + Math.cos(aim) * 130;
+  const fy = tgt ? tgt.y : p.y + Math.sin(aim) * 130;
+  const small = { ...st, dmg: st.dmg * 0.35 };
+  switch (el) {
+    case 'wind': {
+      for (const e of run.enemies) {
+        if (e.dead) continue;
+        const d = Math.hypot(e.x - p.x, e.y - p.y);
+        if (d > 220) continue;
+        const a = Math.atan2(e.y - p.y, e.x - p.x);
+        e.vx += Math.cos(a) * 260; e.vy += Math.sin(a) * 260;
+      }
+      const b = makeBullet({ x: p.x, y: p.y, vx: Math.cos(aim) * 230, vy: Math.sin(aim) * 230,
+        r: 15 * st.size, size: st.size, dmg: st.dmg * 0.3, life: 1.1, pierce: 99,
+        continuous: true, element: el, color: elInfo.color, shape: 'gust', kindName: 'gale' });
+      b.st = small; b.wi = wi; b.tickCd = 0; run.bullets.push(b);
+      break;
+    }
+    case 'fire':
+      run.fields.push(makeField(fx, fy, 62 * st.size, st.dmg * 0.45,
+        { wid: st.wid, wname: st.wname, life: 1.6, element: el, burn: Math.max(st.burn || 0, 2) }));
+      run.burst(fx, fy, 14, elInfo.color, { spd: 90, spdMin: 20, life: 0.55, r: 3, shape: 'ember', drag: 2, grav: -160 });
+      break;
+    case 'ice':
+      for (const e of run.enemies) {
+        if (!e.dead && dist2(e.x, e.y, fx, fy) < 110 ** 2) {
+          run.damage(e, { ...small, freeze: 0.45, chill: 0.4 }, { element: el });
+        }
+      }
+      run.burst(fx, fy, 12, elInfo.color, { spd: 230, spdMin: 60, life: 0.45, r: 2.2, shape: 'crystal', drag: 3, grav: 420 });
+      break;
+    case 'thunder': {
+      run.lightnings.push({ x1: fx, y1: fy - 300, x2: fx, y2: fy, life: 0.2, maxLife: 0.2, color: elInfo.color, el });
+      const near = run.enemies.filter((e) => !e.dead && dist2(e.x, e.y, fx, fy) < 240 ** 2)
+        .sort((a, b) => dist2(a.x, a.y, fx, fy) - dist2(b.x, b.y, fx, fy)).slice(0, 3);
+      let px = fx, py = fy;
+      for (const e of near) {
+        run.lightnings.push({ x1: px, y1: py, x2: e.x, y2: e.y, life: 0.18, maxLife: 0.18, color: elInfo.color, el });
+        run.damage(e, { ...small, shock: 0.25 }, { element: el });
+        px = e.x; py = e.y;
+      }
+      break;
+    }
+    case 'water': {
+      const b = makeBullet({ x: p.x, y: p.y, vx: Math.cos(aim) * 270, vy: Math.sin(aim) * 270,
+        r: 20 * st.size, size: st.size, dmg: st.dmg * 0.4, life: 1.0, pierce: 99,
+        knock: (st.knock || 0) + 160, element: el, color: elInfo.color, shape: 'wave', kindName: 'tide' });
+      b.st = small; b.wi = wi; run.bullets.push(b);
+      break;
+    }
+    case 'dark':
+      run.rings.push({ x: fx, y: fy, spiral: true, inward: true, turns: 2.2, baseAim: aim,
+        reach: 130 * st.size, life: 0.55, maxLife: 0.55, color: elInfo.color, el, st: { ...small }, hit: new Set() });
+      break;
+    case 'light':
+      run.lightnings.push({ x1: fx, y1: fy - 340, x2: fx, y2: fy, life: 0.26, maxLife: 0.26, color: elInfo.color, el });
+      run.rings.push({ x: fx, y: fy, r: 54 * st.size, life: 0.3, maxLife: 0.3, color: elInfo.color, el, hit: new Set(), thin: true });
+      for (const e of run.enemies) {
+        if (!e.dead && dist2(e.x, e.y, fx, fy) < 80 ** 2) run.damage(e, small, { element: el });
+      }
+      break;
+    case 'poison':
+      run.fields.push(makeField(fx, fy, 66 * st.size, st.dmg * 0.4,
+        { wid: st.wid, wname: st.wname, life: 2.2, element: el, poison: Math.max(st.poison || 0, 2) }));
+      break;
+    case 'earth':
+      run.rings.push({ x: p.x, y: p.y, r: 120 * st.size, life: 0.32, maxLife: 0.32, color: elInfo.color, el, hit: new Set(), thin: true });
+      for (const e of run.enemies) {
+        if (e.dead) continue;
+        const d = Math.hypot(e.x - p.x, e.y - p.y);
+        if (d < 150) { const a = Math.atan2(e.y - p.y, e.x - p.x); e.vx += Math.cos(a) * 300; e.vy += Math.sin(a) * 300; }
+      }
+      run.shake(2.5);
+      break;
+    case 'steel':
+      for (let i = 0; i < 4; i++) {
+        const a = aim + (i - 1.5) * 0.16;
+        const b = makeBullet({ x: p.x, y: p.y, vx: Math.cos(a) * 620, vy: Math.sin(a) * 620,
+          r: 3 * st.size, size: st.size, dmg: st.dmg * 0.25, life: 0.7, pierce: 2,
+          element: el, color: elInfo.color, shape: 'shard', kindName: 'shot' });
+        b.st = small; b.wi = wi; run.bullets.push(b);
+      }
+      break;
+    case 'blood':
+      if (tgt) run.damage(tgt, { ...small, lifesteal: Math.max(st.lifesteal || 0, 0.08) }, { element: el });
+      run.burst(fx, fy, 10, elInfo.color, { spd: 190, spdMin: 50, life: 0.45, r: 2.6, shape: 'ink', drag: 3, grav: 320 });
+      break;
+    case 'nature':
+      run.fields.push(makeField(fx, fy, 70 * st.size, st.dmg * 0.3,
+        { wid: st.wid, wname: st.wname, life: 1.8, element: el, chill: 0.45 }));
+      break;
+    case 'gold':
+      for (let i = 0; i < 3; i++) {
+        const a = aim + (i - 1) * 0.3;
+        const b = makeBullet({ x: p.x, y: p.y, vx: Math.cos(a) * 520, vy: Math.sin(a) * 520,
+          r: 4 * st.size, size: st.size, dmg: st.dmg * 0.3, life: 1.0, pierce: 0, bounce: 2, bounceLeft: 2,
+          element: el, color: elInfo.color, shape: 'orb', kindName: 'shot' });
+        b.st = small; b.wi = wi; run.bullets.push(b);
+      }
+      break;
+    default: break;
+  }
+}
+
+/**
  * 武器を 1 回発動させる。
  * @param {object} run
  * @param {object} wi WeaponInst
@@ -145,7 +260,8 @@ export function fireWeapon(run, wi, res) {
   p.castEl = el;
   p.castElSub = res.subElement || null;
   p.castKind = kind;
-  run.audio.cast?.(el, kind, wi.def.id);
+  // 攻撃SEは打撃フレームで1回だけ。doX 内の音は止めて二重鳴りを防ぐ。
+  run.audio.weapon?.(kind, res.tail || wi.def.tail || '', el);
 
   // 攻撃の見た目。weaponTick が予備動作を先に始めていれば、それを
   // 打撃の瞬間へ進める。直接 fireWeapon を呼ぶテストでは、その場で
@@ -167,7 +283,9 @@ export function fireWeapon(run, wi, res) {
     wi.motion.elapsed = Math.max(wi.motion.elapsed, wi.motion.impactAt);
   }
 
-  dispatchKind(run, wi, st, aim, kind, el, elInfo);
+  run.audio.suppress = true;
+  try { dispatchKind(run, wi, st, aim, kind, el, elInfo); } finally { run.audio.suppress = false; }
+  elementBehavior(run, wi, st, aim, kind, el, elInfo);
 
   // 属性融合。主攻撃のあと、融合した振る舞いが続く (蒸気の雲・爆発・
   // 広がる感電・炎や冷気の場)。融合の定義は data/fusion.js、主攻撃側の
@@ -625,12 +743,13 @@ function doWave(run, wi, st, aim, el, elInfo) {
 // 突き。細長い槍で正面を一直線に穿つ。斬撃の扇でも射撃の弾でもない。
 function doThrust(run, wi, st, aim, el, elInfo) {
   const p = run.player;
-  const reach = st.range * 1.5 * st.size;
+  const isDragon = (wi.tail || wi.def.tail) === '矛';
+  const reach = st.range * (isDragon ? 1.9 : 1.5) * st.size;
   const speed = Math.max(600, st.speed || 400) * 1.4;
   const b = makeBullet({
     x: p.x + Math.cos(aim) * 12, y: p.y + Math.sin(aim) * 12,
     vx: Math.cos(aim) * speed, vy: Math.sin(aim) * speed,
-    r: 4 * st.size, size: st.size, dmg: st.dmg,
+    r: (isDragon ? 7 : 4) * st.size, size: st.size, dmg: st.dmg,
     life: 0.7, pierce: st.pierce + 3, element: el, color: elInfo.color,
     shape: 'lance', kindName: 'shot',
   });
@@ -640,6 +759,13 @@ function doThrust(run, wi, st, aim, el, elInfo) {
   if (motion) syncMotionShape(motion, reach * 0.6, 0.5);
   run.slashes.push({ x: p.x, y: p.y, a: aim, r: reach * 0.6, arc: 0.5, life: 0.2, maxLife: 0.2, color: elInfo.color, el, elSub: st.elSub || null, thrust: true, motion, hit: new Set() });
   hitSector(run, p.x, p.y, aim, reach * 0.6, 0.5, st, el, run.slashes.at(-1).hit);
+  if (isDragon) {
+    // 龍撃。穂先の先で衝撃の輪が開く。
+    run.rings.push({ x: p.x + Math.cos(aim) * reach * 0.8, y: p.y + Math.sin(aim) * reach * 0.8,
+      r: 46 * st.size, life: 0.3, maxLife: 0.3, color: elInfo.color, el, hit: new Set(), thin: true });
+    run.burst(p.x + Math.cos(aim) * reach * 0.8, p.y + Math.sin(aim) * reach * 0.8, 12, elInfo.color,
+      { a: aim, spread: 0.9, spd: 300, spdMin: 80, life: 0.35, r: 2.4, shape: 'spark', drag: 5 });
+  }
   p.vx += Math.cos(aim) * 60; p.vy += Math.sin(aim) * 60;
   run.burst(p.x + Math.cos(aim) * reach * 0.5, p.y + Math.sin(aim) * reach * 0.5, 5, elInfo.color, { a: aim, spread: 0.3, spd: 300, spdMin: 100, life: 0.2, r: 1.6, shape: 'spark', drag: 6 });
   run.audio.tone({ freq: 700, type: 'triangle', dur: 0.1, vol: 0.06, slide: 1.8 });
@@ -1029,6 +1155,16 @@ function doWhip(run, wi, st, aim, el, elInfo) {
       hit: new Set(),
     });
   }
+  // 鎖は鞭と違い、巻き込んだ敵を手元へ引き寄せる (鎖縛)。
+  if ((wi.tail || wi.def.tail) === '鎖') {
+    for (const e of run.enemies) {
+      if (e.dead) continue;
+      const d = Math.hypot(e.x - p.x, e.y - p.y);
+      if (d > reach || d < 60) continue;
+      const a = Math.atan2(p.y - e.y, p.x - e.x);
+      e.vx += Math.cos(a) * 340; e.vy += Math.sin(a) * 340;
+    }
+  }
   run.audio.slash();
   // 渦の口火。手元がふくらんでから、鞭が伸びていく。
   run.rings.push({
@@ -1107,8 +1243,16 @@ function doDual(run, wi, st, aim, el, elInfo) {
 // ─────────────────────────────────────────────────────────────────────────────
 function doShot(run, wi, st, aim, boomerang, el, elInfo) {
   const p = run.player;
-  const n = Math.max(1, Math.round(st.count || 1));
-  const spread = st.spread || 0;
+  // 同じ射撃でも武器で形を変える。銃=3点バースト / 針=多重針の扇 /
+  // 玉=跳弾 / 球=分裂する大玉 / 弓=貫通矢 (kind pierce)。
+  const tail = wi.tail || wi.def.tail || '';
+  let n = Math.max(1, Math.round(st.count || 1));
+  let spread = st.spread || 0;
+  let dmgMul = 1, shapeOverride = null, bounceAdd = 0, pierceAdd = 0, rMul = 1;
+  if (!boomerang && tail === '銃') { n = Math.max(3, n); spread = Math.max(spread, 0.09); dmgMul = 0.5; }
+  else if (!boomerang && tail === '針') { n = Math.max(5, n + 3); spread = Math.max(spread, 0.55); dmgMul = 0.42; shapeOverride = 'shard'; pierceAdd = 2; rMul = 0.55; }
+  else if (!boomerang && tail === '玉') { bounceAdd = 3; shapeOverride = 'orb'; }
+  else if (!boomerang && tail === '球') { shapeOverride = 'orb'; rMul = 1.7; }
   const speed = Math.max(500, st.speed || 300);
 
   for (let i = 0; i < n; i++) {
@@ -1119,20 +1263,21 @@ function doShot(run, wi, st, aim, boomerang, el, elInfo) {
       y: p.y + Math.sin(a) * 14,
       vx: Math.cos(a) * speed,
       vy: Math.sin(a) * speed,
-      r: 5 * st.size,
+      r: 5 * st.size * rMul,
       size: st.size,
+      dmg: st.dmg * dmgMul,
       life: boomerang ? 4 : 2.2,
-      pierce: st.pierce,
+      pierce: st.pierce + pierceAdd,
       explode: st.explode,
       burn: st.burn, poison: st.poison, chill: st.chill, shock: st.shock, freeze: st.freeze,
       knock: st.knock,
       split: st.split, splitDmg: st.dmg,
-      bounce: st.bounce, bounceLeft: st.bounce,
+      bounce: (st.bounce || 0) + bounceAdd, bounceLeft: (st.bounce || 0) + bounceAdd,
       homing: st.homing,
       boomerang,
       range: boomerang ? 260 : 0,
       element: el,
-      shape: boomerang ? 'blade' : (st.shape || 'shot'),
+      shape: boomerang ? 'blade' : (shapeOverride || st.shape || 'shot'),
       color: elInfo.color,
       kindName: boomerang ? 'boomerang' : 'shot',
     });

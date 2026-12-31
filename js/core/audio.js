@@ -132,6 +132,7 @@ export class Audio {
 
   /** 単音を鳴らす。space は薄く返す余韻の量 (0..1)。 */
   tone({ freq = 440, type = 'square', dur = 0.12, vol = 0.2, slide = 0, delay = 0, dest = null, space = 0 }) {
+    if (this.suppress) return;
     if (!this.on) return;
     const t0 = this.ctx.currentTime + delay;
     const osc = this.ctx.createOscillator();
@@ -152,7 +153,7 @@ export class Audio {
 
   /** ノイズを鳴らす。space は薄く返す余韻の量 (0..1)。 */
   noise({ dur = 0.15, vol = 0.2, hp = 200, lp = 8000, delay = 0, space = 0 }) {
-    if (!this.on) return;
+    if (!this.on || this.suppress) return;
     const t0 = this.ctx.currentTime + delay;
     const src = this.ctx.createBufferSource();
     src.buffer = this._noise;
@@ -192,6 +193,7 @@ export class Audio {
   }
 
   playMedia(name, rate = 1) {
+    if (this.suppress) return true;
     const buf = this._mediaBuffers[name];
     if (!buf || !this.on) return false;
     const key = name; // 音程が変わっても間引きは同じ音として数える
@@ -301,6 +303,43 @@ export class Audio {
    * @param {string} el 属性
    * @param {string} kind 攻撃の型 (slash / shot / bomb / beam …)
    */
+  /**
+   * 攻撃SEは1回だけ、打撃フレーム (fireWeapon) で鳴らす。
+   * 武器ごとに音を割り当て、属性は音程でだけ色付ける。
+   * doX 側の音は suppress で止めるので二重にずれて鳴らない。
+   */
+  weapon(kind = 'slash', tail = '', el = 'none') {
+    if (!this.on) return;
+    const MAP = {
+      '槌': ['hit_heavy', 0.62], '斧': ['hit_heavy', 0.78], '拳': ['hit_heavy', 1.25],
+      '鞭': ['cast_wind', 1.15], '鎖': ['hit_ring', 0.8], '銃': ['cast_gun', 1],
+      '弓': ['cast_arrow', 1], '鋏': ['hit_sharp', 1.5], '鋸': ['cast_earth', 1.35],
+      '爪': ['slash', 1.45], '牙': ['hit_sharp', 0.9], '針': ['cast_shot', 1.6],
+      '杖': ['cast_dark', 1], '槍': ['cast_thrust', 1.15], '矛': ['cast_thrust', 0.85],
+      '剣': ['slash', 0.9], '刀': ['slash', 1.2], '刃': ['slash', 1.1],
+      '弾': ['cast_fire', 0.9], '壁': ['cast_earth', 0.7], '環': ['cast_gold', 1.1],
+      '光': ['cast_thunder', 1.3], '雷': ['cast_thunder', 1], '還': ['cast_wind', 1.3],
+      '球': ['cast_dark', 1.2], '玉': ['hit_coin', 1.1],
+    };
+    const KIND = {
+      slash: ['slash', 1], sweep: ['slash', 0.85], thrust: ['cast_thrust', 1],
+      smash: ['hit_heavy', 0.8], quake: ['hit_heavy', 0.62], whip: ['cast_wind', 1.1],
+      flurry: ['slash', 1.4], snip: ['hit_sharp', 1.5], grind: ['cast_earth', 1.3],
+      reap: ['hit_sharp', 0.9], dual: ['hit_heavy', 1.2], shot: ['cast_shot', 1],
+      pierce: ['cast_arrow', 1], shard: ['cast_shot', 1.4], shadow: ['cast_dark', 1],
+      bomb: ['cast_fire', 0.9], chain: ['cast_thunder', 1], beam: ['cast_thunder', 1.3],
+      aura: ['cast_earth', 0.7], orbit: ['cast_gold', 1.1], boomerang: ['cast_wind', 1.3],
+      helper: ['cast_dark', 1.2], flame: ['cast_fire', 1], blaze: ['cast_fire', 1],
+      gust: ['cast_wind', 1], gale: ['cast_wind', 0.9], nova: ['cast_ice', 1],
+      bolt: ['cast_thunder', 1.1], tide: ['cast_water', 1], wave: ['cast_water', 0.9],
+      spray: ['cast_water', 1.2], rain: ['cast_water', 1.1], venom: ['hit_soft', 0.8],
+      vortex: ['cast_dark', 0.9], void: ['cast_dark', 0.8], meteor: ['cast_fire', 0.75],
+    };
+    const [name, rate] = MAP[tail] || KIND[kind] || ['slash', 1];
+    if (this.playMedia(name, rate * (this._castElemRate[el] || 1))) return;
+    this.cast(el, kind, '');
+  }
+
   cast(el = 'none', kind = 'shot', weaponId = '') {
     if (!this.on) return;
     const base = this._castWeapon[weaponId] || this._castKind[kind] || 'cast_shot';

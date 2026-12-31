@@ -4157,7 +4157,7 @@ html, body {
    巨大漢字は本物の筆文字 (Yuji Syuku サブセット、OFL) */
 @font-face {
   font-family: 'Yuji Syuku';
-  src: url('../assets/fonts/yuji-syuku-subset.woff2?v=2.87') format('woff2');
+  src: url('../assets/fonts/yuji-syuku-subset.woff2?v=2.88') format('woff2');
   font-weight: 400; font-display: swap;
 }
 :root { --brush: 'Yuji Syuku', var(--serif-jp); }

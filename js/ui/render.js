@@ -5,12 +5,12 @@
 // ============================================================================
 
 import { TAU, clamp, lerp, dist2 } from '../core/util.js';
-import { ELEMENTS, blendElementPalette } from '../data/words.js?v=2.87';
-import { FUSION_PALETTES } from '../data/fusion.js?v=2.87';
-import { KIND_GLYPH } from '../data/weapons.js?v=2.87';
-import { motionPose, crescentGeom, wrapAngle } from '../game/motions.js?v=2.87';
-import { initialQuality, decideQuality, effectiveDpr, particleCapFor, decorFor, decalCapFor, lightBudgetFor } from '../core/quality.js?v=2.87';
-import { groundMaterialFor, materialDetailFor, materialSeedFor, generateGroundTexture, inkPlan } from './materials.js?v=2.87';
+import { ELEMENTS, blendElementPalette } from '../data/words.js?v=2.88';
+import { FUSION_PALETTES } from '../data/fusion.js?v=2.88';
+import { KIND_GLYPH } from '../data/weapons.js?v=2.88';
+import { motionPose, crescentGeom, wrapAngle } from '../game/motions.js?v=2.88';
+import { initialQuality, decideQuality, effectiveDpr, particleCapFor, decorFor, decalCapFor, lightBudgetFor } from '../core/quality.js?v=2.88';
+import { groundMaterialFor, materialDetailFor, materialSeedFor, generateGroundTexture, inkPlan } from './materials.js?v=2.88';
 
 const NO_GHOSTS = [];
 
@@ -51,34 +51,34 @@ export class Renderer {
     if (typeof Image !== 'undefined') {
       const img = new Image();
       img.onload = () => { this._heroImg = img; };
-      img.src = 'assets/hero.webp?v=2.87';
+      img.src = 'assets/hero.webp?v=2.88';
       const wimg = new Image();
       wimg.onload = () => { this._weaponImg = wimg; };
-      wimg.src = 'assets/weapons.webp?v=2.87';
+      wimg.src = 'assets/weapons.webp?v=2.88';
       const rimg = new Image();
       rimg.onload = () => { this._heroRunImg = rimg; };
-      rimg.src = 'assets/hero-run.webp?v=2.87';
+      rimg.src = 'assets/hero-run.webp?v=2.88';
       const aimg = new Image();
       aimg.onload = () => { this._heroAttackImg = aimg; };
-      aimg.src = 'assets/hero-attack.webp?v=2.87';
+      aimg.src = 'assets/hero-attack.webp?v=2.88';
       const eimg = new Image();
       eimg.onload = () => { this._enemyImg = eimg; };
-      eimg.src = 'assets/enemies.webp?v=2.87';
+      eimg.src = 'assets/enemies.webp?v=2.88';
       const eimg2 = new Image();
       eimg2.onload = () => { this._enemyImg2 = eimg2; };
-      eimg2.src = 'assets/enemies2.webp?v=2.87';
+      eimg2.src = 'assets/enemies2.webp?v=2.88';
       const bimg = new Image();
       bimg.onload = () => { this._bossImg = bimg; };
-      bimg.src = 'assets/bosses.webp?v=2.87';
+      bimg.src = 'assets/bosses.webp?v=2.88';
       const fbimg = new Image();
       fbimg.onload = () => { this._finalBossImg = fbimg; };
-      fbimg.src = 'assets/finalbosses.webp?v=2.87';
+      fbimg.src = 'assets/finalbosses.webp?v=2.88';
       this._heroSheets = {};
       for (const [key, file] of [['back', 'hero-attack-back'], ['side', 'hero-attack-side'],
         ['thrust', 'hero-thrust'], ['ranged', 'hero-ranged'], ['heavy', 'hero-heavy'], ['whip', 'hero-whip'], ['claw', 'hero-claw'], ['tool', 'hero-tool'], ['staff', 'hero-staff']]) {
         const im = new Image();
         im.onload = () => { this._heroSheets[key] = im; };
-        im.src = 'assets/' + file + '.webp?v=2.87';
+        im.src = 'assets/' + file + '.webp?v=2.88';
       }
     }
     this.resize();
@@ -3880,7 +3880,7 @@ export class Renderer {
     const c = el === 'none' ? (b.color || '#6b7383') : pal.mid;
     const r = Math.max(2, b.r);
     const sp = Math.hypot(b.vx, b.vy);
-    const ang = sp > 1 ? Math.atan2(b.vy, b.vx) : 0;
+    const ang = sp > 1 ? Math.atan2(b.vy, b.vx) : (b.angle || 0);
     const shape = b.shape || (b.kindName === 'bomb' ? 'bomb' : 'shot');
     const pierce = Math.min(3, b.pierce > 0 ? b.pierce : 0);
     const layers = this.elLayers();
@@ -4092,73 +4092,99 @@ export class Renderer {
         g.beginPath(); g.arc(Math.cos(a) * R, Math.sin(a) * R, r * 0.28, 0, TAU); g.fill();
       }
     } else if (shape === 'spike') {
-      // 槌の地走り。黄色い三角形は全廃し、墨の岩塊が地面を割って隆起する形に。
-      // 黒い岩の稜線 + 朱の亀裂 + 土煙 + 破片。属性は亀裂の色と形で見せる
-      // (雷は稲妻が岩を伝い、炎は亀裂が燃え、氷は白く凍る)。
+      // 槌の地走り。隆起する岩塊ではなく、平らな地面に亀裂が走る。
+      // 墨の割れ目が衝撃の向き (局所 +x) へ伸び、割れ目から朱が光る。
+      // 土煙は薄く平らに、破片は地面の上に小さく散るだけ。
+      // 属性差: 雷は亀裂を稲妻が伝い、風は割れ目の上を流れが走る。
       const seed = (b.uid || 1) * 0.6180339887;
       const j = (k) => Math.sin(seed * (k + 3) * 7.13) * 0.5;
-      const H = r * (2.5 + j(1) * 0.5);
-      const W = r * 1.35;
-      // 土煙。根元に灰の楕円を重ねる。
-      g.globalAlpha = 0.32; g.fillStyle = '#8a8378';
-      g.beginPath(); g.ellipse(0, r * 0.18, W * 1.5, r * 0.55, 0, 0, TAU); g.fill();
-      g.globalAlpha = 0.22;
-      g.beginPath(); g.ellipse(-W * 0.7, r * 0.05, W * 0.8, r * 0.42, 0, 0, TAU); g.fill();
-      g.beginPath(); g.ellipse(W * 0.75, r * 0.08, W * 0.7, r * 0.38, 0, 0, TAU); g.fill();
-      // 岩塊。左右非対称の稜線で、ベタ塗り三角形に見せない。
-      g.globalAlpha = 1; g.fillStyle = '#17130f';
+      const prog = b.maxLife ? Math.min(1, Math.max(0, 1 - b.life / b.maxLife)) : 0.3;
+      const open = Math.min(1, prog / 0.18);            // 割れ目が開く
+      const fade = prog > 0.7 ? Math.max(0, 1 - (prog - 0.7) / 0.3) : 1;
+      const L = r * 1.25;                               // 隣の節と重なって一本の亀裂になる
+      const W = r * (0.27 + Math.abs(j(1)) * 0.1) * open * (1.5 - 0.7 * (b.segFrac || 0)); // 起点で太く先へ細る
+      g.globalAlpha = fade;
+      // 土煙。平らで薄い楕円を割れ目の両脇にだけ置く (盛り上げない)。
+      g.globalAlpha = 0.16 * fade; g.fillStyle = '#8a8378';
+      g.beginPath(); g.ellipse(-L * 0.3, -r * 0.55, L * 0.85, r * 0.3, 0, 0, TAU); g.fill();
+      g.beginPath(); g.ellipse(L * 0.35, r * 0.55, L * 0.75, r * 0.26, 0, 0, TAU); g.fill();
+      g.globalAlpha = 0.1 * fade;
+      g.beginPath(); g.ellipse(0, 0, L * 1.15, r * 0.85, 0, 0, TAU); g.fill();
+      // 枝亀裂。本線から斜めに細く走る平らな線。
+      g.globalAlpha = 0.65 * fade; g.strokeStyle = '#17130f'; g.lineCap = 'round';
+      for (let i = 0; i < 2; i++) {
+        const sx = -L * 0.45 + i * L * 0.8 + j(i + 10) * r * 0.3;
+        const dir = i % 2 ? 1 : -1;
+        const bl = r * (0.7 + Math.abs(j(i + 20)) * 0.55);
+        g.lineWidth = Math.max(0.8, r * 0.06);
+        g.beginPath();
+        g.moveTo(sx, j(i + 30) * W * 0.6);
+        g.lineTo(sx + bl * 0.45, dir * bl * 0.55);
+        g.lineTo(sx + bl * (0.7 + j(i + 40) * 0.2), dir * bl);
+        g.stroke();
+        g.lineWidth = Math.max(0.7, r * 0.05);
+        g.beginPath();
+        g.moveTo(sx + bl * 0.45, dir * bl * 0.55);
+        g.lineTo(sx + bl * 0.85, dir * bl * 0.72);
+        g.stroke();
+      }
+      // 割れ目本体。ぎざぎざの黒い裂け目を地面に平らに描く。
+      const pts = [];
+      const seg = 6;
+      for (let i = 0; i <= seg; i++) {
+        const x = -L + (2 * L * i) / seg;
+        const taper = Math.sin((i / seg) * Math.PI) * 0.7 + 0.3;
+        pts.push([x, j(i + 50) * W * 0.9, W * taper * (0.75 + Math.abs(j(i + 60)) * 0.5)]);
+      }
+      g.globalAlpha = fade; g.fillStyle = '#17130f';
       g.beginPath();
-      g.moveTo(-W, r * 0.25);
-      g.lineTo(-W * (0.72 + j(2) * 0.2), -H * 0.38);
-      g.lineTo(-W * 0.3, -H * (0.62 + j(3) * 0.15));
-      g.lineTo(W * j(4) * 0.3, -H);
-      g.lineTo(W * 0.42, -H * (0.55 + j(5) * 0.18));
-      g.lineTo(W * (0.8 + j(6) * 0.15), -H * 0.3);
-      g.lineTo(W, r * 0.25);
+      pts.forEach(([x, y, w], i) => { if (i === 0) g.moveTo(x, y - w); else g.lineTo(x, y - w); });
+      for (let i = seg; i >= 0; i--) g.lineTo(pts[i][0], pts[i][1] + pts[i][2]);
       g.closePath(); g.fill();
-      // 岩の面。右半分を一段明るくして立体を出す。
-      g.fillStyle = '#3a332a';
+      // 朱の光。割れ目の芯を折れ線で光らせる。氷だけ白く凍る。
+      const glow = el === 'ice' ? '#dceef8' : '#d63a1f';
+      g.globalAlpha = 0.9 * fade; g.strokeStyle = glow;
+      g.lineWidth = Math.max(1.1, W * 0.75); g.lineJoin = 'round';
       g.beginPath();
-      g.moveTo(W * j(4) * 0.3, -H);
-      g.lineTo(W * 0.42, -H * (0.55 + j(5) * 0.18));
-      g.lineTo(W * (0.8 + j(6) * 0.15), -H * 0.3);
-      g.lineTo(W, r * 0.25);
-      g.lineTo(W * 0.1, r * 0.25);
-      g.lineTo(W * 0.05, -H * 0.45);
-      g.closePath(); g.fill();
-      // 朱の亀裂。頂点から根元へ折れながら走る。属性色はここだけに使う。
-      const crack = el === 'ice' ? '#e8f2f8' : '#d63a1f'; // 亀裂は朱で統一。属性は形で見せる
-      g.globalAlpha = 0.95; g.strokeStyle = crack;
-      g.lineWidth = Math.max(1.6, r * 0.16); g.lineCap = 'round';
-      g.beginPath();
-      g.moveTo(W * j(4) * 0.3, -H * 0.92);
-      g.lineTo(W * (0.18 + j(7) * 0.2), -H * 0.62);
-      g.lineTo(-W * 0.08, -H * 0.38);
-      g.lineTo(W * 0.14, -H * 0.12);
+      pts.forEach(([x, y], i) => { if (i === 0) g.moveTo(x, y); else g.lineTo(x, y); });
       g.stroke();
-      g.lineWidth = Math.max(1, r * 0.09);
+      g.globalAlpha = 0.95 * fade;
+      g.strokeStyle = el === 'ice' ? '#ffffff' : '#ff8a5c';
+      g.lineWidth = Math.max(0.6, W * 0.3);
       g.beginPath();
-      g.moveTo(W * (0.18 + j(7) * 0.2), -H * 0.62);
-      g.lineTo(W * 0.55, -H * 0.45);
-      g.moveTo(-W * 0.08, -H * 0.38);
-      g.lineTo(-W * 0.5, -H * 0.22);
+      pts.forEach(([x, y], i) => { if (i === 0) g.moveTo(x, y); else g.lineTo(x, y); });
       g.stroke();
-      // 破片。根元まわりに墨の小片を散らす。
-      g.fillStyle = '#17130f';
-      for (let i = 0; i < 5; i++) {
-        const dx = (j(i + 10)) * W * 2.4;
-        const dy = r * 0.1 - Math.abs(j(i + 20)) * r * 0.9;
-        const ds = r * (0.14 + Math.abs(j(i + 30)) * 0.16);
-        g.save(); g.translate(dx, dy); g.rotate(j(i + 40) * 2);
-        g.fillRect(-ds, -ds * 0.6, ds * 2, ds * 1.2);
+      // 破片。地面の上に平らに散る小さい墨片だけ (跳ね上がらせない)。
+      g.globalAlpha = 0.85 * fade; g.fillStyle = '#2a241c';
+      for (let i = 0; i < 6; i++) {
+        const dx = j(i + 70) * L * 2.1;
+        const dy = (i % 2 ? 1 : -1) * r * (0.45 + Math.abs(j(i + 80)) * 0.55);
+        const ds = r * (0.07 + Math.abs(j(i + 90)) * 0.09);
+        g.save(); g.translate(dx, dy); g.rotate(j(i + 100) * 2);
+        g.beginPath();
+        g.moveTo(-ds * 1.6, 0); g.lineTo(-ds * 0.3, -ds); g.lineTo(ds * 1.6, -ds * 0.2); g.lineTo(ds * 0.4, ds * 0.8);
+        g.closePath(); g.fill();
         g.restore();
       }
-      // 雷の槌は稲妻が岩を伝う。
+      // 雷の槌: 稲妻が亀裂の上を伝って走る。
       if (el === 'thunder') {
-        // 稲妻は頂点から上へ短く。岩の輪郭をなぞる黄色い縁にしない。
         const fk = 0.65 + 0.35 * Math.sin(t * 40 + (b.uid || 0) * 1.7) * this.flashK;
-        this.strokeBolt(g, W * j(4) * 0.3, -H * 1.02, W * j(4) * 0.3 + r * 0.5, -H * 1.55,
-          pal, 0.9 * fk, (b.uid || 0) * 0.37 + Math.floor(t * 9), Math.max(1, r * 0.11));
+        this.strokeBolt(g, -L * 0.9, j(3) * W, L * 0.95, j(4) * W,
+          pal, 0.85 * fk * fade, (b.uid || 0) * 0.37 + Math.floor(t * 9), Math.max(0.8, r * 0.07));
+      }
+      // 風の槌: 割れ目の上を流れが衝撃の向きへ走る。
+      if (el === 'wind') {
+        g.globalAlpha = 0.8 * fade; g.strokeStyle = pal.mid || '#3a9a8c';
+        g.lineWidth = Math.max(1.1, r * 0.12); g.lineCap = 'round';
+        for (let i = 0; i < 3; i++) {
+          const yy = (i - 1) * r * 0.5 + j(i + 110) * r * 0.2;
+          const ph = ((t * 2.2 + (b.uid || 0) * 0.37 + i * 0.33) % 1);
+          const sx = -L + ph * L * 1.1;
+          g.beginPath();
+          g.moveTo(sx, yy);
+          g.quadraticCurveTo(sx + L * 0.45, yy - r * 0.22, sx + L * 0.9, yy);
+          g.stroke();
+        }
       }
     } else if (shape === 'shard') {
       const L = r * 3.2, W = r * 0.4;
@@ -4188,7 +4214,7 @@ export class Renderer {
     }
     g.restore();
 
-    if (!detail) return;
+    if (!detail || shape === 'spike') return;
 
     // ── 属性ごとの効果。全属性が固有の「形」を持ち、3 層で描く。
     //    副属性がある場合、芯 (pal.core) と縁 (pal.edge) に副の色が混ざる。

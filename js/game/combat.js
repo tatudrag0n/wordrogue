@@ -7,9 +7,9 @@
 
 import { TAU, clamp, dist2, rng } from '../core/util.js';
 import { makeBullet, makeField, ensureHitSet, hitsEnemy, cutEnemyWords, applyKnock } from './entities.js';
-import { ELEMENTS, elementPalette } from '../data/words.js?v=2.87';
-import { VERB_SLASH_STYLE, KIND_SHAPE, SUB_ACTION_MUL, SUB_ACTION_DELAY } from '../data/weapons.js?v=2.87';
-import { startWeaponMotion, syncMotionShape } from './motions.js?v=2.87';
+import { ELEMENTS, elementPalette } from '../data/words.js?v=2.88';
+import { VERB_SLASH_STYLE, KIND_SHAPE, SUB_ACTION_MUL, SUB_ACTION_DELAY } from '../data/weapons.js?v=2.88';
+import { startWeaponMotion, syncMotionShape } from './motions.js?v=2.88';
 
 /** 秒間あたりの攻撃回数からクールダウンを計算。 */
 const cdOf = (rate) => 1 / Math.max(0.05, rate);
@@ -897,7 +897,7 @@ function doVoid(run, wi, st, aim, el, elInfo) {
   run.audio.tone({ freq: 220, type: 'sine', dur: 0.2, vol: 0.06, slide: -0.5 });
 }
 
-// 地走り。正面へ岩の棘が順に隆起する。
+// 地走り。正面へ地面の亀裂が順に走る。
 // 棘は足元近くから間合いまで、直径以下の間隔で連続させる。以前は棘 5 本を
 // 間隔 57px ほどで置いていたので、棘と棘のあいだに立つ敵にも、最初の棘より
 // 手前にいる敵にも当たらず、「重いだけの武器」になっていた。
@@ -910,14 +910,14 @@ function doQuake(run, wi, st, aim, el, elInfo) {
   const hit = new Set();
   // 起点の叩きつけ。arc のステータスはここの扇で効く。
   hitSector(run, p.x, p.y, aim, spikeR * 2.4, st.arc || 2.2, st, el, hit);
-  // 棘の列。間隔は棘の直径 (2 * spikeR) 以下に収める。
+  // 亀裂の節の列。間隔は節の直径 (2 * spikeR) 以下に収め、一本に繋げる。
   const n = Math.max(3, Math.ceil(reach / (spikeR * 1.6)));
   for (let i = 0; i < n; i++) {
     const d = (reach * (i + 1)) / n;
     const b = makeBullet({
       x: p.x + Math.cos(aim) * d, y: p.y + Math.sin(aim) * d,
       vx: 0, vy: 0, r: spikeR, size: st.size, dmg: st.dmg,
-      life: 0.9, delay: i * 0.05, pierce: 0, element: el, color: elInfo.color,
+      life: 0.9, maxLife: 0.9, delay: i * 0.05, angle: aim, segFrac: n > 1 ? i / (n - 1) : 0, pierce: 0, element: el, color: elInfo.color,
       shape: 'spike', kindName: 'spike', hitIds: hit,
     });
     b.st = st; b.wi = wi; run.bullets.push(b);

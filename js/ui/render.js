@@ -5,12 +5,12 @@
 // ============================================================================
 
 import { TAU, clamp, lerp, dist2 } from '../core/util.js';
-import { ELEMENTS, blendElementPalette } from '../data/words.js?v=3.12';
-import { FUSION_PALETTES } from '../data/fusion.js?v=3.12';
-import { KIND_GLYPH } from '../data/weapons.js?v=3.12';
-import { motionPose, crescentGeom, wrapAngle } from '../game/motions.js?v=3.12';
-import { initialQuality, decideQuality, effectiveDpr, particleCapFor, decorFor, decalCapFor, lightBudgetFor } from '../core/quality.js?v=3.12';
-import { groundMaterialFor, materialDetailFor, materialSeedFor, generateGroundTexture, inkPlan } from './materials.js?v=3.12';
+import { ELEMENTS, blendElementPalette } from '../data/words.js?v=3.13';
+import { FUSION_PALETTES } from '../data/fusion.js?v=3.13';
+import { KIND_GLYPH } from '../data/weapons.js?v=3.13';
+import { motionPose, crescentGeom, wrapAngle } from '../game/motions.js?v=3.13';
+import { initialQuality, decideQuality, effectiveDpr, particleCapFor, decorFor, decalCapFor, lightBudgetFor } from '../core/quality.js?v=3.13';
+import { groundMaterialFor, materialDetailFor, materialSeedFor, generateGroundTexture, inkPlan } from './materials.js?v=3.13';
 
 const NO_GHOSTS = [];
 
@@ -51,34 +51,34 @@ export class Renderer {
     if (typeof Image !== 'undefined') {
       const img = new Image();
       img.onload = () => { this._heroImg = img; };
-      img.src = 'assets/hero.webp?v=3.12';
+      img.src = 'assets/hero.webp?v=3.13';
       const wimg = new Image();
       wimg.onload = () => { this._weaponImg = wimg; };
-      wimg.src = 'assets/weapons.webp?v=3.12';
+      wimg.src = 'assets/weapons.webp?v=3.13';
       const rimg = new Image();
       rimg.onload = () => { this._heroRunImg = rimg; };
-      rimg.src = 'assets/hero-run.webp?v=3.12';
+      rimg.src = 'assets/hero-run.webp?v=3.13';
       const aimg = new Image();
       aimg.onload = () => { this._heroAttackImg = aimg; };
-      aimg.src = 'assets/hero-attack.webp?v=3.12';
+      aimg.src = 'assets/hero-attack.webp?v=3.13';
       const eimg = new Image();
       eimg.onload = () => { this._enemyImg = eimg; };
-      eimg.src = 'assets/enemies.webp?v=3.12';
+      eimg.src = 'assets/enemies.webp?v=3.13';
       const eimg2 = new Image();
       eimg2.onload = () => { this._enemyImg2 = eimg2; };
-      eimg2.src = 'assets/enemies2.webp?v=3.12';
+      eimg2.src = 'assets/enemies2.webp?v=3.13';
       const bimg = new Image();
       bimg.onload = () => { this._bossImg = bimg; };
-      bimg.src = 'assets/bosses.webp?v=3.12';
+      bimg.src = 'assets/bosses.webp?v=3.13';
       const fbimg = new Image();
       fbimg.onload = () => { this._finalBossImg = fbimg; };
-      fbimg.src = 'assets/finalbosses.webp?v=3.12';
+      fbimg.src = 'assets/finalbosses.webp?v=3.13';
       this._heroSheets = {};
       for (const [key, file] of [['back', 'hero-attack-back'], ['side', 'hero-attack-side'],
         ['thrust', 'hero-thrust'], ['ranged', 'hero-ranged'], ['heavy', 'hero-heavy'], ['whip', 'hero-whip'], ['claw', 'hero-claw'], ['tool', 'hero-tool'], ['staff', 'hero-staff']]) {
         const im = new Image();
         im.onload = () => { this._heroSheets[key] = im; };
-        im.src = 'assets/' + file + '.webp?v=3.12';
+        im.src = 'assets/' + file + '.webp?v=3.13';
       }
     }
     this.resize();
@@ -1321,30 +1321,66 @@ export class Renderer {
           g.beginPath(); g.ellipse(-6, -7, 9, 6, 0, 0, TAU); g.fill();
           break;
         }
-        case 'hedge': { // 垣。丸端の太線は丸太に見えるので、葉の塊を二列に重ねる。色は床色に寄せず緑に固定。
+        case 'hedge': { // 生け垣。半透明の円の列だと毒の跡や芋虫に見えるので、実体のある一つの塊として描く。
           const hedgeDeep = '#2f4a2a';
+          const hedgeMid = '#47663c';
           const hedgePale = '#7fa36b';
-          for (const rowY of [-26, 26]) {
-            // 影。列の下に薄く落とす。
-            g.globalAlpha = 0.18; g.fillStyle = '#1e2a18';
-            g.beginPath(); g.ellipse(6, rowY + 12, 74, 15, 0, 0, TAU); g.fill();
-            for (let i = 0; i < 9; i++) {
-              const cx = -64 + i * 16 + (hash01(it.s + i * 3.3 + rowY) - 0.5) * 7;
-              const cy = rowY + (hash01(it.s + i * 5.9 + rowY) - 0.5) * 9;
-              const rr = 13 + hash01(it.s + i * 7.1 + rowY) * 6;
-              g.globalAlpha = 0.55; g.fillStyle = hedgeDeep;
-              g.beginPath(); g.arc(cx, cy, rr, 0, TAU); g.fill();
-              g.globalAlpha = 0.35; g.fillStyle = hedgePale;
-              g.beginPath(); g.arc(cx - rr * 0.3, cy - rr * 0.35, rr * 0.45, 0, TAU); g.fill();
+          const hw = 78, hh = 27;
+          // 輪郭。上下に不規則なうねりを持たせ、端は丸く閉じる。
+          const edge = (sign) => {
+            const pts = [];
+            for (let i = 0; i <= 10; i++) {
+              const x = -hw + (2 * hw * i) / 10;
+              const taper = Math.sin((i / 10) * Math.PI);
+              const y = sign * hh * (0.45 + 0.55 * taper)
+                + (hash01(it.s + i * 3.3 + sign * 7) - 0.5) * 7 * taper;
+              pts.push([x, y]);
             }
-            // 葉先の点。列の輪郭を崩して生け垣らしくする。
-            g.globalAlpha = 0.5; g.fillStyle = hedgeDeep;
-            for (let i = 0; i < 14; i++) {
-              const cx = -70 + i * 10.5 + (hash01(it.s + i * 11.7 + rowY) - 0.5) * 6;
-              const cy = rowY + (hash01(it.s + i * 13.9 + rowY) - 0.5) * 26;
-              g.beginPath(); g.arc(cx, cy, 2.2 + hash01(it.s + i * 17.3) * 1.8, 0, TAU); g.fill();
+            return pts;
+          };
+          const top = edge(-1), bot = edge(1).reverse();
+          const silhouette = () => {
+            g.beginPath();
+            g.moveTo(top[0][0], top[0][1]);
+            for (let i = 1; i < top.length; i++) {
+              const [x, y] = top[i], [px, py] = top[i - 1];
+              g.quadraticCurveTo(px, py, (px + x) / 2, (py + y) / 2);
             }
+            for (let i = 0; i < bot.length; i++) {
+              const [x, y] = bot[i];
+              const [px, py] = i === 0 ? top[top.length - 1] : bot[i - 1];
+              g.quadraticCurveTo(px, py, (px + x) / 2, (py + y) / 2);
+            }
+            g.closePath();
+          };
+          // 影。
+          g.globalAlpha = 0.2; g.fillStyle = '#1e2a18';
+          g.beginPath(); g.ellipse(5, hh + 6, hw * 0.95, 12, 0, 0, TAU); g.fill();
+          // 本体。上は明るく下は深い縦グラデーションで厚みを出す。
+          const grad = g.createLinearGradient(0, -hh, 0, hh);
+          grad.addColorStop(0, hedgeMid);
+          grad.addColorStop(0.55, hedgeDeep);
+          grad.addColorStop(1, '#22371e');
+          g.globalAlpha = 0.96; g.fillStyle = grad;
+          silhouette(); g.fill();
+          g.globalAlpha = 0.55; g.strokeStyle = '#1e2a18'; g.lineWidth = 2;
+          silhouette(); g.stroke();
+          // 葉の斑。輪郭の中だけに小さな葉形を散らす。
+          g.save(); silhouette(); g.clip();
+          for (let i = 0; i < 46; i++) {
+            const cx = -hw + hash01(it.s + i * 11.7) * 2 * hw;
+            const cy = -hh + hash01(it.s + i * 13.9) * 2 * hh;
+            const lr = 2.4 + hash01(it.s + i * 17.3) * 2.6;
+            g.globalAlpha = 0.5;
+            g.fillStyle = i % 3 === 0 ? hedgePale : '#243d20';
+            g.beginPath();
+            g.ellipse(cx, cy, lr, lr * 0.45, hash01(it.s + i * 19.1) * TAU, 0, TAU);
+            g.fill();
           }
+          // 上面の照り。刈り込んだ面らしく細く入れる。
+          g.globalAlpha = 0.35; g.fillStyle = hedgePale;
+          g.beginPath(); g.ellipse(-hw * 0.2, -hh * 0.62, hw * 0.55, 5, -0.04, 0, TAU); g.fill();
+          g.restore();
           break;
         }
         case 'gravel': { // 砂。白い面に耙の跡。耙線は砂の面の中だけに収める。

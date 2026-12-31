@@ -1115,13 +1115,13 @@ input[type="range"] { min-height: var(--tap); }
 .stage-tags { margin-top: 3px; }
 .stage-card .tag { font-size: .78rem; padding: 0 6px; }
 
-/* 3.32 プレイ確認06:50修正
+/* 3.33 プレイ確認06:50修正
    武器選択の一覧が伸びず、フッターとの間に61pxの空白が空いていた
    (390x844実測)。一覧を残り高さいっぱいに伸ばす。 */
 #loadout .loadout-list { flex: 1 1 auto; min-height: 0; }
 #loadout .panel { padding-bottom: calc(14px + var(--safe-b, 0px)); }
 
-/* 3.32 プレイ確認07:20修正 (鍛冶 390x844・390x700)
+/* 3.33 プレイ確認07:20修正 (鍛冶 390x844・390x700)
    1. 語彙が空のとき、案内文が破線の空き枠の横に並んで枠に
       かぶって見えた。案内は空き枠の下に全幅で置く。
    2. 名文スタンプが文の行の破線枠と最後の語に重なっていた。

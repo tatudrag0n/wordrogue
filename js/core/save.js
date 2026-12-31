@@ -5,11 +5,11 @@
 // ============================================================================
 
 import { STAGES } from '../data/stages.js';
-import { WORDS, drawWord, DRAWABLE_ALL } from '../data/words.js?v=2.81';
+import { WORDS, drawWord, DRAWABLE_ALL } from '../data/words.js?v=2.82';
 import { CONNECTORS, canConnect } from '../data/words.connect.js';
 import {
   RANKS, RANK_MAX, setRanks, rankIndex, rankOf, nextRankName,
-} from '../data/ranks.js?v=2.81';
+} from '../data/ranks.js?v=2.82';
 
 const KEY = 'wordrogue.save.v1';
 
@@ -257,7 +257,7 @@ export class Save {
   /** 旧セーブに所持語が無ければ初期セットを付与し、壊れた値を直す。 */
   ensureCollection() {
     const d = this.data;
-    // 2.81: 画面揺れは出来事の大きさの表示として既定ONへ。旧既定OFFのままの
+    // 2.82: 画面揺れは出来事の大きさの表示として既定ONへ。旧既定OFFのままの
     // セーブにも一度だけ届ける。以後の設定変更はそのまま尊重する。
     if (d.settings && !d.settings.shakeDefault281) {
       d.settings.screenShake = true;

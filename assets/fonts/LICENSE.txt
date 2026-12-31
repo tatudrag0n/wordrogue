@@ -1,0 +1,5 @@
+Yuji Syuku (subset: display kanji only)
+Copyright Kinuta Font Factory
+Licensed under the SIL Open Font License 1.1
+https://openfontlicense.org
+Source: Google Fonts (fonts.googleapis.com/css2?family=Yuji+Syuku)

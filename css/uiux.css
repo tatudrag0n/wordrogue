@@ -407,3 +407,30 @@ input[type="range"] { min-height: var(--tap); }
   #forge .lexicon { min-height: 0; }
   #forge .forge-actions { flex: none; }
 }
+
+/* 2.82: 12px上限の上書き。墨ポスターでは文字を大きく */
+.stage-name, .lo-name { font-size: 1.45rem !important; line-height: 1.2; }
+.lo-desc, .stage-intro { font-size: .95rem !important; }
+.lo-kind, .stage-tags .tag, .stage-flag { font-size: .85rem !important; }
+.wchip-meta, .wrow-kind, .wrow-lv, .wrow-grade { font-size: .88rem !important; }
+.choice-card-cat { font-size: .9rem !important; }
+.choice-card-fx { font-size: 1.02rem !important; }
+.bar-text { font-size: .88rem !important; }
+.hud-num span { font-size: .8rem !important; }
+.hud-stage { font-size: .95rem !important; }
+.tq-label { font-size: .82rem !important; }
+.title-unlock, .title-start-note { font-size: .95rem !important; }
+.title-daily-note, .title-credits, .title-version { font-size: .85rem !important; }
+.dict-fx, .dict-cat, .dict-tags, .dict-tab { font-size: .95rem !important; }
+.rank-tab, .rank-dmg, .rank-note { font-size: .95rem !important; }
+.rw-name { font-size: 1.3rem !important; }
+.rw-dmg { font-size: 1.15rem !important; }
+.rs-row span { font-size: .92rem !important; }
+.story-line { color: #fff !important; font-size: 1.18rem !important; }
+.pause-meta, .pause-kicker { font-size: .92rem !important; }
+.muted, .panel-sub { font-size: .95rem !important; }
+.ux-alert, .ux-next { font-size: .95rem !important; }
+.hud-left { max-width: none; }
+.bar-hp { height: 26px; }
+.bar-xp { height: 19px; }
+.title-sub button, .title-sub a { font-size: .95rem; }

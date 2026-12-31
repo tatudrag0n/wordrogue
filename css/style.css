@@ -3771,7 +3771,7 @@ html, body {
   .ux-forge-status .ux-fs-tag { padding: 1px 6px; }
 }
 
-/* ══ 2.81 墨ポスター (本人判定 A/E) ═══════════════════════════════
+/* ══ 2.82 墨ポスター (本人判定 A/E) ═══════════════════════════════
    白地・墨・朱だけ。直角。文字そのものが主役。
    モーションは意味のある瞬間だけ: 成立スタンプ / 格上げ / CD完了 /
    発動反動 / タイルの持ち上がり / 数字ロールアップの跳ね。 */
@@ -4115,7 +4115,7 @@ html, body {
   .grade-flash { display: none !important; }
 }
 
-/* 2.81 撮影修正: uiux.css の !important に墨ポスター側で勝ち返す */
+/* 2.82 撮影修正: uiux.css の !important に墨ポスター側で勝ち返す */
 #title .title-wrap .title-tag { color: var(--sumi) !important; font-size: 1.28rem !important; line-height: 1.3; }
 #title .title-main { white-space: nowrap; font-size: clamp(2.2rem, 11vw, 4rem); }
 .home-stage { flex: 0 1 36dvh; min-height: 210px; }
@@ -4151,3 +4151,341 @@ html, body {
 .grade-flash-kanji { white-space: nowrap; font-size: min(32vw, 190px); }
 .grade-flash.great .grade-flash-kanji { font-size: min(38vw, 230px); }
 #forge .panel-forge { width: min(1180px, 100%); }
+
+/* ══ 2.82 文字潰れ・重なり修正 (本人判定「色々変だぞ」) ═══════════
+   原則: 読めない小文字は上げるか消す / 角丸全廃 / 武器カードは上部 /
+   巨大漢字は本物の筆文字 (Yuji Syuku サブセット、OFL) */
+@font-face {
+  font-family: 'Yuji Syuku';
+  src: url('../assets/fonts/yuji-syuku-subset.woff2?v=2.82') format('woff2');
+  font-weight: 400; font-display: swap;
+}
+:root { --brush: 'Yuji Syuku', var(--serif-jp); }
+*, *::before, *::after { border-radius: 0 !important; }
+
+/* ── ホーム ── */
+.home-kanji {
+  font-family: var(--brush); font-weight: 400;
+  left: 40%; top: 48%; transform: translate(-50%, -50%);
+  font-size: min(58vw, 280px); text-shadow: none;
+}
+@keyframes inkIn {
+  from { opacity: 0; transform: translate(-50%,-50%) scale(1.14); filter: blur(7px); }
+  60% { opacity: 1; filter: blur(1px); }
+  to { opacity: 1; transform: translate(-50%,-50%) scale(1); filter: blur(0); }
+}
+.home-hero { height: min(30dvh, 250px); right: 0; bottom: 2%; }
+.home-slash { bottom: 6%; }
+.home-vertical { font-family: var(--brush); font-size: 1.05rem; letter-spacing: .22em; }
+#title .title-main {
+  display: flex; align-items: baseline; justify-content: center;
+  letter-spacing: 0; transform: none; font-size: clamp(2.3rem, 11.5vw, 4rem);
+}
+#title .title-main span {
+  font-family: var(--brush); font-size: .92em; line-height: 1;
+  margin: 0 .02em; transform: translateY(.04em);
+}
+#title .title-tag { font-family: var(--brush); font-weight: 400; font-size: 1.45rem !important; letter-spacing: .18em; }
+.title-unlock { font-size: .95rem; letter-spacing: .04em; margin-bottom: 12px; }
+#title .title-start { font-family: var(--brush); font-weight: 400; letter-spacing: .3em; text-indent: .3em; }
+#title .title-daily { font-size: 1.05rem; padding: 12px 10px; }
+#title .title-daily-note { font-size: .85rem; margin-top: 6px; }
+#title .title-start-note { font-size: .95rem; }
+#title .title-sub { gap: 10px; margin-top: 12px; }
+#title .title-sub button, #title .title-sub a {
+  font-size: .95rem; padding: 8px 10px;
+  border: 2px solid var(--sumi); background: #fff;
+}
+#title .title-version { font-size: .9rem; }
+#title .title-credits { font-size: .85rem; color: #333; }
+#title .title-record span { font-size: .8rem; }
+.tabbar .tq { gap: 3px; padding: 8px 0 7px; }
+.tabbar .tq-icon { display: grid; place-items: center; height: 26px; color: var(--sumi); }
+.tabbar .tq-icon svg {
+  width: 25px; height: 25px; fill: none; stroke: currentColor;
+  stroke-width: 2.1; stroke-linecap: square; stroke-linejoin: miter;
+}
+.tabbar .tq-label { font-size: .8rem !important; }
+.tabbar #btnHome .tq-icon { color: var(--shu); }
+
+/* ── 戦闘HUD: 上部を詰め直し、武器カードを黒バーの直下へ ── */
+.hud-top {
+  grid-template-columns: minmax(0, 1.25fr) auto auto;
+  gap: 10px; align-items: center;
+  padding: calc(8px + var(--safe-t, 0px)) calc(10px + var(--safe-r, 0px)) 8px calc(10px + var(--safe-l, 0px));
+}
+.hud-left { gap: 6px; }
+.hud-top .bar { height: 26px; }
+.hud-top .bar-xp { height: 19px; }
+.hud-top .bar-text { font-size: .88rem !important; line-height: 1; }
+.hud-center { display: flex; flex-direction: column; align-items: center; gap: 1px; }
+.hud-top .hud-stage { font-size: .92rem !important; white-space: nowrap; }
+.hud-top .hud-timer { font-size: 1.45rem; line-height: 1; }
+.hud-right { flex-direction: row; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 4px 10px; }
+.hud-num { flex-direction: column; align-items: flex-end; gap: 0; line-height: 1.05; }
+.hud-top .hud-num b { font-size: 1.25rem; }
+.hud-top .hud-num span { font-size: .78rem !important; }
+.hud-btns { flex-basis: 100%; justify-content: flex-end; margin-top: 2px; }
+.hud-btns .btn-icon { width: 42px; height: 42px; font-size: 1.05rem; }
+.hud-boss { width: 100%; }
+.boss-name { font-size: .9rem; }
+
+/* 武器カード: 黒バーの直下に横一列。下部は移動用に空ける */
+.hud-weapons {
+  order: 2; margin-top: 0; flex: none;
+  display: flex; gap: 8px;
+  padding: 8px calc(10px + var(--safe-r, 0px)) 6px calc(10px + var(--safe-l, 0px));
+  background: linear-gradient(180deg, rgba(255,255,255,.88), rgba(255,255,255,0));
+}
+.hud-weapons .wchip {
+  flex: 1 1 0; max-width: none; min-height: 64px !important;
+  padding: 20px 8px 14px !important;
+}
+.wchip .wchip-txt { font-size: 1.3rem; white-space: nowrap; }
+.wchip .wchip-meta { font-size: .85rem !important; white-space: nowrap; }
+.wchip .wchip-lv { font-size: .75rem !important; padding: 2px 8px; }
+.wchip::after { height: 9px; }
+
+/* ヒント・警告・連斬は武器カードの下へ逃がす */
+.hud-hint {
+  order: 3; align-self: center; margin: 6px 12px 0; max-width: calc(100vw - 24px);
+  background: #fff; border: 3px solid var(--sumi); color: var(--sumi);
+  font-size: .95rem; font-weight: 800; padding: 8px 14px; text-align: center;
+  box-shadow: 4px 4px 0 rgba(17,17,17,.85); text-shadow: none;
+}
+@media (max-width: 640px) { .hud-hint { max-width: calc(100vw - 24px); margin-right: 12px; } }
+.ux-alert, .ux-next { top: calc(196px + var(--safe-t, 0px)); font-size: .92rem; }
+.hud-combo { top: calc(208px + var(--safe-t, 0px)); right: calc(14px + var(--safe-r, 0px)); }
+.hud-combo b { font-size: 2.3rem; }
+.hud-combo span { font-size: .85rem; letter-spacing: .18em; color: var(--sumi); font-family: var(--brush); }
+@media (max-width: 640px) { .hud-combo { top: calc(208px + var(--safe-t, 0px)); } }
+
+/* ── 鍛冶 ── */
+#forge .panel-head h2 { font-family: var(--brush); font-weight: 400; }
+#forge .panel-sub { font-size: .95rem; }
+#forge .ux-forge-status { font-size: 1rem !important; }
+#forge .wrow-head { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding-right: 92px; }
+#forge .wrow-kind, #forge .wrow-lv { font-size: .88rem; padding: 4px 10px; white-space: nowrap; }
+#forge .wrow-grade { font-size: .92rem; padding: 3px 10px; white-space: nowrap; }
+#forge .wrow-stamp {
+  font-family: var(--brush); font-weight: 400;
+  right: 10px; top: 8px; font-size: 1.3rem; padding: 2px 10px 4px;
+}
+#forge .wrow-why { font-size: .92rem; }
+#forge .sen-row { min-height: 0; padding: 8px; }
+#forge .forge-side-head h3 { font-size: 1.15rem; }
+#forge .forge-side-head .muted, #lexiconCount { font-size: .92rem; font-weight: 800; color: var(--sumi); }
+#forge .pword-empty-label { font-size: .85rem; font-weight: 800; color: #888; font-family: inherit; }
+#forge .grow-words-empty { font-size: .95rem; font-weight: 700; padding: 14px 6px; }
+#forge .forge-note { font-size: .9rem; }
+#forge .forge-actions .btn { font-size: .95rem; padding: 10px 12px; }
+#forge .forge-back { font-family: var(--brush); font-weight: 400; }
+#forge .panel-foot .muted { font-size: .88rem; }
+.grade-flash-kanji { font-family: var(--brush); font-weight: 400; }
+.grade-flash-sen { font-size: 1.5rem; }
+.hud-choice-sub, .hud-choice-foot { font-size: .9rem; }
+
+/* ── 2.82 全画面レイアウト最適化 (参照画像11枚の共通型) ──
+   大見出し＋朱の払い / 太い黒枠の矩形行 / 巨大な数字・漢字 /
+   小さい文字は上げる / 下タブ統一 */
+.screen { background: #fff; backdrop-filter: none; -webkit-backdrop-filter: none; }
+.screen .panel {
+  background: #fff; border: none; box-shadow: none; outline: none;
+  width: min(680px, 100%); padding: 12px 14px calc(84px + var(--safe-b, 0px));
+}
+.screen .panel-head { position: relative; padding: 2px 52px 12px 0; margin-bottom: 12px; }
+.screen .panel-head::after {
+  content: ''; position: absolute; left: 0; right: 18%; bottom: 0; height: 9px;
+  background: var(--shu); transform: rotate(-.8deg);
+  clip-path: polygon(0 55%, 100% 0, 100% 45%, 0 100%);
+}
+.screen .panel-head h2 {
+  font-family: var(--brush); font-weight: 400; color: var(--sumi);
+  font-size: clamp(2.2rem, 10vw, 3.2rem); line-height: 1.12; letter-spacing: .02em;
+}
+.screen .panel-sub { font-size: .95rem; color: #222; font-weight: 700; margin-top: 4px; }
+.screen .btn-close {
+  background: #fff; border: 3px solid var(--sumi); color: var(--sumi);
+  width: 44px; height: 44px; font-size: 1.05rem; font-weight: 900;
+  box-shadow: 3px 3px 0 var(--sumi);
+}
+.screen .btn {
+  border: 3px solid var(--sumi); background: #fff; color: var(--sumi);
+  font-weight: 900; font-size: 1rem; padding: 11px 16px;
+  box-shadow: 4px 4px 0 rgba(17,17,17,.85);
+}
+.screen .btn:active { transform: translate(3px,3px); box-shadow: 1px 1px 0 rgba(17,17,17,.85); }
+.screen .btn-primary { background: var(--shu); color: #fff; font-family: var(--brush); font-weight: 400; font-size: 1.35rem; letter-spacing: .12em; }
+.screen .btn:disabled { opacity: .45; box-shadow: none; }
+.screen .muted { font-size: .9rem; color: #333; }
+.screen input[type="search"], .screen input[type="text"], .screen select, .rank-name input {
+  border: 3px solid var(--sumi); background: #fff; color: var(--sumi);
+  font-size: 1rem; font-weight: 700; padding: 10px 12px;
+}
+
+/* ステージ: 番号が巨大な矩形行 */
+.stage-list { gap: 10px; }
+.stage-card {
+  background: #fff; border: 3px solid var(--sumi);
+  box-shadow: 5px 5px 0 rgba(17,17,17,.85); padding: 12px 14px;
+}
+.stage-card.next { background: var(--sumi); color: #fff; box-shadow: 5px 5px 0 var(--shu); }
+.stage-card.next .stage-name, .stage-card.next .stage-intro { color: #fff; }
+.stage-badge {
+  font-size: 2rem; font-weight: 900; color: var(--sumi);
+  background: none; border: none; min-width: 62px; text-align: left;
+}
+.stage-card.next .stage-badge { color: #fff; background: none; border: none; }
+.stage-card.cleared .stage-badge { color: var(--shu); background: none; border: none; }
+.stage-name { font-family: var(--serif-jp); font-size: 1.45rem; font-weight: 900; }
+.stage-intro { font-size: .92rem; color: #333; }
+.stage-card .tag { font-size: .82rem; font-weight: 900; border: 2px solid currentColor; padding: 1px 8px; }
+.stage-flag { font-size: .88rem; font-weight: 900; }
+.stage-flag.done { color: var(--shu); background: none; }
+.stage-go { font-size: 1.5rem; color: inherit; font-weight: 900; }
+.stage-card.locked { background: #f0f0f0; box-shadow: 5px 5px 0 rgba(17,17,17,.3); }
+
+/* 武器選択: 漢字が巨大なカード格子 */
+.loadout-list { gap: 10px; }
+.lo-card {
+  background: #fff; border: 3px solid var(--sumi);
+  box-shadow: 5px 5px 0 rgba(17,17,17,.85); padding: 12px;
+}
+.lo-name { font-family: var(--serif-jp); font-size: 2.2rem; font-weight: 900; line-height: 1.1; }
+.lo-kind { font-size: .88rem; font-weight: 900; }
+.lo-desc { font-size: .92rem; color: #222; }
+.lo-lock { font-size: .9rem; font-weight: 800; }
+#loadoutCount { font-size: 1rem; font-weight: 900; color: var(--sumi); }
+
+/* 強化・書庫 */
+.grow-body h3, .grow-side-head h3 { font-size: 1.15rem; color: var(--sumi); font-family: var(--serif-jp); font-weight: 900; }
+.grow-part-head { font-size: 1.05rem; font-weight: 900; }
+.grow-part-eff, .grow-part-note, .grow-total-label { font-size: .95rem; }
+.deck-pword, #words .pword, #grow .pword {
+  background: #fff; border: 3px solid var(--sumi);
+  font-family: var(--serif-jp); font-weight: 900; font-size: 1.5rem;
+  box-shadow: 4px 4px 0 rgba(17,17,17,.75); min-height: 60px;
+}
+.word-sort { font-size: .92rem; padding: 8px 12px; }
+
+/* ランキング: 順位とスコアが巨大な行 */
+.rank-tabs { gap: 8px; }
+.rank-tab { font-size: .95rem; font-weight: 900; padding: 9px 14px; border: 3px solid var(--sumi); background: #fff; }
+.rank-tab.on, .rank-tab[aria-selected="true"] { background: var(--shu); color: #fff; }
+.rank-name label { font-size: .95rem; font-weight: 900; }
+.rank-list { gap: 8px; }
+.rank-row {
+  background: #fff; border: 3px solid var(--sumi);
+  box-shadow: 4px 4px 0 rgba(17,17,17,.85); padding: 10px 14px;
+  font-size: 1rem; font-weight: 800;
+}
+.rank-pos { font-size: 1.9rem; font-weight: 900; min-width: 52px; }
+.rank-score { font-size: 1.5rem; font-weight: 900; }
+.rank-dmg, .rank-note { font-size: .9rem; }
+
+/* 結果: 数字が巨大 */
+.result-stats { gap: 10px; }
+.result-stats > div, .result-stat {
+  background: #fff; border: 3px solid var(--sumi);
+  box-shadow: 4px 4px 0 rgba(17,17,17,.85); padding: 10px 14px;
+}
+.result-stats b, .result-stat b { font-size: 1.9rem; font-weight: 900; }
+.result-stats span, .result-stat span { font-size: .9rem; font-weight: 800; }
+.rw-row { border: 3px solid var(--sumi); background: #fff; padding: 8px 12px; box-shadow: 4px 4px 0 rgba(17,17,17,.7); }
+.rw-name { font-family: var(--serif-jp); font-size: 1.3rem; font-weight: 900; }
+.rw-dmg { font-size: 1.15rem; font-weight: 900; }
+.rw-title, .result-story-title { font-size: 1.05rem; font-weight: 900; }
+.result-story-line { font-size: 1rem; }
+.result-share .btn { font-size: .95rem; }
+
+/* ストーリー: 黒帯に白文字 */
+.panel-story .story-scene { border: 3px solid var(--sumi); box-shadow: 6px 6px 0 rgba(17,17,17,.85); }
+.story-body { background: var(--sumi); color: #fff; border: 3px solid var(--sumi); padding: 16px 18px; }
+.story-line { font-family: var(--serif-jp); font-size: 1.18rem; font-weight: 700; line-height: 1.75; color: #fff; }
+.story-dot { width: 10px; height: 10px; background: #bbb; }
+.story-dot.on { background: var(--shu); }
+
+/* レベルアップ3択: 漢字が巨大な縦カード */
+.hud-choice { width: min(560px, calc(100vw - 24px)); padding: 18px 16px 14px; }
+.hud-choice-title { font-family: var(--brush); font-weight: 400; font-size: 1.9rem; }
+.hud-choice-timer { font-size: 1.6rem; font-weight: 900; color: var(--shu); }
+.hud-choice-list { flex-direction: column; gap: 12px; }
+body.touch .hud-choice-list { display: flex; flex-direction: column; }
+.choice-card {
+  display: flex; align-items: center; gap: 14px; text-align: left;
+  padding: 14px 16px; width: 100%;
+}
+.choice-card > span:first-child { font-size: 2.6rem; line-height: 1; min-width: 64px; text-align: center; }
+.choice-card-cat { font-size: .88rem; font-weight: 900; color: var(--shu); }
+.choice-card-fx { font-size: 1.02rem; font-weight: 800; line-height: 1.45; }
+body.touch .choice-card-cat { font-size: .88rem; }
+body.touch .choice-card-fx { font-size: 1.02rem; }
+body.touch .hud-choice-title { font-size: 1.9rem; }
+
+/* 辞書・設定・遊び方・ポーズ */
+.dict-row { border-bottom: 2px solid #ddd; padding: 10px 2px; }
+.dict-w { font-family: var(--serif-jp); font-size: 1.5rem; font-weight: 900; }
+.dict-fx, .dict-cat, .dict-tags { font-size: .92rem; }
+.dict-tab { font-size: .95rem; font-weight: 900; padding: 9px 14px; border: 3px solid var(--sumi); background: #fff; }
+.panel-settings label, .panel-howto p, .panel-howto li { font-size: 1rem; line-height: 1.7; }
+.pause-card { background: #fff; border: 4px solid var(--sumi); box-shadow: 10px 10px 0 var(--shu); color: var(--sumi); }
+.pause-title { font-family: var(--brush); font-weight: 400; font-size: 2.4rem; }
+.pause-kicker { font-size: .85rem; font-weight: 900; letter-spacing: .3em; color: var(--shu); }
+.pause-meta { font-size: .95rem; }
+.pause-actions .btn { border: 3px solid var(--sumi); background: #fff; color: var(--sumi); font-weight: 900; font-size: 1.05rem; box-shadow: 4px 4px 0 rgba(17,17,17,.85); }
+.pause-actions .btn-primary { background: var(--shu); color: #fff; font-family: var(--brush); font-weight: 400; font-size: 1.4rem; }
+.pause-keys { font-size: .95rem; }
+.pause-hint { font-size: .9rem; }
+
+/* 2.82 撮影修正 */
+.screen .panel-head h2 { font-size: clamp(1.85rem, 8.6vw, 3rem); word-break: keep-all; }
+.stage-card { grid-template-columns: 64px minmax(0,1fr) 26px; }
+.stage-badge { width: auto; height: auto; }
+.choice-card { flex-direction: row; flex: none; min-height: 98px; }
+.choice-card.forget { flex: 1 1 auto; min-height: 52px; }
+.choice-card.forget > span:first-child { font-size: 1.3rem; min-width: 0; }
+.hud-choice-head { justify-content: space-between; }
+.rs-row { background: #fff; border: 3px solid var(--sumi); box-shadow: 4px 4px 0 rgba(17,17,17,.85); padding: 10px 14px; align-items: baseline; }
+.rs-row span { font-size: .92rem; font-weight: 800; white-space: nowrap; }
+.rs-row b { font-size: 1.6rem; font-weight: 900; color: var(--sumi); white-space: nowrap; }
+.rs-row.big b { font-size: 2.4rem; color: var(--shu); }
+@media (max-width: 640px) {
+  .hud-top {
+    grid-template-columns: minmax(128px, 1fr) auto;
+    grid-template-areas: "left right" "center right";
+    row-gap: 4px;
+  }
+  .hud-left { grid-area: left; max-width: none; }
+  .hud-center { grid-area: center; flex-direction: row; align-items: baseline; gap: 10px; }
+  .hud-right { grid-area: right; }
+  .hud-top .hud-timer { font-size: 1.3rem; }
+  .hud-combo { top: calc(238px + var(--safe-t, 0px)); }
+  .ux-alert, .ux-next { top: calc(226px + var(--safe-t, 0px)); }
+}
+/* 2.82 撮影修正2 */
+.lo-name > span:first-child { font-size: 2rem; line-height: 1.1; }
+.rs-row.big b { font-size: 1.9rem; }
+@media (max-width: 640px) {
+  .hud-top .hud-stage { font-size: .86rem !important; }
+  .hud-top .hud-timer { font-size: 1.15rem; }
+  .hud-combo { top: calc(256px + var(--safe-t, 0px)); }
+}
+/* 2.82 撮影修正3 */
+.title-unlock { white-space: nowrap; font-size: .9rem; }
+.hud-choice-title { font-size: 1.55rem; white-space: nowrap; }
+.hud-weapons .wchip { flex-direction: row; align-items: baseline; gap: 12px; padding: 22px 12px 16px !important; }
+.wchip .wchip-txt { font-size: 1.55rem; }
+.wchip .wchip-meta { margin-top: 0; }
+@media (max-width: 640px) {
+  .hud-top .hud-stage { font-size: .8rem !important; }
+  .hud-top .hud-timer { font-size: 1.05rem; }
+  .hud-center { gap: 7px; }
+}
+#forge .forge-actions .btn { white-space: nowrap; font-size: .92rem; padding: 10px 8px; }
+@media (max-width: 640px) {
+  .hud-top { grid-template-areas: "left right" "center center"; }
+  .hud-center { justify-content: flex-start; }
+  .hud-stage { overflow: visible; text-overflow: clip; }
+}
+.wchip-body { display: flex; flex-direction: row; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.hud-combo { left: calc(14px + var(--safe-l, 0px)); right: auto; }

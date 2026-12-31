@@ -6,16 +6,16 @@ import { $, el, clear, fmtNum } from '../core/util.js';
 import { STAGES } from '../data/stages.js';
 import { storyFor, chapterFor, EPILOGUE } from '../data/story.js';
 import { ENEMIES } from '../data/enemies.js';
-import { WEAPONS, BASIC_WEAPONS, startingWeaponsFor, KIND_LABEL, WEAPON_MAX } from '../data/weapons.js?v=2.80';
-import { WORDS, CATEGORIES, CONNECTOR_SET, PHRASE_BONUS } from '../data/words.js?v=2.80';
+import { WEAPONS, BASIC_WEAPONS, startingWeaponsFor, KIND_LABEL, WEAPON_MAX } from '../data/weapons.js?v=2.81';
+import { WORDS, CATEGORIES, CONNECTOR_SET, PHRASE_BONUS } from '../data/words.js?v=2.81';
 import { evaluatePart, partConnChoices } from '../game/parts.js';
 import { partEffectRows, partTotalRows } from '../game/stats.js';
 import { GrowPad } from './growpad.js';
-import { Tips } from './tips.js?v=2.80';
+import { Tips } from './tips.js?v=2.81';
 import { fetchLeaderboard } from '../core/net.js';
 import { FX_LABEL, PS_LABEL } from './labels.js';
-import { todayJST, dailyStageId, dailyLabel } from '../core/daily.js?v=2.80';
-import { buildShareCardData, buildShareText, drawShareCard } from './sharecard.js?v=2.80';
+import { todayJST, dailyStageId, dailyLabel } from '../core/daily.js?v=2.81';
+import { buildShareCardData, buildShareText, drawShareCard } from './sharecard.js?v=2.81';
 import {
   PARTS, DECK_MIN, DECK_MAX, GACHA_COST, GACHA_REFUND,
 } from '../core/save.js';
@@ -1054,7 +1054,7 @@ export class Menus {
     const nextSt = STAGES.find((s) => s.id === nextId);
     const progressed = d.clearedStages.length > 0 || this.save.maxStage > 1;
     const startBtn = $('#btnStart');
-    if (startBtn) startBtn.textContent = progressed ? 'つづきから' : 'はじめる';
+    if (startBtn) startBtn.textContent = '出発';
     const startNote = $('#startNote');
     if (startNote) {
       startNote.textContent = nextSt ? `第 ${nextId} 戦・${nextSt.name}` : '';
@@ -1064,10 +1064,15 @@ export class Menus {
     if (dailyBtn) {
       const date = todayJST();
       const st = STAGES.find((s) => s.id === dailyStageId(date, STAGES.length));
-      dailyBtn.textContent = `今日の挑戦（${date.slice(5).replace('-', '/')}・第 ${st ? st.id : 1} 戦）`;
+      dailyBtn.textContent = `今日の文　${date.slice(5).replace('-', '/')}・第 ${st ? st.id : 1} 戦`;
     }
     const dailyNote = $('#dailyNote');
     if (dailyNote) dailyNote.textContent = '毎日0時 (JST) に更新。全員が同じステージ・同じ単語で挑む。';
+    const unlock = $('#titleUnlock');
+    if (unlock) {
+      const words = this.save.collection?.length || 0;
+      unlock.textContent = `解放　語彙 ${words} 語 ／ 第 ${this.save.maxStage} 戦まで ／ クリア ${d.clearedStages.length} 戦`;
+    }
     const rec = document.querySelector('.title-record');
     if (rec) rec.hidden = !(d.totalRuns > 0);
     $('#recBest').textContent = fmtNum(d.bestScore);
@@ -1671,7 +1676,7 @@ export class Menus {
 
     vol.value = String(Math.round(s.volume * 100));
     volVal.textContent = String(Math.round(s.volume * 100));
-    shake.checked = s.screenShake === true;
+    shake.checked = s.screenShake !== false; // 揺れは出来事の大きさの表示。既定ON、切れる
     if (rf) rf.checked = s.reduceFlash !== false;
     dmg.checked = s.showDamage !== false;
     if (rm) rm.value = ['auto', 'gl', '2d'].includes(s.renderMode) ? s.renderMode : 'auto';

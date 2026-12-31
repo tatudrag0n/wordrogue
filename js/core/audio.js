@@ -194,7 +194,7 @@ export class Audio {
   playMedia(name, rate = 1) {
     const buf = this._mediaBuffers[name];
     if (!buf || !this.on) return false;
-    const key = name + '@' + rate;
+    const key = name; // 音程が変わっても間引きは同じ音として数える
     const gap = this._mediaGap[name] ?? 0.05;
     if (!this._throttle(this._mediaAt, key, gap)) return true;
     try {
@@ -447,7 +447,9 @@ export class Audio {
   /** 連斬の音。n が増えるほど少し高くなる。 */
   combo(n = 0) {
     if (!this.on) return;
-    if (this.playMedia('combo')) return;
+    // 連斬が伸びるほど音程を上げる。素材再生でも rate で同じ拍に乗せる。
+    const rate = 1 + Math.min(12, Math.max(0, n | 0)) * 0.045;
+    if (this.playMedia('combo', rate)) return;
     if (!this._throttle(this._hitAt, 'combo', 0.09)) return;
     const step = Math.min(12, Math.max(0, n | 0));
     this.tone({ freq: hz(72 + Math.min(14, step * 2)), type: 'triangle', dur: 0.07, vol: 0.03 });

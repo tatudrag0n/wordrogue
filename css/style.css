@@ -3770,3 +3770,384 @@ html, body {
   .ux-forge-status .ux-fs-reach { width: 38px; }
   .ux-forge-status .ux-fs-tag { padding: 1px 6px; }
 }
+
+/* ══ 2.81 墨ポスター (本人判定 A/E) ═══════════════════════════════
+   白地・墨・朱だけ。直角。文字そのものが主役。
+   モーションは意味のある瞬間だけ: 成立スタンプ / 格上げ / CD完了 /
+   発動反動 / タイルの持ち上がり / 数字ロールアップの跳ね。 */
+:root {
+  --sumi: #111111;
+  --shu: #d63a1f;
+  --shu-dark: #a82a14;
+  --serif-jp: "Hiragino Mincho ProN", "Hiragino Mincho Pro", "Yu Mincho", "YuMincho", "Noto Serif JP", "MS PMincho", serif;
+}
+
+/* ── ホーム ─────────────────────────────────────────────── */
+#title { background: #fff; backdrop-filter: none; -webkit-backdrop-filter: none; overflow: hidden; }
+#title .title-wrap {
+  background: #fff; width: min(100%, 560px); height: 100dvh; margin: 0 auto;
+  padding: calc(10px + var(--safe-t, 0px)) 16px calc(76px + var(--safe-b, 0px));
+  display: flex; flex-direction: column; align-items: stretch; text-align: center;
+  box-sizing: border-box;
+}
+#title .title-wrap::before { content: none; }
+.home-stage { position: relative; flex: 1 1 auto; min-height: 180px; }
+.home-kanji {
+  position: absolute; left: 50%; top: 46%; transform: translate(-58%, -50%);
+  font-family: var(--serif-jp); font-weight: 900; color: var(--sumi);
+  font-size: min(64vw, 320px); line-height: 1; letter-spacing: 0;
+  text-shadow: 3px 3px 0 rgba(17,17,17,.16), -2px 1px 0 rgba(17,17,17,.10);
+  animation: inkIn .7s cubic-bezier(.16,1,.3,1) both !important;
+}
+@keyframes inkIn {
+  from { opacity: 0; transform: translate(-58%,-50%) scale(1.14); filter: blur(7px); }
+  60% { opacity: 1; filter: blur(1px); }
+  to { opacity: 1; transform: translate(-58%,-50%) scale(1); filter: blur(0); }
+}
+.home-slash {
+  position: absolute; left: 6%; right: -4%; bottom: 12%; height: 16px;
+  background: var(--shu); transform: rotate(-7deg);
+  clip-path: polygon(0 62%, 100% 0, 100% 38%, 0 100%);
+}
+.home-hero {
+  position: absolute; right: 2%; bottom: 0; height: min(46dvh, 340px);
+  filter: drop-shadow(0 6px 0 rgba(17,17,17,.14));
+  animation: heroIn .55s .12s cubic-bezier(.34,1.4,.64,1) both !important;
+}
+@keyframes heroIn { from { opacity: 0; transform: translateY(26px); } to { opacity: 1; transform: none; } }
+.home-vertical {
+  position: absolute; right: 0; top: 4px; writing-mode: vertical-rl;
+  font-family: var(--serif-jp); font-weight: 700; letter-spacing: .34em;
+  font-size: .92rem; color: var(--sumi); border-right: 3px solid var(--shu); padding-right: 7px;
+}
+#title .title-main {
+  font-size: clamp(2.5rem, 12.5vw, 4.2rem); font-weight: 900; letter-spacing: .01em;
+  color: var(--sumi); text-shadow: none; line-height: 1; margin: 2px 0 0;
+  font-family: Arial, Helvetica, sans-serif; transform: skewX(-4deg);
+}
+#title .title-main span { display: inline; color: var(--shu); font-family: var(--serif-jp); }
+#title .title-main::after { content: none; }
+#title .title-tag {
+  margin: 8px 0 4px; color: var(--sumi); font-family: var(--serif-jp);
+  font-weight: 900; font-size: 1.28rem; letter-spacing: .3em; text-shadow: none;
+}
+.title-unlock {
+  margin: 0 0 10px; font-size: .78rem; font-weight: 800; letter-spacing: .08em; color: var(--sumi);
+}
+.title-unlock::before { content: '■ '; color: var(--shu); }
+#title .title-menu { width: 100%; gap: 8px; }
+#title .title-start {
+  background: var(--shu); border: 3px solid var(--sumi); border-radius: 0;
+  color: #fff; font-family: var(--serif-jp); font-weight: 900;
+  font-size: 2.5rem; letter-spacing: .42em; text-indent: .42em; padding: 14px 0 16px;
+  box-shadow: 6px 6px 0 var(--sumi); text-shadow: none;
+  transition: transform .08s, box-shadow .08s, background .12s;
+}
+#title .title-start:hover { background: #e8481f; }
+#title .title-start:active { transform: translate(5px,5px); box-shadow: 1px 1px 0 var(--sumi); }
+#title .title-start-note { margin: 0; color: var(--sumi); font-weight: 900; letter-spacing: .18em; min-height: 0; }
+#title .title-daily {
+  background: var(--sumi); color: #fff; border: 3px solid var(--sumi); border-radius: 0;
+  font-weight: 900; letter-spacing: .1em; padding: 11px 10px; font-size: 1rem; text-shadow: none;
+  box-shadow: 5px 5px 0 rgba(214,58,31,.9);
+  transition: transform .08s, box-shadow .08s;
+}
+#title .title-daily:active { transform: translate(4px,4px); box-shadow: 1px 1px 0 rgba(214,58,31,.9); }
+#title .title-daily-note { margin: 0; font-size: .7rem; color: #444; font-weight: 700; white-space: normal; }
+#title .title-sub { display: flex; justify-content: center; gap: 14px; flex-wrap: wrap; }
+#title .title-sub button, #title .title-sub a {
+  background: none; border: none; border-bottom: 2px solid var(--sumi); border-radius: 0;
+  color: var(--sumi); font-weight: 800; font-size: .8rem; padding: 2px 1px; text-shadow: none;
+}
+#title .title-record { margin-top: 10px; gap: 0; border: 2px solid var(--sumi); }
+#title .title-record div { background: #fff; border: none; border-right: 1px solid var(--sumi); border-radius: 0; box-shadow: none; padding: 5px 2px; }
+#title .title-record div:last-child { border-right: none; }
+#title .title-record b { color: var(--sumi); font-size: 1.05rem; }
+#title .title-record span { color: #444; }
+#title .title-version { margin-top: 8px; color: var(--sumi); font-weight: 900; }
+#title .title-credits { margin-top: 2px; color: #555; white-space: normal; }
+
+/* 下タブ: 白地・墨枠・直角。現在地だけ朱 */
+.tabbar { background: #fff; border-top: 3px solid var(--sumi); }
+.tabbar .tq { border-right: 1px solid #ccc; border-radius: 0; color: var(--sumi); padding: 7px 0 6px; }
+.tabbar .tq:last-child { border-right: none; }
+.tabbar .tq-seal {
+  width: auto; height: auto; border: none; border-radius: 0; background: none;
+  box-shadow: none; color: var(--sumi); font-family: var(--serif-jp);
+  font-size: 1.35rem; font-weight: 900;
+}
+.tabbar .tq-label { font-size: .68rem; font-weight: 900; color: var(--sumi); }
+.tabbar #btnHome .tq-seal, .tabbar #btnHome .tq-label { color: var(--shu); }
+.tabbar .tq:active { transform: translateY(2px); background: #ffe9e2; }
+
+/* ── 戦闘HUD ────────────────────────────────────────────── */
+.hud-top {
+  background: var(--sumi); border-bottom: 4px solid var(--shu); color: #fff;
+  padding: calc(8px + var(--safe-t, 0px)) calc(12px + var(--safe-r, 0px)) 9px calc(12px + var(--safe-l, 0px));
+  gap: 10px;
+}
+.hud-top .bar { background: #333; border: 2px solid #fff; border-radius: 0; box-shadow: none; height: 20px; overflow: hidden; }
+.hud-top .bar-fill { border-radius: 0; background: var(--shu); }
+.hud-top .bar-shield { border-radius: 0; background: #fff; opacity: .55; }
+.hud-top .bar-xp { height: 14px; }
+.hud-top .bar-xp .bar-fill { background: #fff; }
+.hud-top .bar-text { color: #fff; text-shadow: 1px 1px 0 #000; font-weight: 900; }
+.hud-top .bar-xp .bar-text { color: #fff; mix-blend-mode: difference; }
+.hud-stats { background: none; border-radius: 0; padding: 0; color: #fff; }
+.hud-stats .statbox { background: none; border: 1px solid #666; border-radius: 0; color: #fff; }
+.hud-stage { color: #fff; font-family: var(--serif-jp); font-weight: 900; letter-spacing: .06em; }
+.hud-timer { color: #fff; font-weight: 900; }
+.hud-timer.urgent { color: #ff7a5c; }
+.hud-num b { color: #fff; font-size: 1.3rem; font-weight: 900; }
+.hud-num span { color: #bbb; font-weight: 800; }
+.hud-num b.bump { animation: numBump .28s cubic-bezier(.34,1.8,.64,1) !important; display: inline-block; }
+@keyframes numBump { 0% { transform: scale(1); } 40% { transform: scale(1.35); color: #ff7a5c; } 100% { transform: scale(1); } }
+.hud-btns .btn-icon {
+  background: #fff; color: var(--sumi); border: 2px solid #fff; border-radius: 0;
+  font-family: var(--serif-jp); font-weight: 900; box-shadow: 3px 3px 0 var(--shu);
+}
+.hud-btns .btn-icon:active { transform: translate(2px,2px); box-shadow: 1px 1px 0 var(--shu); }
+.bar-boss { background: #333; border: 2px solid #fff; border-radius: 0; }
+.bar-boss .bar-fill { background: var(--shu); border-radius: 0; }
+.boss-name { color: #fff; font-family: var(--serif-jp); font-weight: 900; }
+
+.hud-combo {
+  color: var(--shu); font-family: var(--serif-jp); font-weight: 900;
+  text-shadow: 2px 2px 0 #fff, -1px -1px 0 #fff;
+  transform: scale(var(--combo-scale, 1));
+}
+.hud-combo b { font-size: 2.6rem; line-height: 1; }
+.hud-combo.hot { color: var(--shu-dark); }
+
+/* 武器カード: 白地・墨枠・文が大きく、CDは下帯の斜め塗り */
+.hud-weapons {
+  background: none; border-radius: 0; display: grid; grid-template-columns: repeat(3, 1fr);
+  gap: 8px; padding: 8px calc(10px + var(--safe-r, 0px)) calc(10px + var(--safe-b, 0px)) calc(10px + var(--safe-l, 0px));
+  align-items: stretch;
+}
+.wchip {
+  position: relative; overflow: hidden; border-radius: 0; background: #fff;
+  border: 3px solid var(--sumi); box-shadow: 4px 4px 0 rgba(17,17,17,.85);
+  padding: 20px 8px 16px; gap: 0; min-height: 88px; align-items: flex-start;
+  color: var(--sumi); text-shadow: none; text-align: left;
+  transition: transform .12s cubic-bezier(.34,1.56,.64,1), box-shadow .12s;
+}
+.wchip:hover { background: #fff; }
+.wchip:active { transform: translate(2px,2px); box-shadow: 2px 2px 0 rgba(17,17,17,.85); }
+.wchip::after {
+  content: ''; position: absolute; left: 0; bottom: 0; top: auto; right: auto; height: 11px;
+  width: calc((1 - var(--cd, 0)) * 100%);
+  background: repeating-linear-gradient(115deg, var(--shu) 0 14px, var(--shu-dark) 14px 20px);
+  pointer-events: none;
+}
+.wchip .wchip-lv {
+  position: absolute; left: 0; top: 0; background: var(--sumi); color: #fff;
+  border-radius: 0; font-weight: 900; font-size: .68rem; padding: 2px 7px;
+}
+.wchip .wchip-txt { font-family: var(--serif-jp); font-size: 1.42rem; font-weight: 900; letter-spacing: .02em; line-height: 1.15; }
+.wchip .wchip-meta { font-size: .72rem; font-weight: 900; color: #333; margin-top: 3px; }
+.wchip.ready { border-color: var(--shu); box-shadow: 4px 4px 0 var(--shu); }
+.wchip.ready .wchip-meta { color: var(--shu); }
+.wchip.ready-pop { animation: readyPop .42s cubic-bezier(.34,1.9,.64,1) !important; }
+@keyframes readyPop {
+  0% { transform: translateY(0) scale(1); }
+  35% { transform: translateY(-9px) scale(1.05); }
+  65% { transform: translateY(2px) scale(.985); }
+  100% { transform: none; }
+}
+.wchip.fired { animation: firedKick .22s ease-out !important; }
+@keyframes firedKick { 0% { transform: translate(0,0); } 30% { transform: translate(-3px,3px); } 100% { transform: none; } }
+.wchip.broken { background: #f2f2f2; border-color: #888; color: #666; box-shadow: 4px 4px 0 rgba(17,17,17,.35); }
+.wchip.broken::after { background: #999; }
+.wchip.great, .wchip.idiom { border-color: var(--sumi); box-shadow: 4px 4px 0 var(--shu); }
+@media (max-width: 560px) {
+  .wchip { min-height: 82px; padding: 19px 6px 15px; }
+  .wchip .wchip-txt { font-size: 1.22rem; }
+  .hud-stats { display: none; }
+}
+
+/* 格上げフラッシュ */
+.grade-flash {
+  position: absolute; inset: 0; display: grid; place-content: center; text-align: center;
+  pointer-events: none; z-index: 30;
+}
+.grade-flash[hidden] { display: none; }
+.grade-flash-kanji {
+  font-family: var(--serif-jp); font-weight: 900; font-size: min(38vw, 210px); line-height: 1;
+  color: var(--sumi); text-shadow: 4px 4px 0 rgba(214,58,31,.55), -2px -2px 0 #fff, 2px -2px 0 #fff, -2px 2px 0 #fff;
+  border: 6px solid var(--shu); padding: .04em .14em; background: rgba(255,255,255,.72);
+  transform: rotate(-6deg);
+}
+.grade-flash.great .grade-flash-kanji { color: var(--shu); font-size: min(46vw, 260px); }
+.grade-flash-sen {
+  margin-top: 14px; font-family: var(--serif-jp); font-weight: 900; font-size: 1.7rem;
+  color: var(--sumi); background: #fff; border: 3px solid var(--sumi); padding: 2px 18px;
+  justify-self: center;
+}
+.grade-flash.show { animation: gradeFlash 1s cubic-bezier(.16,1,.3,1) both !important; }
+.grade-flash.show.great { animation-duration: 1.4s !important; }
+@keyframes gradeFlash {
+  0% { opacity: 0; transform: scale(2.1) rotate(4deg); }
+  18% { opacity: 1; transform: scale(.94) rotate(-1deg); }
+  30% { transform: scale(1.03); }
+  42% { transform: scale(1); }
+  78% { opacity: 1; }
+  100% { opacity: 0; transform: scale(1.02); }
+}
+
+/* レベルアップ3択: 止めて大きく、選んだ瞬間に跳ねる */
+.hud-choice-veil { background: rgba(10,10,10,.72); backdrop-filter: none; }
+.hud-choice {
+  background: #fff; border: 4px solid var(--sumi); border-radius: 0;
+  box-shadow: 10px 10px 0 var(--shu); color: var(--sumi);
+}
+.hud-choice-title { font-family: var(--serif-jp); font-weight: 900; font-size: 1.5rem; letter-spacing: .08em; }
+.choice-card {
+  background: #fff; border: 3px solid var(--sumi) !important; border-radius: 0;
+  box-shadow: 5px 5px 0 rgba(17,17,17,.85); color: var(--sumi);
+  transition: transform .16s cubic-bezier(.34,1.7,.64,1), box-shadow .16s, background .12s;
+  animation: choiceIn .34s cubic-bezier(.34,1.5,.64,1) both !important;
+}
+@keyframes choiceIn { from { opacity: 0; transform: translateY(34px) scale(.92); } to { opacity: 1; transform: none; } }
+.choice-card > span:first-child { font-family: var(--serif-jp); font-weight: 900; }
+.choice-card:hover, .choice-card:focus-visible { transform: translateY(-6px); box-shadow: 7px 11px 0 rgba(17,17,17,.85); }
+.choice-card:active { transform: translateY(-2px) scale(.98); }
+.choice-card.picked { background: var(--shu); color: #fff; transform: translateY(-10px) scale(1.06); box-shadow: 8px 14px 0 var(--sumi); }
+.choice-card.picked .choice-card-cat, .choice-card.picked .choice-card-fx { color: #fff; }
+
+/* ── 鍛冶 ───────────────────────────────────────────────── */
+#forge { background: #fff; backdrop-filter: none; -webkit-backdrop-filter: none; }
+#forge .panel-forge {
+  background: #fff; border: none; border-radius: 0; box-shadow: none; outline: none;
+  width: min(760px, 100%); padding: 10px 14px calc(10px + var(--safe-b, 0px));
+}
+#forge .panel-head { padding-bottom: 6px; }
+#forge .panel-head::after { background: var(--shu); height: 7px; transform: rotate(-.6deg); border-radius: 0; }
+#forge .panel-head h2 {
+  font-family: var(--serif-jp); font-weight: 900; font-size: 2.6rem; letter-spacing: .04em;
+  color: var(--sumi); line-height: 1.1;
+}
+#forge .btn-close {
+  background: #fff; border: 3px solid var(--sumi); border-radius: 0; color: var(--sumi);
+  font-weight: 900; box-shadow: 3px 3px 0 var(--sumi);
+}
+#forge .ux-forge-status {
+  background: var(--sumi); color: #fff; border: none; border-radius: 0;
+  font-weight: 900; padding: 8px 12px;
+}
+#forge .ux-forge-status .ux-fs-tag { background: var(--shu); color: #fff; border-radius: 0; font-family: var(--serif-jp); }
+#forge .wrow {
+  position: relative; background: #fff; border: 3px solid var(--sumi); border-radius: 0;
+  box-shadow: 5px 5px 0 rgba(17,17,17,.85); padding: 8px 10px;
+}
+#forge .wrow.broken { background: #f4f4f4; border-color: #888; box-shadow: 5px 5px 0 rgba(17,17,17,.3); }
+#forge .wrow-empty { border-style: dashed; box-shadow: none; }
+#forge .wrow-kind, #forge .wrow-lv {
+  background: var(--sumi); color: #fff; border: none; border-radius: 0;
+  font-weight: 900; padding: 2px 8px;
+}
+#forge .wrow-kind.dim { background: #888; }
+#forge .wrow-grade { background: #fff; border: 2px solid var(--shu); color: var(--shu); border-radius: 0; font-family: var(--serif-jp); font-weight: 900; }
+#forge .wrow-stamp {
+  position: absolute; right: 10px; top: 34px; z-index: 3; pointer-events: none;
+  font-family: var(--serif-jp); font-weight: 900; font-size: 1.35rem; letter-spacing: .12em;
+  color: var(--shu); border: 4px solid var(--shu); padding: 1px 10px 3px;
+  transform: rotate(-9deg); background: rgba(255,255,255,.82);
+}
+#forge .wrow-stamp.great { font-size: 1.6rem; background: var(--shu); color: #fff; }
+#forge .wrow-stamp.stamp-in { animation: stampIn .45s cubic-bezier(.16,1,.3,1) both !important; }
+@keyframes stampIn {
+  0% { opacity: 0; transform: rotate(6deg) scale(2.6); }
+  55% { opacity: 1; transform: rotate(-11deg) scale(.92); }
+  75% { transform: rotate(-8deg) scale(1.06); }
+  100% { opacity: 1; transform: rotate(-9deg) scale(1); }
+}
+#forge .sen-row { min-height: 58px; gap: 6px; }
+#forge .sen-word {
+  background: #fff; border: 3px solid var(--sumi) !important; border-radius: 0;
+  font-family: var(--serif-jp); font-weight: 900; font-size: 1.55rem; color: var(--sumi);
+  min-height: 54px; padding: 4px 12px; box-shadow: 3px 3px 0 rgba(17,17,17,.7);
+  transition: transform .16s cubic-bezier(.34,1.7,.64,1), box-shadow .16s, background .1s;
+}
+#forge .sen-word.armed, #forge .sen-word.held {
+  background: var(--shu); color: #fff; transform: translateY(-7px) scale(1.06);
+  box-shadow: 5px 10px 0 rgba(17,17,17,.8); outline: none;
+}
+#forge .sen-conn { border-radius: 0; font-weight: 900; }
+#forge .forge-side { background: #fff; border: none; padding: 4px 0 0; }
+#forge .forge-side-head h3 { font-family: var(--serif-jp); font-weight: 900; font-size: 1.3rem; color: var(--sumi); }
+#forge .lexicon { gap: 8px; }
+#forge .pword {
+  background: #fff; border: 3px solid var(--sumi) !important; border-radius: 0;
+  font-family: var(--serif-jp); font-weight: 900; font-size: 1.7rem; color: var(--sumi);
+  min-height: 66px; box-shadow: 4px 4px 0 rgba(17,17,17,.75);
+  transition: transform .16s cubic-bezier(.34,1.7,.64,1), box-shadow .16s, background .1s;
+}
+#forge .pword:active { transform: translateY(-3px) scale(1.03); }
+#forge .pword.armed {
+  background: var(--shu); color: #fff; outline: none;
+  transform: translateY(-8px) scale(1.07); box-shadow: 6px 12px 0 rgba(17,17,17,.85);
+}
+#forge .pword.empty { border: 2px dashed #bbb !important; box-shadow: none; background: #fafafa; }
+#forge .forge-actions .btn {
+  background: #fff; border: 2px solid var(--sumi); border-radius: 0; color: var(--sumi);
+  font-weight: 900; box-shadow: 3px 3px 0 rgba(17,17,17,.8);
+}
+#forge .forge-actions .btn:active { transform: translate(2px,2px); box-shadow: 1px 1px 0 rgba(17,17,17,.8); }
+#forge .panel-foot { border-top: none; padding-top: 10px; }
+#forge .forge-back {
+  flex: 1; background: var(--shu); border: 3px solid var(--sumi); border-radius: 0; color: #fff;
+  font-family: var(--serif-jp); font-weight: 900; font-size: 1.9rem; letter-spacing: .22em; text-indent: .22em;
+  padding: 12px 0 14px; box-shadow: 6px 6px 0 var(--sumi);
+  transition: transform .08s, box-shadow .08s;
+}
+#forge .forge-back:active { transform: translate(5px,5px); box-shadow: 1px 1px 0 var(--sumi); }
+@media (max-width: 1000px) {
+  #forge .panel-head h2 { font-size: 2.1rem; }
+  #forge .sen-word { font-size: 1.3rem; min-height: 46px; padding: 3px 9px; }
+  #forge .pword { font-size: 1.45rem; min-height: 58px; }
+  #forge .wrow-stamp { top: 30px; font-size: 1.1rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-kanji, .home-hero, .wchip.ready-pop, .wchip.fired, .grade-flash.show,
+  .choice-card, #forge .wrow-stamp.stamp-in, .hud-num b.bump { animation: none !important; }
+  .grade-flash { display: none !important; }
+}
+
+/* 2.81 撮影修正: uiux.css の !important に墨ポスター側で勝ち返す */
+#title .title-wrap .title-tag { color: var(--sumi) !important; font-size: 1.28rem !important; line-height: 1.3; }
+#title .title-main { white-space: nowrap; font-size: clamp(2.2rem, 11vw, 4rem); }
+.home-stage { flex: 0 1 36dvh; min-height: 210px; }
+.home-kanji { font-size: min(52vw, 260px); top: 50%; }
+.home-hero { height: min(32dvh, 270px); right: 4%; }
+#title .title-start { font-size: 2.2rem; padding: 10px 0 12px; }
+.hud-top .hud-num b { color: #fff !important; font-size: 1.3rem; }
+.hud-top .hud-num span { color: #bbb !important; font-size: .7rem !important; }
+.hud-top .bar-text { color: #fff !important; font-size: .74rem !important; }
+.hud-top .bar-xp .bar-text { mix-blend-mode: normal; text-shadow: 1px 1px 0 #000; }
+.hud-top .hud-stage, .hud-top .hud-timer { font-size: .95rem !important; }
+.hud-weapons { display: flex; }
+.hud-weapons .wchip { flex: 1 1 0; max-width: 190px; min-height: 88px !important; }
+.wchip .wchip-lv { font-size: .68rem !important; }
+.wchip .wchip-meta { font-size: .72rem !important; }
+.hud-combo { right: 16px; }
+#forge .panel-head .btn-close { position: relative; z-index: 2; }
+#forge .ux-forge-status { background: var(--sumi) !important; color: #fff !important; font-size: .9rem !important; }
+#forge .ux-forge-status b { color: #fff !important; }
+#forge .ux-forge-status .ux-fs-tag { background: var(--shu) !important; color: #fff !important; border-radius: 0; }
+#forge .ux-forge-status .ux-fs-reach { background: #444; border-radius: 0; }
+#forge .ux-forge-status .ux-fs-reach i { background: #fff; border-radius: 0; }
+#forge .wrow:not(.broken):not(.pending) .wrow-grade { display: none; }
+#forge .sen-row { background: #fff; border: 2px dashed #bbb; padding: 6px; }
+#forge .lexicon { background: #fff; }
+#forge .forge-side-head h3 { color: var(--sumi); }
+#title { background: #fff !important; }
+#title::before, #title::after { content: none !important; }
+.hud-weapons .wchip { padding: 27px 8px 16px !important; justify-content: flex-start; align-items: flex-start; }
+#forge .panel-head .btn-close { position: absolute; }
+#forge .panel-head::after { z-index: 0; }
+.hud-choice .hud-choice-title { color: var(--sumi) !important; }
+.grade-flash-kanji { white-space: nowrap; font-size: min(32vw, 190px); }
+.grade-flash.great .grade-flash-kanji { font-size: min(38vw, 230px); }
+#forge .panel-forge { width: min(1180px, 100%); }

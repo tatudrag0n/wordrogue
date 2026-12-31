@@ -18,12 +18,12 @@
 import { $, el, clear } from '../core/util.js';
 import {
   WORDS, CATEGORIES, CONNECTOR_LIST, possibleCompounds, evaluate, makeWord,
-} from '../data/words.js?v=2.80';
+} from '../data/words.js?v=2.81';
 import { rankIndex } from '../data/ranks.js';
 import { CONNECTORS, CONNECT_ORDER } from '../data/words.connect.js';
-import { KIND_LABEL, WEAPON_MAX } from '../data/weapons.js?v=2.80';
+import { KIND_LABEL, WEAPON_MAX } from '../data/weapons.js?v=2.81';
 import { FX_LABEL, PS_LABEL } from './labels.js';
-import { keyStats } from '../game/weapon.js?v=2.80';
+import { keyStats } from '../game/weapon.js?v=2.81';
 import { SenPad } from './senpad.js';
 
 const round = (v) => (Number.isInteger(v) ? v : Math.round(v * 100) / 100);
@@ -512,6 +512,12 @@ export class Forge extends SenPad {
       const born = this._idiomPrimed && !!phrase && this._idiomSeen.get(n) !== phrase;
       this._idiomSeen.set(n, phrase);
       if (born) anyBorn = true;
+      // 格が上がった瞬間だけスタンプを押す。開いた直後は静かに置く。
+      const gradeRank = !res.active ? 0 : res.grade === 'great' ? 3 : res.grade === 'idiom' ? 2 : 1;
+      if (!this._gradeSeen) this._gradeSeen = new Map();
+      const prevGrade = this._gradeSeen.get(wi.uid);
+      this._gradeSeen.set(wi.uid, gradeRank);
+      const stampIn = prevGrade != null && gradeRank > prevGrade;
       const row = el('div', {
         class: 'wrow' + (res.active ? ` ${res.grade}` : res.pending ? ' pending' : ' broken')
           + (born ? ' idiom-born' : ''),
@@ -566,6 +572,12 @@ export class Forge extends SenPad {
           + `（熟語ボーナス 文力 +${res.evalResult.phraseBonus.toFixed(2)}）`));
       }
 
+      if (res.active) {
+        row.append(el('span', {
+          class: 'wrow-stamp' + (stampIn ? ' stamp-in' : '') + (gradeRank >= 3 ? ' great' : ''),
+          'aria-hidden': 'true',
+        }, gradeRank >= 3 ? '名文' : gradeRank === 2 ? '熟語' : '成立'));
+      }
       row.append(this.renderSentenceRow(wi.sentence, {
         wi, wIdx: n,
         idiomIdx: this.idiomWordIndices(wi.sentence, res.evalResult),

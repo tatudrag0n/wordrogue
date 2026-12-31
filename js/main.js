@@ -2,23 +2,23 @@
 // ワードローグ — 起動とメインループ
 // ============================================================================
 
-import { $, clamp } from './core/util.js?v=2.80';
-import { Input } from './core/input.js?v=2.80';
-import { Audio } from './core/audio.js?v=2.80';
-import { Save } from './core/save.js?v=2.80';
-import { submitScore } from './core/net.js?v=2.80';
-import { Run } from './game/run.js?v=2.80';
-import { Renderer } from './ui/render.js?v=2.80';
-import { GLPresenter } from './ui/glpresenter.js?v=2.80';
-import { normalizeRenderMode, decideRenderMode } from './core/rendermode.js?v=2.80';
-import { Hud } from './ui/hud.js?v=2.80';
-import { Forge } from './ui/forge.js?v=2.80';
-import { Menus } from './ui/menus.js?v=2.80';
-import { installUx, applyDisplaySettings, hudAlert, hudNext, announce } from './ui/ux.js?v=2.80';
+import { $, clamp } from './core/util.js?v=2.81';
+import { Input } from './core/input.js?v=2.81';
+import { Audio } from './core/audio.js?v=2.81';
+import { Save } from './core/save.js?v=2.81';
+import { submitScore } from './core/net.js?v=2.81';
+import { Run } from './game/run.js?v=2.81';
+import { Renderer } from './ui/render.js?v=2.81';
+import { GLPresenter } from './ui/glpresenter.js?v=2.81';
+import { normalizeRenderMode, decideRenderMode } from './core/rendermode.js?v=2.81';
+import { Hud } from './ui/hud.js?v=2.81';
+import { Forge } from './ui/forge.js?v=2.81';
+import { Menus } from './ui/menus.js?v=2.81';
+import { installUx, applyDisplaySettings, hudAlert, hudNext, announce } from './ui/ux.js?v=2.81';
 
-import { STAGES } from './data/stages.js?v=2.80';
-import { dailyRng } from './core/daily.js?v=2.80';
-import { WORDS, makeWord, CONNECTOR_SET, segment } from './data/words.js?v=2.80';
+import { STAGES } from './data/stages.js?v=2.81';
+import { dailyRng } from './core/daily.js?v=2.81';
+import { WORDS, makeWord, CONNECTOR_SET, segment } from './data/words.js?v=2.81';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // 状態
@@ -413,14 +413,14 @@ function startRun(weaponIds) {
 }
 
 // 光過敏 (てんかん) / 視差効果への配慮。OS の「視差効果を減らす」を尊重し、
-// 画面振動は既定 OFF・点滅抑制は既定 ON。設定で個別に上書きできる。
+// 画面振動は既定 ON (比例・小)・点滅抑制は既定 ON。設定で個別に上書きできる。
 const REDUCED_MQ = (typeof window !== 'undefined' && window.matchMedia)
   ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
 function applyAccessibility(run) {
   const reduced = !!(REDUCED_MQ && REDUCED_MQ.matches) || app.save.setting('reduceMotion') === true;
   applyDisplaySettings();
   run.reducedMotion = reduced;
-  run.shakeOn = !reduced && app.save.setting('screenShake') === true;
+  run.shakeOn = !reduced && app.save.setting('screenShake') !== false; // 既定ON。大きさに比例、設定で切れる
   run.reduceFlash = reduced || app.save.setting('reduceFlash') !== false;
   run.fxScale = reduced ? 0.5 : 1;
   run.showDamage = app.save.setting('showDamage') !== false;

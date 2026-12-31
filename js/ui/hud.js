@@ -3,11 +3,11 @@
 // ============================================================================
 
 import { $, el, clear, clamp, fmtNum, fmtTime } from '../core/util.js';
-import { KIND_LABEL, canCraftFrom } from '../data/weapons.js?v=2.80';
-import { WORDS, CATEGORIES } from '../data/words.js?v=2.80';
+import { KIND_LABEL, canCraftFrom } from '../data/weapons.js?v=2.81';
+import { WORDS, CATEGORIES } from '../data/words.js?v=2.81';
 import { statRows } from '../game/stats.js';
 import { FX_LABEL, fxLine as makeFxLine } from './labels.js';
-import { hudAlert, hudNext, choicePreview } from './ux.js?v=2.80';
+import { hudAlert, hudNext, choicePreview } from './ux.js?v=2.81';
 
 export class Hud {
   constructor() {
@@ -30,6 +30,11 @@ export class Hud {
     this.bossName = $('#bossName');
     this.bossFill = $('#bossFill');
     this.hudPaused = $('#hudPaused');
+    this.gradeFlash = $('#gradeFlash');
+    this.gradeFlashKanji = $('#gradeFlashKanji');
+    this.gradeFlashSen = $('#gradeFlashSen');
+    this._gradeSeen = new Map();
+    this._roll = Object.create(null);
     this.pauseMeta = $('#pauseMeta');
     this.btnResume = $('#btnResume');
 
@@ -146,8 +151,9 @@ export class Hud {
       this.hudTimer.classList.remove('urgent');
     }
 
-    this.hudScore.textContent = fmtNum(run.score);
-    this.hudKills.textContent = fmtNum(run.kills);
+    // 数字はパッと出さずロールアップする。増えた分が回って追いつく。
+    this.hudScore.textContent = fmtNum(this._rollTo('score', run.score));
+    this.hudKills.textContent = fmtNum(this._rollTo('kills', run.kills));
     this._bumpIfChanged('score', this.hudScore, fmtNum(run.score));
     this._bumpIfChanged('kills', this.hudKills, fmtNum(run.kills));
 
@@ -192,6 +198,33 @@ export class Hud {
     }
 
     this._chips(run, onChipClick);
+  }
+
+  /** 表示値を目標へ寄せる。大きい跳ねほど速く回る。 */
+  _rollTo(key, target) {
+    const cur = this._roll[key];
+    if (cur == null || target < cur) { this._roll[key] = target; return target; }
+    if (cur === target) return target;
+    const next = cur + Math.max(1, Math.ceil((target - cur) * 0.22));
+    this._roll[key] = Math.min(target, next);
+    return this._roll[key];
+  }
+
+  /** 文の格が上がった瞬間、画面いっぱいの漢字で知らせる。 */
+  _gradeFlash(wi, res) {
+    const rank = !res.active ? 0 : res.grade === 'great' ? 3 : res.grade === 'idiom' ? 2 : 1;
+    const prev = this._gradeSeen.get(wi.uid);
+    this._gradeSeen.set(wi.uid, rank);
+    if (prev == null || rank <= prev || rank < 2 || !this.gradeFlash) return;
+    this.gradeFlashKanji.textContent = rank === 3 ? '名文' : '熟語';
+    this.gradeFlashSen.textContent = wi.title || '';
+    this.gradeFlash.hidden = false;
+    this.gradeFlash.classList.remove('show', 'great');
+    void this.gradeFlash.offsetWidth;
+    this.gradeFlash.classList.add('show');
+    if (rank === 3) this.gradeFlash.classList.add('great');
+    clearTimeout(this._gradeFlashT);
+    this._gradeFlashT = setTimeout(() => { this.gradeFlash.hidden = true; }, rank === 3 ? 1400 : 1000);
   }
 
   /** スコア・討伐数の数字が変わったときだけ、小さく跳ねさせる。 */
@@ -241,6 +274,17 @@ export class Hud {
         + (res.active && res.grade === 'great' ? ' great' : '')
         + (res.active && res.grade === 'idiom' ? ' idiom' : '');
       node.style.setProperty('--cd', wi.cd > 0 ? String(Math.min(1, wi.cd / (wi.cdMax || (1 / Math.max(0.05, res.stats?.rate || 1))))) : '0');
+      // クールダウン完了で跳ねて朱く光り、発動で反動する。
+      const prevCd = this._chipNodes[i].cd;
+      if (res.active && prevCd != null && prevCd > 0 && wi.cd <= 0) {
+        node.classList.remove('ready-pop'); void node.offsetWidth; node.classList.add('ready-pop');
+      }
+      if (res.active && prevCd != null && prevCd <= 0 && wi.cd > 0) {
+        node.classList.remove('fired'); void node.offsetWidth; node.classList.add('fired');
+      }
+      this._chipNodes[i].cd = wi.cd;
+      node.classList.toggle('ready', res.active && wi.cd <= 0);
+      this._gradeFlash(wi, res);
       node.querySelector('.wchip-lv').textContent = `Lv${wi.level}`;
       // 取り消し線は武器名だけ。理由文まで線が貫通すると読めなくなる。
       node.querySelector('.wchip-name').textContent = wi.title || '';
@@ -248,7 +292,7 @@ export class Hud {
         ? ''
         : (wi.title ? ` — ${res.reasonText}` : res.reasonText);
       node.querySelector('.wchip-meta').textContent = res.active
-        ? `${KIND_LABEL[res.kind] || res.kind}　威力 ${Math.round(res.stats.dmg)}`
+        ? `${KIND_LABEL[res.kind] || res.kind}　威力 ${Math.round(res.stats.dmg)}${wi.cd <= 0 ? '　READY' : ''}`
         // 語が無い武器に「並べ替えて」はできない。案内を分ける。
         : (wi.sentence?.words?.some(Boolean)
           ? '不成文 — 語を足すか並べ替える'
@@ -356,10 +400,17 @@ export class Hud {
           this.renderChoices(run);
           return;
         }
+        if (node.dataset.picked) return;
+        node.dataset.picked = '1';
+        node.classList.add('picked');
         run.audio?.uiSelect?.();
-        this._onPick?.(c.id, i, full ? this.forgetIndex : null);
-        this.forgetIndex = null;
-        this._choiceSig = '';
+        const forgetIndex = this.forgetIndex;
+        // 選んだ瞬間を見せてから確定する。連打は dataset で止める。
+        setTimeout(() => {
+          this._onPick?.(c.id, i, full ? forgetIndex : null);
+          this.forgetIndex = null;
+          this._choiceSig = '';
+        }, 150);
       });
       this.choiceList.append(node);
     });

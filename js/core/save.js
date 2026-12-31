@@ -5,11 +5,11 @@
 // ============================================================================
 
 import { STAGES } from '../data/stages.js';
-import { WORDS, drawWord, DRAWABLE_ALL } from '../data/words.js?v=2.80';
+import { WORDS, drawWord, DRAWABLE_ALL } from '../data/words.js?v=2.81';
 import { CONNECTORS, canConnect } from '../data/words.connect.js';
 import {
   RANKS, RANK_MAX, setRanks, rankIndex, rankOf, nextRankName,
-} from '../data/ranks.js?v=2.80';
+} from '../data/ranks.js?v=2.81';
 
 const KEY = 'wordrogue.save.v1';
 
@@ -29,7 +29,7 @@ const DEFAULTS = {
   starterRev: 0,       // 初期セットの改訂番号。古いセーブを 1 度だけ入れ替える
   deck: null,          // 戦闘に持ち込む言葉デッキ (語の text の配列)
   parts: {},           // 部位強化 { partId: [{ t, c }] }
-  settings: { volume: 0.5, screenShake: false, reduceFlash: true, showDamage: true, renderMode: 'auto' },
+  settings: { volume: 0.5, screenShake: true, shakeDefault281: true, reduceFlash: true, showDamage: true, renderMode: 'auto' },
   seenIntro: false,
   guide: 0,            // 初回の操作ガイド。0 = まだ見ていない
   // タブごとの短い説明を見たか。初めて開いたときだけ案内を出し、
@@ -257,6 +257,12 @@ export class Save {
   /** 旧セーブに所持語が無ければ初期セットを付与し、壊れた値を直す。 */
   ensureCollection() {
     const d = this.data;
+    // 2.81: 画面揺れは出来事の大きさの表示として既定ONへ。旧既定OFFのままの
+    // セーブにも一度だけ届ける。以後の設定変更はそのまま尊重する。
+    if (d.settings && !d.settings.shakeDefault281) {
+      d.settings.screenShake = true;
+      d.settings.shakeDefault281 = true;
+    }
     if (!Array.isArray(d.collection)) {
       d.collection = STARTER_WORDS.filter((t) => WORDS[t]);
     }

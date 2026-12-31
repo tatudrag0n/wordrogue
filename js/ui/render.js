@@ -5,12 +5,12 @@
 // ============================================================================
 
 import { TAU, clamp, lerp, dist2 } from '../core/util.js';
-import { ELEMENTS, blendElementPalette } from '../data/words.js?v=2.85';
-import { FUSION_PALETTES } from '../data/fusion.js?v=2.85';
-import { KIND_GLYPH } from '../data/weapons.js?v=2.85';
-import { motionPose, crescentGeom, wrapAngle } from '../game/motions.js?v=2.85';
-import { initialQuality, decideQuality, effectiveDpr, particleCapFor, decorFor, decalCapFor, lightBudgetFor } from '../core/quality.js?v=2.85';
-import { groundMaterialFor, materialDetailFor, materialSeedFor, generateGroundTexture, inkPlan } from './materials.js?v=2.85';
+import { ELEMENTS, blendElementPalette } from '../data/words.js?v=2.86';
+import { FUSION_PALETTES } from '../data/fusion.js?v=2.86';
+import { KIND_GLYPH } from '../data/weapons.js?v=2.86';
+import { motionPose, crescentGeom, wrapAngle } from '../game/motions.js?v=2.86';
+import { initialQuality, decideQuality, effectiveDpr, particleCapFor, decorFor, decalCapFor, lightBudgetFor } from '../core/quality.js?v=2.86';
+import { groundMaterialFor, materialDetailFor, materialSeedFor, generateGroundTexture, inkPlan } from './materials.js?v=2.86';
 
 const NO_GHOSTS = [];
 
@@ -51,34 +51,34 @@ export class Renderer {
     if (typeof Image !== 'undefined') {
       const img = new Image();
       img.onload = () => { this._heroImg = img; };
-      img.src = 'assets/hero.webp?v=2.85';
+      img.src = 'assets/hero.webp?v=2.86';
       const wimg = new Image();
       wimg.onload = () => { this._weaponImg = wimg; };
-      wimg.src = 'assets/weapons.webp?v=2.85';
+      wimg.src = 'assets/weapons.webp?v=2.86';
       const rimg = new Image();
       rimg.onload = () => { this._heroRunImg = rimg; };
-      rimg.src = 'assets/hero-run.webp?v=2.85';
+      rimg.src = 'assets/hero-run.webp?v=2.86';
       const aimg = new Image();
       aimg.onload = () => { this._heroAttackImg = aimg; };
-      aimg.src = 'assets/hero-attack.webp?v=2.85';
+      aimg.src = 'assets/hero-attack.webp?v=2.86';
       const eimg = new Image();
       eimg.onload = () => { this._enemyImg = eimg; };
-      eimg.src = 'assets/enemies.webp?v=2.85';
+      eimg.src = 'assets/enemies.webp?v=2.86';
       const eimg2 = new Image();
       eimg2.onload = () => { this._enemyImg2 = eimg2; };
-      eimg2.src = 'assets/enemies2.webp?v=2.85';
+      eimg2.src = 'assets/enemies2.webp?v=2.86';
       const bimg = new Image();
       bimg.onload = () => { this._bossImg = bimg; };
-      bimg.src = 'assets/bosses.webp?v=2.85';
+      bimg.src = 'assets/bosses.webp?v=2.86';
       const fbimg = new Image();
       fbimg.onload = () => { this._finalBossImg = fbimg; };
-      fbimg.src = 'assets/finalbosses.webp?v=2.85';
+      fbimg.src = 'assets/finalbosses.webp?v=2.86';
       this._heroSheets = {};
       for (const [key, file] of [['back', 'hero-attack-back'], ['side', 'hero-attack-side'],
         ['thrust', 'hero-thrust'], ['ranged', 'hero-ranged'], ['heavy', 'hero-heavy'], ['whip', 'hero-whip'], ['claw', 'hero-claw'], ['tool', 'hero-tool'], ['staff', 'hero-staff']]) {
         const im = new Image();
         im.onload = () => { this._heroSheets[key] = im; };
-        im.src = 'assets/' + file + '.webp?v=2.85';
+        im.src = 'assets/' + file + '.webp?v=2.86';
       }
     }
     this.resize();
@@ -3145,24 +3145,6 @@ export class Renderer {
     g.restore();
   }
 
-  /**
-   * 怒りの眉。目の上に短く 2 本。中ボスと突進型が持つ。
-   */
-  inkBrow(g, x, y, len, lookA, mirror) {
-    g.save();
-    g.translate(x, y);
-    g.rotate((mirror ? -0.5 : 0.5) + lookA * 0.25);
-    g.globalAlpha = 0.8;
-    g.strokeStyle = 'rgba(28, 35, 49, .8)';
-    g.lineWidth = 1.6;
-    g.lineCap = 'round';
-    g.beginPath();
-    g.moveTo(-len * 0.5, mirror ? len * 0.28 : -len * 0.28);
-    g.lineTo(len * 0.5, mirror ? -len * 0.28 : len * 0.28);
-    g.stroke();
-    g.restore();
-  }
-
   drawEnemies(run) {
     const g = this.ctx;
     for (const e of run.enemies) {
@@ -3375,19 +3357,7 @@ export class Renderer {
       }
       g.restore();
 
-      // 目と眉。プレイヤーのほうを見る。単なる点ではなく、生き物の目。
-      const lookA = Math.atan2(run.player.y - e.y, run.player.x - e.x);
-      const er = Math.max(1.7, e.r * 0.24);
-      const ex = e.x + Math.cos(lookA) * e.r * 0.36;
-      const ey = e.y + Math.sin(lookA) * e.r * 0.36;
-      this.inkEye(g, ex, ey, er, lookA);
-      if (e.def.ai === 'charger' || e.def.ai === 'boss' || e.midBoss) {
-        // 怒りの眉。突進型とボスは険しい。
-        const px = Math.cos(lookA + Math.PI / 2) * er * 1.05;
-        const py = Math.sin(lookA + Math.PI / 2) * er * 1.05;
-        this.inkBrow(g, ex + px, ey + py, er * 1.5, lookA, false);
-        this.inkBrow(g, ex - px, ey - py, er * 1.5, lookA, true);
-      }
+      // 目・眉の上描きは全廃 (2.86)。イラスト自体の目だけ残す。
 
       // 状態異常の印。色の点だけだと意味が読めないので、一字を添える。
       const marks = [];
@@ -4122,13 +4092,74 @@ export class Renderer {
         g.beginPath(); g.arc(Math.cos(a) * R, Math.sin(a) * R, r * 0.28, 0, TAU); g.fill();
       }
     } else if (shape === 'spike') {
-      const H = r * 2.2;
-      g.globalAlpha = 0.4; g.fillStyle = pal.outer;
-      g.beginPath(); g.moveTo(0, -H * 1.2); g.lineTo(-r * 1.3, 0); g.lineTo(r * 1.3, 0); g.closePath(); g.fill();
-      g.globalAlpha = 1; g.fillStyle = c;
-      g.beginPath(); g.moveTo(0, -H); g.lineTo(-r, 0); g.lineTo(r, 0); g.closePath(); g.fill();
-      g.globalAlpha = 0.7; g.fillStyle = pal.core;
-      g.beginPath(); g.moveTo(0, -H); g.lineTo(-r * 0.3, -H * 0.3); g.lineTo(0, -H * 0.2); g.closePath(); g.fill();
+      // 槌の地走り。黄色い三角形は全廃し、墨の岩塊が地面を割って隆起する形に。
+      // 黒い岩の稜線 + 朱の亀裂 + 土煙 + 破片。属性は亀裂の色と形で見せる
+      // (雷は稲妻が岩を伝い、炎は亀裂が燃え、氷は白く凍る)。
+      const seed = (b.uid || 1) * 0.6180339887;
+      const j = (k) => Math.sin(seed * (k + 3) * 7.13) * 0.5;
+      const H = r * (2.5 + j(1) * 0.5);
+      const W = r * 1.35;
+      // 土煙。根元に灰の楕円を重ねる。
+      g.globalAlpha = 0.32; g.fillStyle = '#8a8378';
+      g.beginPath(); g.ellipse(0, r * 0.18, W * 1.5, r * 0.55, 0, 0, TAU); g.fill();
+      g.globalAlpha = 0.22;
+      g.beginPath(); g.ellipse(-W * 0.7, r * 0.05, W * 0.8, r * 0.42, 0, 0, TAU); g.fill();
+      g.beginPath(); g.ellipse(W * 0.75, r * 0.08, W * 0.7, r * 0.38, 0, 0, TAU); g.fill();
+      // 岩塊。左右非対称の稜線で、ベタ塗り三角形に見せない。
+      g.globalAlpha = 1; g.fillStyle = '#17130f';
+      g.beginPath();
+      g.moveTo(-W, r * 0.25);
+      g.lineTo(-W * (0.72 + j(2) * 0.2), -H * 0.38);
+      g.lineTo(-W * 0.3, -H * (0.62 + j(3) * 0.15));
+      g.lineTo(W * j(4) * 0.3, -H);
+      g.lineTo(W * 0.42, -H * (0.55 + j(5) * 0.18));
+      g.lineTo(W * (0.8 + j(6) * 0.15), -H * 0.3);
+      g.lineTo(W, r * 0.25);
+      g.closePath(); g.fill();
+      // 岩の面。右半分を一段明るくして立体を出す。
+      g.fillStyle = '#3a332a';
+      g.beginPath();
+      g.moveTo(W * j(4) * 0.3, -H);
+      g.lineTo(W * 0.42, -H * (0.55 + j(5) * 0.18));
+      g.lineTo(W * (0.8 + j(6) * 0.15), -H * 0.3);
+      g.lineTo(W, r * 0.25);
+      g.lineTo(W * 0.1, r * 0.25);
+      g.lineTo(W * 0.05, -H * 0.45);
+      g.closePath(); g.fill();
+      // 朱の亀裂。頂点から根元へ折れながら走る。属性色はここだけに使う。
+      const crack = el === 'ice' ? '#e8f2f8' : '#d63a1f'; // 亀裂は朱で統一。属性は形で見せる
+      g.globalAlpha = 0.95; g.strokeStyle = crack;
+      g.lineWidth = Math.max(1.6, r * 0.16); g.lineCap = 'round';
+      g.beginPath();
+      g.moveTo(W * j(4) * 0.3, -H * 0.92);
+      g.lineTo(W * (0.18 + j(7) * 0.2), -H * 0.62);
+      g.lineTo(-W * 0.08, -H * 0.38);
+      g.lineTo(W * 0.14, -H * 0.12);
+      g.stroke();
+      g.lineWidth = Math.max(1, r * 0.09);
+      g.beginPath();
+      g.moveTo(W * (0.18 + j(7) * 0.2), -H * 0.62);
+      g.lineTo(W * 0.55, -H * 0.45);
+      g.moveTo(-W * 0.08, -H * 0.38);
+      g.lineTo(-W * 0.5, -H * 0.22);
+      g.stroke();
+      // 破片。根元まわりに墨の小片を散らす。
+      g.fillStyle = '#17130f';
+      for (let i = 0; i < 5; i++) {
+        const dx = (j(i + 10)) * W * 2.4;
+        const dy = r * 0.1 - Math.abs(j(i + 20)) * r * 0.9;
+        const ds = r * (0.14 + Math.abs(j(i + 30)) * 0.16);
+        g.save(); g.translate(dx, dy); g.rotate(j(i + 40) * 2);
+        g.fillRect(-ds, -ds * 0.6, ds * 2, ds * 1.2);
+        g.restore();
+      }
+      // 雷の槌は稲妻が岩を伝う。
+      if (el === 'thunder') {
+        // 稲妻は頂点から上へ短く。岩の輪郭をなぞる黄色い縁にしない。
+        const fk = 0.65 + 0.35 * Math.sin(t * 40 + (b.uid || 0) * 1.7) * this.flashK;
+        this.strokeBolt(g, W * j(4) * 0.3, -H * 1.02, W * j(4) * 0.3 + r * 0.5, -H * 1.55,
+          pal, 0.9 * fk, (b.uid || 0) * 0.37 + Math.floor(t * 9), Math.max(1, r * 0.11));
+      }
     } else if (shape === 'shard') {
       const L = r * 3.2, W = r * 0.4;
       g.globalAlpha = 1; g.fillStyle = c;
@@ -6019,10 +6050,12 @@ export class Renderer {
     // 重い一振り (剣・槌) は、振り始めから刃先まで扇を丸ごと見せる。
     // 速い連撃 (爪・牙・拳・汎用の刃) は、短い残像の streak で速さを出す。
     const heavy = style === 'forward' || style === 'smash';
+    // 槌・斧の叩きつけは墨の帯。属性色のベタ帯 (雷の黄色など) にしない。
+    const band = style === 'smash' ? '#17130f' : color;
     if (heavy && Math.abs(head - aFrom) > 1e-4) {
       // 切った面を薄く敷く。扇の内側だけ。
       g.globalAlpha = 0.07 * fade;
-      g.fillStyle = color;
+      g.fillStyle = band;
       g.beginPath();
       g.moveTo(s.x, s.y);
       g.arc(s.x, s.y, reach, aFrom, head, head < aFrom);
@@ -6041,7 +6074,7 @@ export class Renderer {
         ? Math.abs(h - aFrom)
         : Math.min(0.62 + (family === 'claw' ? 0.3 : 0.12), Math.abs(h - aFrom));
       const from = h - dir * tail;
-      this.taperArc(s.x, s.y, reach * (1 - p * 0.05), from, h, wK * (1 - p * 0.1), color,
+      this.taperArc(s.x, s.y, reach * (1 - p * 0.05), from, h, wK * (1 - p * 0.1), band,
         (0.95 - p * 0.12) * fade, heavy ? 9 : 6);
     }
     // 剣は「前へ出る」動きで見せる。弧に加えて、正面へ短い一線と、

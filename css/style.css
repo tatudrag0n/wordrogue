@@ -4157,7 +4157,7 @@ html, body {
    巨大漢字は本物の筆文字 (Yuji Syuku サブセット、OFL) */
 @font-face {
   font-family: 'Yuji Syuku';
-  src: url('../assets/fonts/yuji-syuku-subset.woff2?v=2.85') format('woff2');
+  src: url('../assets/fonts/yuji-syuku-subset.woff2?v=2.86') format('woff2');
   font-weight: 400; font-display: swap;
 }
 :root { --brush: 'Yuji Syuku', var(--serif-jp); }
@@ -4506,3 +4506,104 @@ body.touch .hud-choice-title { font-size: 1.9rem; }
 @media (max-width: 640px) {
   .hud-combo { top: calc(344px + var(--safe-t, 0px)); }
 }
+
+/* 2.86 接続詞と鍛冶詳細を墨ポスターに統一。青と角丸の残りを全廃する */
+:root { --conn: #111111; --conn-bg: #ffffff; --conn-line: #111111; --info: #111111; }
+#forge .sen-conn, .sen-conn, .gs-conn {
+  min-width: 44px; height: 46px; padding: 0 10px;
+  display: grid; place-items: center;
+  background: #fff; color: var(--sumi);
+  border: 3px solid var(--sumi); border-radius: 0 !important;
+  font-family: var(--serif-jp); font-size: 1.15rem; font-weight: 900;
+  box-shadow: 3px 3px 0 rgba(17,17,17,.7);
+}
+#forge .sen-conn.filled, .sen-conn.filled, .gs-conn.filled {
+  background: #fff; color: var(--sumi); border: 3px solid var(--sumi);
+}
+#forge .sen-conn:active, .gs-conn:active, .gs-conn.on {
+  background: var(--shu); color: #fff; border-color: var(--sumi);
+}
+.sen-word.sen-tail { background: #fff; color: var(--sumi); border-radius: 0 !important; }
+.conn-picker {
+  background: #fff; border: 3px solid var(--sumi); border-radius: 0 !important;
+  box-shadow: 6px 6px 0 rgba(17,17,17,.85); color: var(--sumi); padding: 8px;
+}
+.conn-picker-head { color: var(--sumi); font-weight: 900; font-size: .9rem; }
+.conn-pick {
+  background: #fff; color: var(--sumi); border: 2px solid var(--sumi);
+  border-radius: 0 !important; font-family: var(--serif-jp);
+  font-size: 1.1rem; font-weight: 900; min-height: 44px; text-align: left;
+}
+.conn-pick:hover, .conn-pick.snap { background: #f2f2f2; color: var(--sumi); }
+.conn-pick.cur { background: var(--shu); color: #fff; border-color: var(--sumi); }
+.grow-conn-menu { background: #fff; border: 3px solid var(--sumi); border-radius: 0 !important; box-shadow: 5px 5px 0 rgba(17,17,17,.8); }
+.grow-conn-pick {
+  background: #fff; color: var(--sumi); border: 2px solid var(--sumi);
+  border-radius: 0 !important; font-family: var(--serif-jp); font-size: 1rem;
+  font-weight: 900; padding: 6px 12px; min-height: 40px;
+}
+.grow-conn-pick:hover { border-color: var(--sumi); color: var(--shu); }
+.grow-conn-pick.cur { background: var(--shu); color: #fff; border-color: var(--sumi); box-shadow: none; }
+.grow-conn-pick.ok { border-color: var(--sumi); background: #fff; color: var(--sumi); }
+.grow-conn-pick.ok::before { color: var(--shu); }
+.grow-conn-pick.idiom { border-color: var(--shu); color: var(--shu); }
+.stat.nat, .wrow-nat .nat-total { color: var(--sumi); border-color: var(--sumi); }
+
+/* 鍛冶詳細欄: 高さで切らず全文を見せる。白地黒文字・直角 */
+#forge .forge-detail, .forge-detail {
+  display: block; max-height: none; overflow: visible;
+  background: #fff; color: var(--sumi);
+  border: 3px solid var(--sumi); border-radius: 0 !important;
+  box-shadow: 4px 4px 0 rgba(17,17,17,.8);
+  padding: 10px 12px; font-size: .95rem; line-height: 1.55;
+}
+.forge-detail .dt { color: var(--sumi); font-family: var(--serif-jp); font-size: 1.15rem; font-weight: 900; }
+.forge-detail .dt.msg { color: var(--shu); }
+.forge-detail .dl { display: block; font-family: inherit; color: var(--sumi); font-size: .95rem; margin-top: 4px; }
+.forge-detail .conn-list { color: var(--sumi); }
+.conn-list-label { display: block; font-weight: 900; margin-bottom: 6px; }
+.conn-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.conn-chip {
+  background: #fff; color: var(--sumi); border: 2px solid var(--sumi);
+  border-radius: 0 !important; font-family: var(--serif-jp);
+  font-size: 1.05rem; font-weight: 900; padding: 6px 12px; min-height: 40px;
+  box-shadow: 2px 2px 0 rgba(17,17,17,.7); cursor: pointer;
+}
+.conn-chip:active { transform: translate(2px,2px); box-shadow: none; }
+.conn-chip.cur { background: var(--shu); color: #fff; }
+#forge .forge-hint, .forge-hint {
+  max-height: none; overflow: visible; background: #fff; color: var(--sumi);
+  border: 3px solid var(--sumi); border-radius: 0 !important; font-size: .92rem;
+}
+@media (max-width: 1000px) {
+  /* スマホでも詳細欄は出す。語彙は内部スクロールで高さを譲る */
+  #forge .forge-detail { display: block; flex: none; }
+  #forge .forge-hint { display: none; }
+  #forge .lexicon { min-height: 120px; }
+}
+
+/* 2.86 詳細欄チップ圧縮と空にするボタンの統一 */
+.conn-chip { min-height: 34px; padding: 3px 10px; font-size: 1rem; }
+.conn-chips { gap: 5px; }
+.conn-list-label { margin-bottom: 4px; font-size: .92rem; }
+#forge .forge-detail { padding: 8px 10px; }
+.forge-detail .dt { font-size: 1.05rem; }
+#forge .wrow-clear, #forge .wrow-drop {
+  background: #fff; color: var(--sumi); border: 2px solid var(--sumi);
+  border-radius: 0 !important; font-weight: 900; font-size: .88rem; padding: 5px 10px;
+}
+
+/* 2.86 鍛冶詳細圧縮: 威力と攻撃間隔の1行だけ */
+#forge .wrow-stats { display: flex; gap: 6px; flex-wrap: nowrap; }
+#forge .wrow-stats .stat {
+  background: #fff; color: var(--sumi); border: 2px solid var(--sumi);
+  border-radius: 0 !important; font-weight: 900; font-size: .92rem; padding: 3px 10px;
+}
+#forge .wrow-nat { display: none; }
+@media (max-width: 1000px) {
+  #forge .wrow-stats { display: flex; }
+  #forge .lexicon { min-height: 140px; }
+}
+.conn-chip { min-height: 32px; }
+#forge .forge-detail { padding-bottom: 10px; }
+#forge .grow-words-empty { white-space: normal; line-height: 1.5; }

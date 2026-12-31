@@ -147,7 +147,7 @@ sec('文レベル: 融合の再配分が stats に出る');
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-sec('文レベル: 動作合成が付く');
+sec('文レベル: 武器語のある文は動詞で形を上書きしない');
 {
   const cases = [
     ['斬り貫く刃', [['斬', 'り'], ['貫', 'く'], ['刃']], 'slash', 'pierce', '斬', '貫'],
@@ -159,19 +159,13 @@ sec('文レベル: 動作合成が付く');
   for (const [label, spec, main, sub, mv, sv] of cases) {
     const { res } = resolve(spec);
     if (!res.active) { bad.push(`${label}: 不成文 (${res.reasonText})`); continue; }
-    if (!res.compose) { bad.push(`${label}: 合成が付かない`); continue; }
-    if (res.compose.main !== main || res.compose.sub !== sub) {
-      bad.push(`${label}: 合成 ${res.compose.main}>${res.compose.sub} (期待 ${main}>${sub})`);
-    }
-    if (res.compose.mainVerb !== mv || res.compose.subVerb !== sv) {
-      bad.push(`${label}: 動詞 ${res.compose.mainVerb}>${res.compose.subVerb}`);
-    }
-    if (res.kind !== main) bad.push(`${label}: 主動作が型になっていない (${res.kind})`);
-    if (res.stats.subKind !== sub) bad.push(`${label}: stats.subKind ${res.stats.subKind}`);
-    if (res.stats.subMul !== SUB_ACTION_MUL) bad.push(`${label}: 副動作の倍率が定義と違う`);
+    // 武器語がある文は動詞で形を上書きしない (貫き斬る刃は矢にならない)。
+    if (res.compose) bad.push(`${label}: 武器語のある文で合成している`);
+    if (res.kind !== 'slash') bad.push(`${label}: 刃の形でない (${res.kind})`);
+    if (res.stats.subKind) bad.push(`${label}: 副動作が付いている ${res.stats.subKind}`);
   }
   ok(!bad.length, `動作合成の付与: ${bad.join(' / ')}`);
-  console.log(`  ${cases.length} 文で合成を確認 / 不一致 ${bad.length}`);
+  console.log(`  ${cases.length} 文で形の維持を確認 / 不一致 ${bad.length}`);
 }
 
 sec('文レベル: 合成しない文は従来どおり');
@@ -183,12 +177,12 @@ sec('文レベル: 合成しない文は従来どおり');
   if (same.compose !== null) bad.push('同じ型どうし (斬+裂) で合成している');
   const blaze = resolve([['斬', 'り'], ['燃', 'やす'], ['刃']]).res;
   if (blaze.compose !== null) bad.push('合成対象外の型 (燃焼) で合成している');
-  if (blaze.kind !== 'blaze') bad.push(`従来の型決定が変わった: ${blaze.kind} (期待 blaze)`);
+  if (blaze.kind !== 'slash') bad.push(`燃やす刃が刃の形でない: ${blaze.kind} (期待 slash)`);
   // 3 つの動作は主+副の 2 つまで。3 つ目は合成に入らない。
   const triple = resolve([['斬', 'り'], ['貫', 'き'], ['刺', 'す'], ['刃']]).res;
   if (!triple.valid) bad.push(`3 動詞の文が不成文: ${triple.reasonText}`);
-  else if (!triple.compose || triple.compose.main !== 'slash' || triple.compose.sub !== 'pierce') {
-    bad.push(`3 動詞の合成が先頭 2 つでない: ${JSON.stringify(triple.compose)}`);
+  else if (triple.compose || triple.kind !== 'slash') {
+    bad.push(`3 動詞でも刃の形を維持しない: ${JSON.stringify(triple.compose)} ${triple.kind}`);
   }
   ok(!bad.length, `合成しない文: ${bad.join(' / ')}`);
   console.log(`  動詞 1 つ / 同じ型 / 対象外の型 / 3 動詞 の 4 ケースを確認`);
@@ -336,62 +330,20 @@ sec('sim: 感電は連鎖しない攻撃からも跳ねる');
   console.log(`  感電: 先の敵 hp ${conduct.b.hp.toFixed(0)}/${conduct.b.maxHp} / 対照は無傷`);
 }
 
-sec('sim: 斬り貫く刃は斬撃のあとに突き (貫通) が続く');
+sec('sim: 斬り貫く刃は斬撃のまま、貫通は性質として付く');
 {
   const r = newRun('sword', 7);
   const wi = setSentence(r.weapons[0], [['斬', 'り'], ['貫', 'く'], ['刃']]);
   const res = wi.resolve(r.player.stats);
+  ok(res.kind === 'slash', `斬り貫く刃が斬撃でない: ${res.kind}`);
+  ok(res.stats.pierce > 0, '貫通性質が付いていない');
   const a = makeEnemy('boss_slime', r.player.x + 90, r.player.y);
-  const b = makeEnemy('boss_slime', r.player.x + 190, r.player.y);
-  for (const e of [a, b]) { e.def = { ...e.def, ai: 'chase' }; e.hp = 1e9; e.maxHp = 1e9; e.speed = 0; r.enemies.push(e); }
+  a.def = { ...a.def, ai: 'chase' }; a.hp = 1e9; a.maxHp = 1e9; a.speed = 0; r.enemies.push(a);
   fireWeapon(r, wi, res);
-  ok(a.hp < a.maxHp, '主動作 (斬撃) が当たっていない');
-  ok(r.pendingActions.length === 1, `副動作が予約されていない: ${r.pendingActions.length}`);
-  const dt = 1 / 60;
-  let sawBullet = false;
-  for (let f = 0; f < 90; f++) {
-    r.t = f / 60;
-    r.pendingTick(dt);
-    r.bulletTick(dt);
-    r.fieldTick(dt);
-    if (r.bullets.some((x) => x.pierce > 0)) sawBullet = true;
-    for (const [e, dx] of [[a, 90], [b, 190]]) { e.x = r.player.x + dx; e.y = r.player.y; }
-  }
-  ok(sawBullet, '副動作の貫通弾が出ていない');
-  ok(b.hp < b.maxHp, '副動作 (貫通) が後ろの敵まで届いていない');
-  const thrustMotion = wi.motionLog.some((m) => m.family === 'thrust');
-  ok(thrustMotion, '副動作のモーション (突きの所作) が描かれていない');
-  console.log(`  斬撃 → 貫通弾 → 後方の敵 hp ${b.hp.toFixed(0)}/${b.maxHp} / 突きの所作 ${thrustMotion ? 'あり' : 'なし'}`);
-}
-
-sec('sim: 合成の増加は +30% 目安に収まり、攻撃間隔は変わらない');
-{
-  const spec = [['斬', 'り'], ['貫', 'く'], ['刃']];
-  const on = measure(spec);
-  const noSub = measure(spec, { dropSub: true });
-  const premium = on.dps / noSub.dps;
-  console.log(`  斬り貫く刃: 全体 ${on.dps.toFixed(1)} / 副なし ${noSub.dps.toFixed(1)} / プレミアム ${premium.toFixed(2)}`);
-  ok(premium >= 1.05 && premium <= 1.32, `合成プレミアム ${premium.toFixed(2)} が目安 (1.05〜1.32) の外`);
-
-  // 実戦ループ (weaponTick) で数える: 副動作を捨てても主動作の回数は同じ。
-  const countFires = (drop) => {
-    const r = newRun('sword', 5);
-    const wi2 = setSentence(r.weapons[0], spec);
-    wi2.resolve(r.player.stats);
-    const input = { ax: 0, ay: 0, moving: false, angle: 0 };
-    for (let f = 0; f < 600; f++) {
-      r.player.invuln = 999;
-      r.update(1 / 60, input);
-      if (drop) r.pendingActions.length = 0;
-    }
-    return { attacks: wi2.attackCount, dealt: r.dmgDealt };
-  };
-  const full = countFires(false);
-  const dropped = countFires(true);
-  ok(full.attacks === dropped.attacks,
-    `主動作の回数が副動作で変わった: ${full.attacks} vs ${dropped.attacks}`);
-  ok(full.dealt > dropped.dealt, '副動作ぶんのダメージが増えていない');
-  console.log(`  10 秒の実戦: 主動作 ${full.attacks} 回 (副なしでも ${dropped.attacks} 回) / 与ダメージ ${full.dealt.toFixed(0)} vs ${dropped.dealt.toFixed(0)}`);
+  ok(a.hp < a.maxHp, '斬撃が当たっていない');
+  ok(r.pendingActions.length === 0, `副動作 (矢) が予約されている: ${r.pendingActions.length}`);
+  ok(!r.bullets.some((x) => x.shape === 'arrow'), '矢が出ている');
+  console.log(`  斬り貫く刃: kind=${res.kind} pierce=${res.stats.pierce} 矢なし`);
 }
 
 console.log(`\n---- 合格 ${pass} / 不合格 ${fail} ----`);

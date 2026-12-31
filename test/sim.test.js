@@ -1957,34 +1957,27 @@ sec('頭の賢い語で語彙の枠が広がる');
   console.log(`  語彙 ${none.lexicon.length} -> 賢い頭 ${wise.lexicon.length} 枠`);
 }
 
-sec('違う言葉は違う攻撃の型になる (演出の多様化)');
+sec('武器語が形を決め、動詞は性質を変える');
 {
   const r = freshWeapon(1, ['gun']);
   const wi = r.weapons[0];
   const kindOf = (...spec) => { setWords(wi, spec); wi._sig = null; return wi.resolve(r.player.stats); };
-  // 動詞ごとの型。同じ「斬撃」に潰れない。
-  const verbKinds = [
-    [['燃', 'やす'], '刃', 'blaze'],
-    [['凍', 'える'], '刃', 'nova'],
-    [['刺', 'す'], '刃', 'thrust'],
-    [['殴', 'る'], '刃', 'smash'],
-    [['刈', 'る'], '刃', 'sweep'],
-    [['吸', 'う'], '刃', 'vortex'],
-    [['吹', 'く'], '刃', 'gale'],
-    [['揺', 'らす'], '刃', 'quake'],
-    [['斬', 'る'], '刃', 'slash'],
-    [['貫', 'く'], '槍', 'pierce'],
+  // 貫く槌は矢にならない。貫通性質を持った地走りのまま。
+  const verbs = [
+    [['燃', 'やす'], '刃', 'slash'], [['凍', 'える'], '刃', 'slash'],
+    [['刺', 'す'], '刃', 'slash'], [['殴', 'る'], '刃', 'slash'],
+    [['刈', 'る'], '刃', 'slash'], [['吸', 'う'], '刃', 'slash'],
+    [['吹', 'く'], '刃', 'slash'], [['揺', 'らす'], '刃', 'slash'],
+    [['斬', 'る'], '刃', 'slash'], [['貫', 'く'], '槍', 'shard'],
+    [['貫', 'く'], '槌', 'quake'], [['貫', 'く'], '剣', 'thrust'],
+    [['燃', 'える'], '鞭', 'whip'],
   ];
-  const seen = new Set();
-  for (const [v, tail, want] of verbKinds) {
+  for (const [v, tail, want] of verbs) {
     const res = kindOf(v, tail);
     ok(res.active && res.kind === want, `「${v[0]}${v[1]}${tail}」が ${want} でない: ${res.kind} (${res.reasonText})`);
-    seen.add(res.kind);
   }
-  ok(seen.size === verbKinds.length, `動詞の型が重複している: ${[...seen].join(',')}`);
-  // 近接武器語は射撃系の動詞でも近接の型へ戻る (1.87。剣から弾は飛ばない)。
-  const meleeOverride = kindOf(['貫', 'く'], '刃');
-  ok(meleeOverride.kind === 'slash', `「貫く刃」が近接へ戻らない: ${meleeOverride.kind}`);
+  const pierceHammer = kindOf(['貫', 'く'], '槌');
+  ok(pierceHammer.stats.pierce > 0, '貫く槌に貫通性質が付かない');
   // 属性ごとの型 (特殊武器)。属性色の動詞では頭にした属性の攻撃を使う。
   const elKinds = [
     ['鋼', 'shard'], ['血', 'reap'], ['闇', 'void'], ['氷', 'nova'],
@@ -1997,7 +1990,7 @@ sec('違う言葉は違う攻撃の型になる (演出の多様化)');
   // 物理動作の動詞は特殊武器でも属性を上書きする (光を斬る → 斬撃)。
   const cut = kindOf(['斬', 'る'], ['光']);
   ok(cut.kind === 'slash', `「光を斬る」が斬撃でない: ${cut.kind}`);
-  console.log(`  動詞 ${verbKinds.length} 型すべて別 / 属性 ${elKinds.length} 型 / 光を斬る=slash`);
+  console.log(`  動詞は性質、武器語は形 / 属性 ${elKinds.length} 型 / 光を斬る=slash`);
 }
 
 sec('基本武器もそれぞれ違う攻撃になる');

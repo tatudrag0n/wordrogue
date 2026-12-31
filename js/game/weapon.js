@@ -14,9 +14,9 @@
 // 武器語が文に無いときは、その武器の既定の型を使う。
 // ============================================================================
 
-import { WEAPONS, baseStatsForLevel, lookupDef, ELEMENT_KIND, WORD_KIND, FORM_SHAPE, KIND_SHAPE, BASIC_WEAPONS, SPECIAL_SHAPE, ELEMENT_SHAPE, VERB_SHAPE, VERB_SLASH_STYLE, COMPOUND_WEAPON_KINDS, COMPOSE_KINDS, COMPOSE_PAIRS, SUB_ACTION_MUL } from '../data/weapons.js?v=2.85';
-import { evaluate, makeWord, ELEMENTS, WORDS, GRADES, PHRASE_BONUS, inCompoundSpan, isShapeWord } from '../data/words.js?v=2.85';
-import { fusionOf } from '../data/fusion.js?v=2.85';
+import { WEAPONS, baseStatsForLevel, lookupDef, ELEMENT_KIND, WORD_KIND, FORM_SHAPE, KIND_SHAPE, BASIC_WEAPONS, SPECIAL_SHAPE, ELEMENT_SHAPE, VERB_SHAPE, VERB_SLASH_STYLE, COMPOUND_WEAPON_KINDS, COMPOSE_KINDS, COMPOSE_PAIRS, SUB_ACTION_MUL } from '../data/weapons.js?v=2.86';
+import { evaluate, makeWord, ELEMENTS, WORDS, GRADES, PHRASE_BONUS, inCompoundSpan, isShapeWord } from '../data/words.js?v=2.86';
+import { fusionOf } from '../data/fusion.js?v=2.86';
 import { clamp } from '../core/util.js';
 import { Sentence, MAX_SENTENCE_LEN } from './sentence.js';
 
@@ -383,20 +383,14 @@ export class WeaponInst {
         info = SPECIAL_SHAPE[sp] || ELEMENT_SHAPE[WORDS[sp]?.el] || null;
       }
     }
-    // 攻撃の型は「文が何をするか」で決める。述語の動詞が最優先で、
-    // 武器語 (刃・銃) や属性語は形を決めるだけ。「貫通する刃」は斬撃ではなく貫通。
-    // 語 1 つの品詞ではなく、文の中で熟語になった語幹まで見て型を決める。
-    // 特殊武器は頭にした属性の攻撃を使う。通常武器は武器語と動詞の従来ルールを保つ。
+    // 攻撃の形は武器語が決め、動詞・修飾は性質を変える (本人コンセプト
+    // 「文の意味がそのまま武器の性質になる」)。貫く槌は矢にならず、
+    // 貫通性質 (pierce) を持った槌の地走りになる。燃える鞭は鞭のまま燃える。
+    // 動詞が形を決めるのは、武器語の無い特殊武器 (属性・現象を頭にした文) だけ。
     const elementKind = special ? (WORD_KIND[tail] || ELEMENT_KIND[WORDS[tail]?.el]) : null;
-    // 2 文字以上の武器語 (鉄球・双剣・分身)。文面に熟語として現れた瞬間に
-    // 攻撃の型が変わる。述語の動詞があれば動詞が勝つ (「貫通する鉄球」は貫通)。
     const compHit = compoundWeaponOf(e.text);
     const rawVerbKind = verbKindOf(verb);
-    const verbKind = special ? (PHYSICAL_VERB_KINDS.has(rawVerbKind) ? rawVerbKind : null) : rawVerbKind;
-    let kind = verbKind || (compHit ? compHit.kind : null)
-      || elementKind || (info && info[1]) || this.def.kind;
-    // 武器に合わない攻撃にしない (1.87)。剣から弾は飛ばない。
-    // 近接武器語の文は、動詞が射撃系でも近接の型へ戻す。威力・間隔は変えない。
+    const verbKind = special ? (PHYSICAL_VERB_KINDS.has(rawVerbKind) ? rawVerbKind : null) : null;
     // 武器語ごとの型は FORM_SHAPE と同じにする。ここで粗い型へ潰すと
     // 刀の薙ぎ払い・槌の地走り・剣の突き等が消え、選択画面の表示と食い違う。
     const MELEE_KIND = {
@@ -405,23 +399,21 @@ export class WeaponInst {
       鎖: 'whip', 鞭: 'whip', 槍: 'shard', 矛: 'thrust', 針: 'shot',
       銃: 'shot', 弓: 'pierce', 杖: 'shadow', 盾: 'smash',
     };
-    // 武器語がある文は、その武器の動きになる。燃える槌は槌の動きで燃える。
+    let kind;
     if (tail && MELEE_KIND[tail]) kind = MELEE_KIND[tail];
-    // 武器語も属性語も無い文は、頭の熟語 (爆裂・貫通) が何をする文かを決める。
-    if (!tail && !verb) {
-      const head = (e.segments || []).find((t) => WORDS[t]?.cat !== 'connect') || null;
-      if (head && isVerbText(head)) kind = verbKindOf(head) || kind;
-    }
-    // 動作合成。異なる型の動作動詞が 2 つあれば、先の動詞が主動作になる
-    // (「斬り貫く」= 斬撃 → 貫通)。合成が無い文は従来どおり、
-    // 最後の述語の動詞が攻撃の型を決める。
-    const compose = composeOf(e);
+    else if (compHit) kind = compHit.kind;
+    else if (special) kind = verbKind || elementKind || (info && info[1]) || this.def.kind;
+    else kind = (info && info[1]) || this.def.kind;
+    // 動作合成も武器語のある文では形を上書きしない。動詞の性質は fx で付く。
+    const compose = special ? composeOf(e) : null;
     if (compose) kind = compose.main;
-    const shape = verb
-      ? (KIND_SHAPE[kind] || (info && info[0]) || this.def.shape || 'blade')
-      : (compHit
+    const shape = (tail && FORM_SHAPE[tail])
+      ? FORM_SHAPE[tail][0]
+      : compHit
         ? compHit.shape
-        : ((info && info[0]) || this.def.shape || KIND_SHAPE[kind] || 'blade'));
+        : special
+          ? (KIND_SHAPE[kind] || (info && info[0]) || this.def.shape || 'blade')
+          : (this.def.shape || (info && info[0]) || KIND_SHAPE[kind] || 'blade');
     // 手の部位に属性語を置いていれば、文に属性が無くてもその属性を纏う。
     // 「炎の右手」で炎の斬撃になる、という意味の対応。
     const handEl = ps.handElement && ps.handElement !== 'none' ? ps.handElement : null;
@@ -460,7 +452,7 @@ export class WeaponInst {
       special,
       compound: !!compHit,
       verb,
-      verbStyle: verb ? (VERB_SLASH_STYLE[verb] || null) : null,
+      verbStyle: (verb && kind === 'slash') ? (VERB_SLASH_STYLE[verb] || null) : null,
       title: this.title,
       text: this.fullText,
       fullText: e.text,

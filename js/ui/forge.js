@@ -18,12 +18,11 @@
 import { $, el, clear } from '../core/util.js';
 import {
   WORDS, CATEGORIES, CONNECTOR_LIST, possibleCompounds, evaluate, makeWord,
-} from '../data/words.js?v=2.85';
+} from '../data/words.js?v=2.86';
 import { rankIndex } from '../data/ranks.js';
 import { CONNECTORS, CONNECT_ORDER } from '../data/words.connect.js';
-import { KIND_LABEL, WEAPON_MAX } from '../data/weapons.js?v=2.85';
+import { KIND_LABEL, WEAPON_MAX } from '../data/weapons.js?v=2.86';
 import { FX_LABEL, PS_LABEL } from './labels.js';
-import { keyStats } from '../game/weapon.js?v=2.85';
 import { SenPad } from './senpad.js';
 
 const round = (v) => (Number.isInteger(v) ? v : Math.round(v * 100) / 100);
@@ -255,14 +254,6 @@ export class Forge extends SenPad {
     box.append(el('span', {}, title));
     if (ok) {
       box.append(el('span', { class: 'ux-fs-tag is-shu' }, KIND_LABEL[res.kind] || res.kind));
-      const reach = Math.max(0, Number(res.stats.range) || 0);
-      const bar = el('span', { class: 'ux-fs-reach', title: `届く距離 ${Math.round(reach)}` },
-        el('i', { style: { width: `${Math.min(100, Math.round((reach / 200) * 100))}%` } }));
-      box.append(el('span', {}, '届く'), bar, el('span', {}, String(Math.round(reach))));
-      const arc = Number(res.stats.arc);
-      if (Number.isFinite(arc) && arc > 0) {
-        box.append(el('span', { class: 'ux-fs-arc' }, `扇 ${Math.round((arc * 180) / Math.PI)}°`));
-      }
       // 文格「成立」(plain) は先頭の成立表示と重なるので出さない。
       if (res.gradeInfo?.name && res.gradeInfo.key !== 'plain') box.append(el('span', { class: 'ux-fs-tag' }, res.gradeInfo.name));
     } else {
@@ -444,6 +435,28 @@ export class Forge extends SenPad {
     return `${opts.join(' → ')} → なし (今: ${cur})`;
   }
 
+  /** 使える接続詞をタップできるチップ列で出す。全文が折り返して読める形。 */
+  connChips(entry, place) {
+    const sen = this.senOf(place);
+    const wrap = el('span', { class: 'dl conn-list' });
+    wrap.append(el('span', { class: 'conn-list-label' }, 'この語に使える接続詞'));
+    if (!sen) { wrap.append(el('span', {}, '—')); return wrap; }
+    const opts = sen.connOptions(place.index);
+    const cur = entry.conn ? entry.conn.text : null;
+    const row = el('span', { class: 'conn-chips' });
+    const add = (text, label) => {
+      const b = el('button', {
+        class: 'conn-chip' + (text === cur ? ' cur' : ''), type: 'button',
+      }, label);
+      this.makeTappable(b, () => this.pickConnector(place, text));
+      row.append(b);
+    };
+    for (const c of opts) add(c, c);
+    add(null, 'なし');
+    wrap.append(row);
+    return wrap;
+  }
+
   // ───────────────────────────────────────────────────────────────────────────
   // 戻す (取り消し) と接続詞のメニュー
   //
@@ -568,8 +581,7 @@ export class Forge extends SenPad {
             : `${res.reasonText} — 攻撃しません`));
       } else if (res.evalResult.idiom) {
         row.append(el('div', { class: 'wrow-why', style: { color: 'var(--idiom)' } },
-          `熟語「${res.evalResult.idiom.name}」成立 — ${res.evalResult.idiom.desc}`
-          + `（熟語ボーナス 文力 +${res.evalResult.phraseBonus.toFixed(2)}）`));
+          `熟語「${res.evalResult.idiom.name}」成立 — ${res.evalResult.idiom.desc}`));
       }
 
       if (res.active) {
@@ -583,7 +595,6 @@ export class Forge extends SenPad {
         idiomIdx: this.idiomWordIndices(wi.sentence, res.evalResult),
         idiomName: res.evalResult.idiom?.name || '',
       }));
-      if (res.active) row.append(this.renderNatural(res.evalResult));
       row.append(this.renderStats(res));
       list.append(row);
     }
@@ -592,40 +603,19 @@ export class Forge extends SenPad {
   }
 
   renderStats(res) {
+    // 詳細は1行に圧縮する。格は見出しとスタンプ、特性は見出しチップにあるので
+    // ここは威力と攻撃間隔だけ。自然さの内訳や0の値は出さない。
     const wrap = el('div', { class: 'wrow-stats' });
-    if (!res.active) {
-      wrap.append(el('span', { class: 'stat bad' }, '出力なし'));
-      return wrap;
-    }
-    for (const s of keyStats(res.stats)) {
-      const cls = s.key === 'dmg' ? 'stat up' : 'stat';
-      wrap.append(el('span', { class: cls }, `${s.label} ${s.value}`));
-    }
-    if (res.fusion) {
-      wrap.append(el('span', { class: 'stat fusion' }, `融合 ${res.fusion.name}`));
-    }
+    if (!res.active) return wrap;
+    const st = res.stats || {};
+    if (st.dmg) wrap.append(el('span', { class: 'stat up' }, `威力 ${Math.round(st.dmg)}`));
+    if (st.rate) wrap.append(el('span', { class: 'stat' }, `攻撃間隔 ${(1 / st.rate).toFixed(1)}秒`));
+    if (res.fusion) wrap.append(el('span', { class: 'stat fusion' }, `融合 ${res.fusion.name}`));
     if (res.compose) {
       wrap.append(el('span', { class: 'stat compose' },
         `合成 ${KIND_LABEL[res.compose.main] || res.compose.main}→${KIND_LABEL[res.compose.sub] || res.compose.sub}`));
     }
-    if (res.evalResult?.idiom) {
-      wrap.append(el('span', { class: 'stat idom' }, `熟語 ${res.evalResult.idiom.name}`));
-    }
-    if (res.evalResult) {
-      wrap.append(el('span', { class: 'stat nat' }, `自然さ ${res.evalResult.natural.toFixed(2)}`));
-    }
     return wrap;
-  }
-
-  /** 自然さの内訳。加点も減点も出すので、どの語を足せば強くなるかが分かる。 */
-  renderNatural(ev) {
-    const box = el('div', { class: 'wrow-nat' });
-    box.append(el('span', { class: 'nat-total' }, `自然さ ${ev.natural.toFixed(2)}`));
-    for (const p of ev.naturalParts) {
-      box.append(el('span', { class: p.v >= 0 ? 'nat-plus' : 'nat-minus' },
-        `${p.label} ${p.v > 0 ? '+' : ''}${p.v.toFixed(2)}`));
-    }
-    return box;
   }
 
   // ───────────────────────────────────────────────────────────────────────────
@@ -776,8 +766,8 @@ export class Forge extends SenPad {
       const fe = fsen && fsen.at(this.focusPlace.index);
       if (fw && fe) {
         d.append(el('span', { class: 'dt' }, `${fw.text}  ${fe.conn ? `接続詞 ${fe.conn.text}` : '接続詞なし'}`));
-        d.append(el('span', { class: 'dl conn-list' },
-          `この語に使える接続詞: ${this.connListText(fe, this.focusPlace)}`));
+        d.append(this.connChips(fe, this.focusPlace));
+        return; // 接続詞一覧を出したら既定の説明は重ねない (詳細欄が画面を溢れる)
       }
     }
 
@@ -825,8 +815,7 @@ export class Forge extends SenPad {
       const sen = this.senOf(place);
       const e = sen && sen.at(loc.index);
       if (e) {
-        d.append(el('span', { class: 'dl conn-list' },
-          `この語に使える接続詞: ${this.connListText(e, place)}`));
+        d.append(this.connChips(e, place));
       }
     }
     if (info?.cat === 'element' || info?.cat === 'phenom') {

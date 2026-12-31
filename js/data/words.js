@@ -17,15 +17,15 @@
 import {
   RAW_TABLES, TAIL_UNMODIFIABLE, WEAPON_WORDS, WEAPON_WORD_SET, isWeaponWord,
   SHAPE_WORDS, isShapeWord,
-} from './words.core.js?v=3.05';
-import { CATEGORIES, ELEMENTS, elementPalette, blendElementPalette } from './words.core.js?v=3.05';
+} from './words.core.js?v=3.06';
+import { CATEGORIES, ELEMENTS, elementPalette, blendElementPalette } from './words.core.js?v=3.06';
 import { PHRASE_BONUS } from './words.phrase.js';
 import {
   checkConnectors, checkTailModifier, CONNECTORS, CONNECT_ORDER, POS,
   PREDICATE_CONNECTORS, isAdnominal, isConnector, formAfter,
 } from './words.connect.js';
 import { poolOfText, posOfText } from './words.pool.js';
-import { rankMul } from './ranks.js?v=3.05';
+import { rankMul } from './ranks.js?v=3.06';
 
 export {
   CATEGORIES, ELEMENTS, elementPalette, blendElementPalette, PHRASE_BONUS, CONNECTORS, CONNECT_ORDER, POS,
@@ -414,7 +414,7 @@ const REASONS = {
   tailform:   '形を表す語が隣り合っている',
   connorder:  '接続詞どうしが続いている',
   floatconn:  '接続詞が直前の語に結べない',
-  tailconn:   '文末が接続詞で終わっている。最後に語を置くこと',
+  tailconn:   '文末が接続詞で終わっている。述語のあとに語を置いて閉じること（例：貫く鉄）',
   connnoun:   '連用形の接続詞のあとに名詞が来ている',
   noobject:   '「〜を」のあとに動詞 (=目的語) が無い',
   intransitive: '「〜を」のあとに自動詞が来ている',

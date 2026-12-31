@@ -12,14 +12,14 @@ import { ENEMIES } from '../data/enemies.js';
 import {
   makeWord, drawWord, drawSimple, drawWeaponWord, ELEMENTS, CONNECTOR_SET, CONNECTOR_LIST,
   WORDS, isWeaponWord, weaponHeadKind,
-} from '../data/words.js?v=3.05';
+} from '../data/words.js?v=3.06';
 import { isConnector } from '../data/words.connect.js';
-import { WEAPONS, startingWeaponsFor, WEAPON_MAX, defForForm, canCraftFrom } from '../data/weapons.js?v=3.05';
+import { WEAPONS, startingWeaponsFor, WEAPON_MAX, defForForm, canCraftFrom } from '../data/weapons.js?v=3.06';
 import { resolvePlayerStats, BASE_PLAYER } from './stats.js';
 import { normPartEntries } from './parts.js';
-import { WeaponInst } from './weapon.js?v=3.05';
-import { startWeaponMotion, motionLead, advanceWeaponMotion, motionPose, isImpactFrame } from './motions.js?v=3.05';
-import { fireWeapon, fireSubAction, damage as damageEnemy, attackShape } from './combat.js?v=3.05';
+import { WeaponInst } from './weapon.js?v=3.06';
+import { startWeaponMotion, motionLead, advanceWeaponMotion, motionPose, isImpactFrame } from './motions.js?v=3.06';
+import { fireWeapon, fireSubAction, damage as damageEnemy, attackShape } from './combat.js?v=3.06';
 import {
   makeEnemy, makeBullet, makePickup, makeField,
   updateEnemy, updateBullet, hitsEnemy, ensureHitSet, applyKnock,
@@ -1638,11 +1638,17 @@ export class Run {
   // ───────────────────────────────────────────────────────────────────────────
   update(dt, input) {
     for (const wi of this.weapons) wi.wantFire = true; // 自動攻撃
-    if (this.paused || this.state !== 'playing') { this.fxTick(dt); return; }
+    if (this.paused || this.state !== 'playing') {
+      // 通知の寿命は止めない。鍛冶で作った武器の通知が、戻ったあとも
+      // 残り続けて見えるのを防ぐ。
+      if (this.hintT > 0) this.hintT -= dt;
+      this.fxTick(dt); return;
+    }
 
     // レベルアップの選択中はゲームを止める。選択 UI の制限時間だけ進める。
     // 敵・弾・プレイヤー・ステージ時間は動かさない。
     if (this.pendingChoices.length) {
+      if (this.hintT > 0) this.hintT -= dt;
       this.choiceTick(dt);
       this.fxTick(dt);
       return;

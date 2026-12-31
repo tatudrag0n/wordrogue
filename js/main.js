@@ -2,23 +2,23 @@
 // ワードローグ — 起動とメインループ
 // ============================================================================
 
-import { $, clamp } from './core/util.js?v=3.05';
-import { Input } from './core/input.js?v=3.05';
-import { Audio } from './core/audio.js?v=3.05';
-import { Save } from './core/save.js?v=3.05';
-import { submitScore } from './core/net.js?v=3.05';
-import { Run } from './game/run.js?v=3.05';
-import { Renderer } from './ui/render.js?v=3.05';
-import { GLPresenter } from './ui/glpresenter.js?v=3.05';
-import { normalizeRenderMode, decideRenderMode } from './core/rendermode.js?v=3.05';
-import { Hud } from './ui/hud.js?v=3.05';
-import { Forge } from './ui/forge.js?v=3.05';
-import { Menus } from './ui/menus.js?v=3.05';
-import { installUx, applyDisplaySettings, hudAlert, hudNext, announce } from './ui/ux.js?v=3.05';
+import { $, clamp } from './core/util.js?v=3.06';
+import { Input } from './core/input.js?v=3.06';
+import { Audio } from './core/audio.js?v=3.06';
+import { Save } from './core/save.js?v=3.06';
+import { submitScore } from './core/net.js?v=3.06';
+import { Run } from './game/run.js?v=3.06';
+import { Renderer } from './ui/render.js?v=3.06';
+import { GLPresenter } from './ui/glpresenter.js?v=3.06';
+import { normalizeRenderMode, decideRenderMode } from './core/rendermode.js?v=3.06';
+import { Hud } from './ui/hud.js?v=3.06';
+import { Forge } from './ui/forge.js?v=3.06';
+import { Menus } from './ui/menus.js?v=3.06';
+import { installUx, applyDisplaySettings, hudAlert, hudNext, announce } from './ui/ux.js?v=3.06';
 
-import { STAGES } from './data/stages.js?v=3.05';
-import { dailyRng } from './core/daily.js?v=3.05';
-import { WORDS, makeWord, CONNECTOR_SET, segment } from './data/words.js?v=3.05';
+import { STAGES } from './data/stages.js?v=3.06';
+import { dailyRng } from './core/daily.js?v=3.06';
+import { WORDS, makeWord, CONNECTOR_SET, segment } from './data/words.js?v=3.06';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // 状態
@@ -136,6 +136,22 @@ function boot() {
   // ドラッグ移動を離した直後のクリックで一時停止等が開かないようにする。
   // 3択が出た瞬間に指を離すと、ポーズメニューが3択の上に重なって選べなくなっていた。
   const afterDrag = () => performance.now() - (app.input?.lastDragEndAt || 0) < 450;
+  // ドラッグの開始がキャンバス外 (HUD上部など) でも、離した直後の
+  // クリックで一時停止が開かないよう、画面全体でドラッグ終了を記録する。
+  // スティック側の記録だけでは、HUD上で始めたドラッグを拾えなかった。
+  let dragStart = null;
+  window.addEventListener('pointerdown', (e) => {
+    dragStart = { x: e.clientX, y: e.clientY, id: e.pointerId };
+  }, { passive: true });
+  const noteDragEnd = (e) => {
+    if (!dragStart || e.pointerId !== dragStart.id) return;
+    if (Math.hypot(e.clientX - dragStart.x, e.clientY - dragStart.y) > 12) {
+      app.input.lastDragEndAt = performance.now();
+    }
+    dragStart = null;
+  };
+  window.addEventListener('pointerup', noteDragEnd, { passive: true });
+  window.addEventListener('pointercancel', noteDragEnd, { passive: true });
   $('#btnForge').addEventListener('click', () => { if (!afterDrag()) toggleForge(); });
   $('#btnForgeDict').addEventListener('click', () => { if (!afterDrag()) toggleDict(); });
   $('#btnDictInGame').addEventListener('click', () => { if (!afterDrag()) toggleDict(); });
@@ -149,13 +165,16 @@ function boot() {
   window.addEventListener('keydown', onKey);
   window.addEventListener('keydown', onKonamiKey, true);
 
-  const leave = () => {
+  const leave = (hidden = false) => {
+    // ドラッグ移動の最中・離した直後の blur で一時停止を開かない。
+    // 画面が隠れたとき (hidden) は安全のため必ず止める。
+    if (!hidden && (app.input?.stick?.active || afterDrag())) return;
     app.input?.clear?.();
     if (app.mode === 'play') pauseRun();
   };
-  window.addEventListener('blur', leave);
+  window.addEventListener('blur', () => leave(false));
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) leave();
+    if (document.hidden) leave(true);
   });
 
   $('#devClose')?.addEventListener('click', closeDevMode);

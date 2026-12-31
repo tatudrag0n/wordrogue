@@ -18,12 +18,12 @@
 import { $, el, clear } from '../core/util.js';
 import {
   WORDS, CATEGORIES, CONNECTOR_LIST, possibleCompounds, evaluate, makeWord, BASIC_WEAPONS,
-} from '../data/words.js?v=3.05';
+} from '../data/words.js?v=3.06';
 import { rankIndex } from '../data/ranks.js';
 import { CONNECTORS, CONNECT_ORDER } from '../data/words.connect.js';
-import { KIND_LABEL, WEAPON_MAX } from '../data/weapons.js?v=3.05';
+import { KIND_LABEL, WEAPON_MAX } from '../data/weapons.js?v=3.06';
 import { FX_LABEL, PS_LABEL, weaponTags } from './labels.js';
-import { SenPad } from './senpad.js?v=3.05';
+import { SenPad } from './senpad.js?v=3.06';
 
 const round = (v) => (Number.isInteger(v) ? v : Math.round(v * 100) / 100);
 
@@ -255,7 +255,21 @@ export class Forge extends SenPad {
     const title = shown.map((r) => (r.res?.title || (r.res?.text || '').trim() || '（空の文）')).join(' ／ ');
     box.append(el('span', {}, title));
     if (ok) {
-      box.append(el('span', { class: 'ux-fs-tag is-shu' }, KIND_LABEL[res.kind] || res.kind));
+      // 上部ステータスは全武器分を出す。1本目だけ出すと、2本目の
+      // 貫通などの性質がここに反映されていないように見える。
+      const seen = new Set();
+      for (const r of active) {
+        const kind = KIND_LABEL[r.res.kind] || r.res.kind;
+        if (!seen.has(kind)) {
+          seen.add(kind);
+          box.append(el('span', { class: 'ux-fs-tag is-shu' }, kind));
+        }
+        for (const t of weaponTags(r.res, r.wi, KIND_LABEL)) {
+          if (seen.has(t)) continue;
+          seen.add(t);
+          box.append(el('span', { class: 'ux-fs-tag' }, t));
+        }
+      }
       // 文格「成立」(plain) は先頭の成立表示と重なるので出さない。
       if (res.gradeInfo?.name && res.gradeInfo.key !== 'plain') box.append(el('span', { class: 'ux-fs-tag' }, res.gradeInfo.name));
     } else {
@@ -831,7 +845,7 @@ export class Forge extends SenPad {
     if (info?.cat === 'element' || info?.cat === 'phenom') {
       d.append(el('span', { class: 'dl' },
         '属性・現象の語。語彙の右の＋でこの語を頭にした文 (特殊武器) を作れる。'
-        + '攻撃できる動詞を述べると撃つようになる。'));
+        + '述語を属性語の前に置くと撃つようになる（例：貫く鉄）。文末は語で閉じる。'));
     } else if (info?.cat === 'weapon') {
       d.append(el('span', { class: 'dl' },
         '武器語 (基本武器)。文の中に置くと攻撃の型が決まり、文の末尾にも置ける。'

@@ -201,7 +201,12 @@ export class SenPad {
     this.beginEdit();
     const r = this.padCycle(place);
     if (!r.ok) this.popEdit();
-    this.focusPlace = { ...place };
+    // タップは接続詞を1つ進めるだけ。詳細欄に接続詞一覧まで同時に出すと
+    // 「メニューが開いたのに勝手に進んだ」ように見えるので、一覧は
+    // 接続詞マスのタップ・長押しでだけ開く。結果は一言だけ出す。
+    this.focusPlace = null;
+    const w = this.padTextOf(this.padWordAt(place));
+    if (r.ok) this.msg = r.text ? `「${w}」の接続詞は「${r.text}」。` : `「${w}」の接続詞を外した。`;
     if (r.text) this.opt.audio?.phrase?.();
     else if (r.reason === 'none') this.opt.audio?.broken?.();
     else this.opt.audio?.tap?.();
@@ -272,6 +277,14 @@ export class SenPad {
   /** 接続詞を選ぶメニューを開く。候補 (＋なし) を一発で選べる。 */
   openConnPicker(place, anchor) {
     this.closeConnPicker();
+    // 開いた直後のクリック (開く操作の離し) が候補に当たって
+    // 勝手に選ばないよう、開いた時刻と開く操作の位置を控える。
+    this._pickerOpenedAt = performance.now();
+    try {
+      const ar = anchor?.getBoundingClientRect?.();
+      this._pickerAnchorAt = ar && ar.width
+        ? { x: ar.left + ar.width / 2, y: ar.top + ar.height / 2 } : null;
+    } catch { this._pickerAnchorAt = null; }
     if (this.armed || this.held) return this.onWordTap(place);
     const sen = this.padSenOf(place);
     const e = sen && sen.at(place.index);
@@ -292,6 +305,13 @@ export class SenPad {
       b.addEventListener('click', (ev) => {
         ev.preventDefault();
         ev.stopPropagation();
+        // メニューを開いた操作の離しクリックでは選ばない。
+        // 開く操作と同じ位置のクリックだけを止め、候補を狙った
+        // タップやキーボード・合成クリックは通す。
+        const a = this._pickerAnchorAt;
+        if (a && ev.detail !== 0 && ev.clientX != null
+          && performance.now() - (this._pickerOpenedAt || 0) < 400
+          && Math.hypot(ev.clientX - a.x, ev.clientY - a.y) < 30) return;
         this.pickConnector(place, text);
       });
       list.append(b);

@@ -3,11 +3,11 @@
 // ============================================================================
 
 import { $, el, clear, clamp, fmtNum, fmtTime } from '../core/util.js';
-import { KIND_LABEL, canCraftFrom } from '../data/weapons.js?v=3.05';
-import { WORDS, CATEGORIES } from '../data/words.js?v=3.05';
+import { KIND_LABEL, canCraftFrom } from '../data/weapons.js?v=3.06';
+import { WORDS, CATEGORIES } from '../data/words.js?v=3.06';
 import { statRows } from '../game/stats.js';
 import { FX_LABEL, fxLine as makeFxLine, weaponTags } from './labels.js';
-import { hudAlert, hudNext, choicePreview } from './ux.js?v=3.05';
+import { hudAlert, hudNext, choicePreview } from './ux.js?v=3.06';
 
 export class Hud {
   constructor() {
@@ -470,10 +470,10 @@ export class Hud {
     const isOn = (r) => r.active ?? r.ok ?? r.res?.active;
     // 語が 1 つも置かれていない空の武器は「崩れた文」ではない。
     // 作った直後から戦闘中ずっと警告が出続け、本当に崩れた文と区別できなくなる。
+    if (run.pendingChoices?.length) { hudNext(''); return; }
     const broken = report.filter((r) => !isOn(r)
       && (r.wi?.sentence?.words || []).filter(Boolean).length > 0).length;
     if (broken) { hudNext(touch ? '<b>文が崩れている</b> — 右上の「語」で語を足す' : `<b>文が崩れている</b> — <kbd>Q</kbd> で語を足す`); return; }
-    if (run.pendingChoices?.length) { hudNext(''); return; }
     // 文の頭になれる語を語彙に持っているか。canCraftFromWord は武器数の上限も見るため、
     // 空の武器が既にある場合 (3 本目が空でも) はこちらで判定する。
     const headWord = run.lexiconFreeCount > 0

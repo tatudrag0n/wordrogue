@@ -314,56 +314,7 @@ code {
 }
 .bar-xp { height: 17px; }
 .bar-xp .bar-fill { background: linear-gradient(180deg, #d9a406, #d9a406); }
-.bar-sta { height: 16px; }
-.bar-sta .bar-fill {
-  background: linear-gradient(180deg, #16915a, #16915a);
-  transition: width .06s linear;
-}
-.bar-sta .bar-fill.dashing { background: linear-gradient(180deg, #d9a406, #d98a12); }
-.bar-sta .bar-fill.empty { background: linear-gradient(180deg, #d63c30, #d63c30); }
-.bar-sta .bar-text { font-size: .64rem; }
 
-.hud-self {
-  align-self: flex-start;
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  max-width: 100%;
-  font-size: .92rem;
-  font-weight: 700;
-  letter-spacing: .12em;
-  color: var(--ink);
-  background: rgba(255, 255, 255, .9);
-  border: 1px solid var(--line-2);
-  border-left: 3px solid var(--accent);
-  border-radius: 8px;
-  padding: 3px 10px;
-  box-shadow: var(--shadow-s);
-}
-.hud-self-text {
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.hud-self-mark {
-  font-size: .64rem;
-  font-weight: 600;
-  letter-spacing: .14em;
-  color: var(--accent);
-  border: 1px solid currentColor;
-  border-radius: 3px;
-  padding: 0 4px;
-  opacity: .85;
-}
-.hud-self-pow {
-  font-family: var(--mono);
-  font-size: .68rem;
-  font-weight: 600;
-  color: #5a6577;
-  letter-spacing: .02em;
-}
-.hud-self.invalid { color: #fff6f2; background: rgba(214, 60, 48, .92); border-color: var(--accent-ink); }
-.hud-self.invalid .hud-self-pow { color: #ffd9cf; }
 .bar-text {
   position: absolute; inset: 0;
   display: grid; place-items: center;
@@ -376,19 +327,10 @@ code {
 }
 /* 細いバー (経験値 / スタミナ) の文字はバーの中に入れる。
    外へ出すと、中央の時計やステージ名に重なる (iPad 横で重なった)。 */
-.bar-xp .bar-text,
-.bar-sta .bar-text {
-  inset: 0;
-  transform: none;
-  padding: 0;
-  background: transparent;
-  border: 0;
-  font-size: .64rem;
-  color: #212a3a;
-  text-shadow: 0 0 3px rgba(255, 255, 255, .95), 0 0 2px rgba(255, 255, 255, .95);
-  white-space: nowrap;
+.bar-xp .bar-text {
+  inset: 0; transform: none; padding: 0; background: transparent; border: 0;
+  font-size: .64rem; color: #212a3a; white-space: nowrap;
 }
-
 .hud-stats {
   align-self: flex-start;
   display: flex;
@@ -702,40 +644,7 @@ code {
 
 /* ダッシュボタン。画面の右中段に置く。
    右下は武器チップ (入れ替えのドロップ先) があるので避ける。 */
-.hud-dash {
-  position: absolute;
-  right: calc(14px + var(--safe-r));
-  /* 武器チップ (下) も 3 択 (中央下) も避けた位置。 */
-  top: 50%;
-  transform: translateY(-50%);
-  z-index: 6;
-  pointer-events: auto;
-  touch-action: none;
-  width: 96px;
-  height: 96px;
-  padding: 0;
-  border-radius: 999px;
-  border: 2px solid rgba(224, 72, 45, 0.45);
-  background: rgba(255, 255, 255, 0.78);
-  color: #b8860b;
-  font: inherit;
-  font-size: .92rem;
-  font-weight: 700;
-  letter-spacing: .08em;
-  box-shadow: 0 6px 22px rgba(23, 43, 84, 0.161);
-  backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
-  transition: transform .08s, background .08s, border-color .08s;
-}
-.hud-dash[hidden] { display: none; }
-.hud-dash.on {
-  background: rgba(224, 72, 45, 0.21);
-  border-color: #e0482d;
-  color: #8a6410;
-  transform: translateY(-50%) scale(.95);
-}
 /* スタミナが足りないと押しても利かない。 */
-.hud-dash.empty { opacity: .4; }
 
 /* ダッシュボタンは右中段。3 択は中央下なので縦には重ならない。
    タッチでは 3 択を画面幅いっぱいのカード列にして、指で選びやすくする。 */
@@ -2426,7 +2335,6 @@ body.touch .hud-choice-title { font-size: 1rem; }
   .hud-right { gap: 3px; }
   .hud-btns { gap: 4px; margin-top: 1px; }
   .hud-btns .btn-icon { width: 40px; height: 40px; }
-  .hud-dash { width: 84px; height: 84px; font-size: .84rem; }
   /* 文は読ませるが、狭い画面では札を小さくして戦場を隠さない。
      それでも型と威力は消さない (武器の育ちが見えなくなる)。 */
   .hud-weapons { gap: 5px; }
@@ -2475,7 +2383,6 @@ body.touch .hud-choice-title { font-size: 1rem; }
 @media (max-height: 560px) {
   .hud-weapons { display: none; }
   .hud-timer { font-size: 1.25rem; }
-  .hud-dash { width: 78px; height: 78px; font-size: .8rem; }
 }
 
 /* タッチ端末は当たり判定を大きく。指で押す前提の大きさにする。 */
@@ -2646,12 +2553,10 @@ html, body {
 .grow-conn-pick,
 .dict-tab,
 .eff,
-.hud-self,
 .statbox,
 .choice-card {
   border-radius: 4px !important;
 }
-.hud-dash { border-radius: 50% !important; }
 
 /* ═══ 文づくりの補助線を消す (要求対応) ═══════════════════════════════════
    語のあいだの ✕・空欄・隙間は出さない。文は語と接続詞が連続して見える。
@@ -3803,10 +3708,6 @@ html, body {
 #forge .pword, #forge .sen-word, #forge .sen-conn { touch-action: none; }
 
 /* 攻撃ボタン: 右下、親指の届く位置 */
-.hud-attack { position: absolute; right: 14px; bottom: 86px; display: flex; flex-direction: column; gap: 10px; z-index: 5; }
-.atk-btn { width: 72px; height: 72px; font-size: 1.7rem; font-weight: 900; background: #fff; border: 3px solid #212a3a; border-radius: 0; touch-action: none; }
-.atk-btn.cooling { opacity: .35; }
-.atk-btn.broken { opacity: .25; }
 
 /* スマホ部位強化: 部位行と所持語が主役 */
 @media (max-width: 1000px) {
@@ -3815,23 +3716,15 @@ html, body {
   #grow .grow-parts { overflow-y: auto; min-height: 0; }
   #grow .grow-pool { min-height: 200px; }
 }
-.hud-attack, .atk-btn { pointer-events: auto; }
 
 /* ホーム: 文字は白地の上で読む */
 .title-wrap { background: rgba(255,255,255,.82); padding: 18px 16px; }
 .title-tag, .title-sub, .title-links, .title-credit { color: #212a3a; font-weight: 700; }
-.atk-btn { position: relative; overflow: hidden; }
-.atk-btn::after { content: ''; position: absolute; left: 0; right: 0; top: 0; height: calc(var(--cd, 0) * 100%); background: rgba(20,24,36,.55); pointer-events: none; }
-.atk-btn { background: linear-gradient(180deg,#fff,#e8e2d4); border: 3px solid #212a3a; box-shadow: 0 4px 0 #212a3a; font-family: inherit; }
-.atk-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #212a3a; }
-.atk-btn.charging { background: linear-gradient(0deg, #b8381f calc(var(--charge,0)*100%), #fff calc(var(--charge,0)*100%)); color: #212a3a; transform: scale(calc(1 + var(--charge,0)*0.12)); }
 * { animation: none !important; }
 
 /* 2.38: 見切れ修正 */
 .panel-result { max-height: 100dvh; overflow-y: auto; }
 @media (max-width: 640px) { .result-stats { grid-template-columns: 1fr 1fr; } }
-.hud-self { max-width: 62vw; white-space: normal; }
-.hud-self-text { white-space: normal; word-break: break-all; overflow: visible; text-overflow: clip; }
 @media (max-width: 1000px) {
   #forge .forge-weapons { flex: 0 1 auto; max-height: 42dvh; overflow-y: auto; }
   #forge .lexicon { min-height: 140px; }
@@ -3852,35 +3745,12 @@ html, body {
 }
 
 /* 2.40: 攻撃ボタン */
-.atk-btn { width: 84px; height: 84px; font-size: 2rem; border-width: 4px; }
-.hud-attack { bottom: 96px; right: 16px; gap: 12px; }
 
 /* 2.42: 攻撃ボタンは墨地に白文字 */
-.atk-btn { background: #212a3a; color: #fff; border: 3px solid #212a3a; box-shadow: 0 5px 0 rgba(20,24,36,.35); }
-.atk-btn:active { box-shadow: 0 1px 0 rgba(20,24,36,.35); }
-.atk-btn::after { background: rgba(255,255,255,.45); }
-.atk-btn.charging { background: linear-gradient(0deg, #b8381f calc(var(--charge,0)*100%), #212a3a calc(var(--charge,0)*100%)); color: #fff; }
 
 /* 2.48: 攻撃ボタンは紙札 */
-.atk-btn { background: #fffdf7; color: #212a3a; border: 2px solid #212a3a; box-shadow: 4px 4px 0 #212a3a; }
-.atk-btn:active { transform: translate(3px,3px); box-shadow: 1px 1px 0 #212a3a; }
-.atk-btn::after { background: rgba(184,56,31,.28); }
-.atk-btn.charging { background: linear-gradient(0deg, #b8381f calc(var(--charge,0)*100%), #fffdf7 calc(var(--charge,0)*100%)); color: #212a3a; }
 
 /* 2.49: フリック攻撃 */
-.hud-attack { width: 96px; height: 96px; }
-.atk-main { position: absolute; right: 0; bottom: 0; width: 96px; height: 96px; border-radius: 50%; background: #212a3a; color: #fff; font-size: 2rem; font-weight: 900; border: 3px solid #212a3a; touch-action: none; pointer-events: auto; }
-.hud-attack .atk-btn { position: absolute; right: 8px; bottom: 8px; width: 64px; height: 64px; font-size: 1.5rem; opacity: 0; pointer-events: none; transition: transform .12s, opacity .12s; }
-.hud-attack.open .atk-btn { opacity: 1; }
-.hud-attack.open .atk-btn[data-i="0"] { transform: translate(-78px,-78px); }
-.hud-attack.open .atk-btn[data-i="1"] { transform: translate(-112px,0); }
-.hud-attack.open .atk-btn[data-i="2"] { transform: translate(-78px,78px); }
-.hud-attack.open .atk-btn[data-i="3"] { transform: translate(0,-112px); }
-.hud-attack.open .atk-btn[data-i="4"] { transform: translate(0,112px); }
-.hud-attack .atk-btn.sel { background: #b8381f; color: #fff; }
-.hud-dash { display: none !important; }
-.atk-main:active { transform: scale(.92); }
-.hud-self { display: none !important; }
 
 /* 2.57: 下タブバー */
 .tabbar { position: fixed; left: 0; right: 0; bottom: 0; display: flex; background: #fffdf7; border-top: 2px solid #212a3a; z-index: 20; padding-bottom: env(safe-area-inset-bottom); }

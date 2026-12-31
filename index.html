@@ -25,8 +25,8 @@
   "offers": {"@type": "Offer", "price": "0", "priceCurrency": "JPY"}
 }
 </script>
-<link rel="stylesheet" href="css/style.css?v=2.79">
-<link rel="stylesheet" href="css/uiux.css?v=2.79">
+<link rel="stylesheet" href="css/style.css?v=2.80">
+<link rel="stylesheet" href="css/uiux.css?v=2.80">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>刀</text></svg>">
 <link rel="apple-touch-icon" href="assets/logo-180.png">
 
@@ -136,11 +136,6 @@
           <div class="bar-fill" id="xpFill"></div>
           <span class="bar-text" id="xpText">Lv 1</span>
         </div>
-        <div class="bar bar-sta" title="スタミナ。スペースを押している間だけ消費する。">
-          <div class="bar-fill" id="staFill"></div>
-          <span class="bar-text" id="staText">100</span>
-        </div>
-        <div class="hud-self" id="hudSelf" hidden></div>
         <div class="hud-stats" id="hudStats"></div>
       </div>
 
@@ -197,10 +192,6 @@
     </div>
 
     <div class="hud-weapons" id="hudWeapons"></div>
-    <div class="hud-attack" id="hudAttack"></div>
-
-    <!-- ダッシュ。タッチ端末だけ表示する (長押しで移動する指とは別)。 -->
-    <button class="hud-dash" id="btnDash" type="button" hidden>ダッシュ</button>
 
     <div class="hud-paused" id="hudPaused" hidden>
       <div class="pause-card" role="dialog" aria-modal="true" aria-labelledby="pauseTitle">
@@ -220,7 +211,7 @@
         <dl class="pause-keys">
           <div><dt><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></dt><dd>移動（スマホは画面をドラッグ）</dd></div>
           <div><dt>加速</dt><dd>走り続けると速くなる。止まると戻る</dd></div>
-          <div><dt>攻撃</dt><dd>右下の武器ボタン。クールダウンが明けたら押す</dd></div>
+          <div><dt>攻撃</dt><dd>自動攻撃。武器はクールダウンごとに勝手に撃つ</dd></div>
           <div><dt><kbd>Q</kbd> / <kbd>Tab</kbd></dt><dd>言葉鍛冶。語を並べて武器の文を組む</dd></div>
           <div><dt>語 / 辞</dt><dd>画面右上のボタン。鍛冶と辞書を開く</dd></div>
         </dl>
@@ -320,7 +311,7 @@
         <div><b id="recBroken">0</b><span>文を崩した数</span></div>
       </div>
 
-      <div class="title-version">Ver. 2.79</div>
+      <div class="title-version">Ver. 2.80</div>
       <p class="title-credits">Mifron ・ キャラクターと背景のイラストはAI生成</p>
     </div>
   </div>
@@ -808,7 +799,7 @@
             <li><kbd>Esc</kbd> / <kbd>P</kbd> … 一時停止メニュー（開いている画面を閉じる）</li>
             <li>タッチ … 画面を長押ししてからドラッグで移動</li>
                         <li>言葉鍛冶 … 語を<strong>文の行へドラッグ</strong>、または<strong>タップで選んでから余白をタップ</strong>。文の語を<strong>タップ</strong>で接続詞切替、<strong>長押し</strong>で一覧 (スクロール選択)</li>
-            <li>武器は<strong>ボタンで攻撃する</strong>。右下の武器ボタンか 1・2・3 キー</li>
+            <li>武器は<strong>自動で攻撃する</strong>。下の武器表示でクールダウンが分かる</li>
             <li>武器は<strong>武器ごとに動く</strong>。刀は袈裟斬りと横一文字、槌は振りかぶって叩きつけ、
             槍は突き、鞭はしなり、銃は反動で跳ねる。同じ武器でも<strong>一振りごとに振り方が変わる</strong></li>
           </ul>
@@ -848,7 +839,7 @@
           <p>
           戦闘中に <span class="k">Q</span>（スマホは右上の <strong>語</strong> ボタン）で<strong>言葉鍛冶</strong>を開く。
           持っている語を自由に並べて<strong>文</strong>にすると、その文が<strong>そのまま武器の名前</strong>になり、強さも文しだい。
-          武器は<strong>ボタンで攻撃</strong>する。敵の頭の上の「敵の文」をこちらの文で崩していこう。
+          武器は<strong>自動で攻撃</strong>する。敵の頭の上の「敵の文」をこちらの文で崩していこう。
           </p>
         </section>
         <section class="tut-step" data-step="2">
@@ -1176,7 +1167,7 @@ document.addEventListener('wheel', (e) => { if (e.ctrlKey) e.preventDefault(); }
 document.documentElement.addEventListener('touchmove', (e) => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
 document.addEventListener('contextmenu', (e) => { if (e.target?.closest?.('.sen-word, .pword, .sen-conn')) e.preventDefault(); }, false);
 </script>
-<script type="module" src="js/main.js?v=2.79"></script>
+<script type="module" src="js/main.js?v=2.80"></script>
 <!-- Cloudflare Web Analytics（公開先だけで読み込む。localhost の開発・テストでは送らない） -->
 <script>
 if (!/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)) {

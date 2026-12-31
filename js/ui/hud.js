@@ -3,11 +3,11 @@
 // ============================================================================
 
 import { $, el, clear, clamp, fmtNum, fmtTime } from '../core/util.js';
-import { KIND_LABEL, canCraftFrom } from '../data/weapons.js?v=2.79';
-import { WORDS, CATEGORIES } from '../data/words.js?v=2.79';
+import { KIND_LABEL, canCraftFrom } from '../data/weapons.js?v=2.80';
+import { WORDS, CATEGORIES } from '../data/words.js?v=2.80';
 import { statRows } from '../game/stats.js';
 import { FX_LABEL, fxLine as makeFxLine } from './labels.js';
-import { hudAlert, hudNext, choicePreview } from './ux.js?v=2.79';
+import { hudAlert, hudNext, choicePreview } from './ux.js?v=2.80';
 
 export class Hud {
   constructor() {
@@ -17,9 +17,6 @@ export class Hud {
     this.hpText = $('#hpText');
     this.xpFill = $('#xpFill');
     this.xpText = $('#xpText');
-    this.staFill = $('#staFill');
-    this.staText = $('#staText');
-    this.hudSelf = $('#hudSelf');
     this.hudStats = $('#hudStats');
     this.hudStage = $('#hudStage');
     this.hudTimer = $('#hudTimer');
@@ -29,14 +26,12 @@ export class Hud {
     this.comboValue = $('#comboValue');
     this.hudHint = $('#hudHint');
     this.hudWeapons = $('#hudWeapons');
-    this.hudAttack = $('#hudAttack');
     this.hudBoss = $('#hudBoss');
     this.bossName = $('#bossName');
     this.bossFill = $('#bossFill');
     this.hudPaused = $('#hudPaused');
     this.pauseMeta = $('#pauseMeta');
     this.btnResume = $('#btnResume');
-    this.btnDash = $('#btnDash');
 
     // 3 択
     this.choiceVeil = $('#hudChoiceVeil');
@@ -91,18 +86,9 @@ export class Hud {
     });
   }
 
-  /**
-   * ダッシュボタン。タッチ端末だけ表示する。
-   * 画面を長押しする操作は移動しかできないので、
-   * ダッシュは別の指で押せるようにしておく。
-   * @param {Input} input
-   */
-  bindDash(input) {
-    const show = () => {
-      // 2.50でダッシュは廃止 (走り続けると加速)。ボタンは出さず、
-      // タッチ向けCSSの目印だけ付ける。
-      document.body.classList.add('touch');
-    };
+  /** タッチ端末なら body に目印を付け、タッチ向けCSSを効かせる。 */
+  markTouch() {
+    const show = () => document.body.classList.add('touch');
     // ホバーできない = タッチ (スマホ / タブレット) とみなす。
     if (window.matchMedia?.('(hover: none) and (pointer: coarse)')?.matches) {
       show();
@@ -115,35 +101,6 @@ export class Hud {
     }
   }
 
-  /**
-   * ダッシュボタンの実処理。表示の判断とは分けてあるので、
-   * テストから直接呼べる。
-   * @param {Input} input
-   */
-  wireDash(input) {
-    const b = this.btnDash;
-    if (!b || this._dashBound) return;
-    this._dashBound = true;
-    b.hidden = false;
-
-    const down = (e) => {
-      // 画面側の長押し (スティック) と同じにならないようにする。
-      e.preventDefault();
-      e.stopPropagation();
-      input.setTouchDash(true);
-      b.classList.add('on');
-       try { b.setPointerCapture?.(e.pointerId); } catch {}
-    };
-    const up = () => {
-      input.setTouchDash(false);
-      b.classList.remove('on');
-    };
-    b.addEventListener('pointerdown', down);
-    b.addEventListener('pointerup', up);
-    b.addEventListener('pointercancel', up);
-    b.addEventListener('pointerleave', up);
-    b.addEventListener('contextmenu', (e) => e.preventDefault());
-  }
 
   /**
    * @param {object} run
@@ -171,30 +128,6 @@ export class Hud {
     // 経験値
     this.xpFill.style.width = `${clamp(p.xp / p.xpNext, 0, 1) * 100}%`;
     this.xpText.textContent = `Lv ${p.level}`;
-
-    // スタミナ
-    const staPct = clamp(p.stamina / p.maxStamina, 0, 1) * 100;
-    this.staFill.style.width = `${staPct}%`;
-    this.staText.textContent = p.dashing ? '加速中' : `${Math.ceil(p.stamina)}`;
-    this.staFill.classList.toggle('dashing', p.dashing);
-    this.staFill.classList.toggle('empty', p.stamina < 12);
-    if (this.btnDash) this.btnDash.classList.toggle('empty', p.stamina < 12);
-
-    // 部位強化 (メインメニューで設定)。戦闘中は表示だけ。
-    // 出すのは語の並びそのもの — 部位に入れた文を全文で見せる。
-    const partRows = (p.stats.partRows || []).filter((r) => r.text);
-    if (partRows.length) {
-      this.hudSelf.hidden = false;
-      clear(this.hudSelf);
-      this.hudSelf.append(
-        el('span', { class: 'hud-self-mark' }, '部位'),
-        el('b', { class: 'hud-self-text' }, partRows.map((r) => `「${r.text}」`).join('')),
-      );
-      this.hudSelf.classList.remove('invalid');
-      this.hudSelf.title = '部位強化の文 — メインメニューの「部位強化」で変更できる';
-    } else {
-      this.hudSelf.hidden = true;
-    }
 
     // 能力。ラベルと数値を別の要素にして、桁がずれても読み分けられるようにする。
     this.renderStats(s);
@@ -299,41 +232,6 @@ export class Hud {
         return { node };
       });
     }
-    if (this.hudAttack && this._atkSig !== sig) {
-      this._atkSig = sig;
-      this.hudAttack.textContent = '';
-      const main = el('button', { class: 'atk-main', type: 'button' }, '攻');
-      this.hudAttack.append(main);
-      this._atkNodes = report.map(({ wi }, i) => {
-        const b = el('button', { class: 'atk-btn', type: 'button' }, '');
-        b.dataset.i = i;
-        this.hudAttack.append(b);
-        return b;
-      });
-      const wis = report.map(({ wi }) => wi);
-      let start = null, sel = -1;
-      const dirs = [[-0.7,-0.7],[-1,0],[-0.7,0.7],[0,-1],[0,1]];
-      main.addEventListener('pointerdown', (e) => { e.preventDefault(); main.setPointerCapture(e.pointerId); start = { x: e.clientX, y: e.clientY }; sel = -1; this.hudAttack.classList.add('open'); });
-      main.addEventListener('pointermove', (e) => {
-        if (!start) return;
-        const dx = e.clientX - start.x, dy = e.clientY - start.y;
-        if (Math.hypot(dx, dy) < 24) { sel = -1; }
-        else {
-          let best = -2; sel = -1;
-          dirs.slice(0, wis.length).forEach(([ux, uy], i) => { const d = (dx*ux+dy*uy)/Math.hypot(dx,dy); if (d > best) { best = d; sel = i; } });
-        }
-        this._atkNodes.forEach((b, i) => b.classList.toggle('sel', i === sel));
-      });
-      const release = (e) => {
-        if (!start) return; start = null; this.hudAttack.classList.remove('open');
-        this._atkNodes.forEach((b) => b.classList.remove('sel'));
-        const wi = wis[sel >= 0 ? sel : 0];
-        if (wi) { if (wi.def.id === 'arrow') wi.chargeMul = 2; wi.wantFire = true; navigator.vibrate?.(12); }
-        sel = -1;
-      };
-      main.addEventListener('pointerup', release);
-      main.addEventListener('pointercancel', release);
-    }
     for (let i = 0; i < report.length; i++) {
       // 表示は必ず現状の武器。キャッシュ側の古い武器を見ない。
       const { wi, res } = report[i];
@@ -342,15 +240,6 @@ export class Hud {
         + (res.active ? '' : ' broken')
         + (res.active && res.grade === 'great' ? ' great' : '')
         + (res.active && res.grade === 'idiom' ? ' idiom' : '');
-      if (this._atkNodes?.[i]) {
-        this._atkNodes[i].textContent = res.tail || wi.title || '攻';
-        const interval = 1 / Math.max(0.05, res.stats?.rate || 1);
-        if (wi.chargeStart && this._atkNodes[i].classList.contains('charging')) {
-          this._atkNodes[i].style.setProperty('--charge', String(Math.min(1, (performance.now() - wi.chargeStart) / 1000)));
-        }
-        this._atkNodes[i].style.setProperty('--cd', wi.cd > 0 ? String(Math.min(1, wi.cd / (wi.cdMax || interval))) : '0');
-        this._atkNodes[i].classList.toggle('broken', !res.active);
-      }
       node.style.setProperty('--cd', wi.cd > 0 ? String(Math.min(1, wi.cd / (wi.cdMax || (1 / Math.max(0.05, res.stats?.rate || 1))))) : '0');
       node.querySelector('.wchip-lv').textContent = `Lv${wi.level}`;
       // 取り消し線は武器名だけ。理由文まで線が貫通すると読めなくなる。

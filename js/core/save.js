@@ -5,11 +5,11 @@
 // ============================================================================
 
 import { STAGES } from '../data/stages.js';
-import { WORDS, drawWord, DRAWABLE_ALL } from '../data/words.js?v=2.79';
+import { WORDS, drawWord, DRAWABLE_ALL } from '../data/words.js?v=2.80';
 import { CONNECTORS, canConnect } from '../data/words.connect.js';
 import {
   RANKS, RANK_MAX, setRanks, rankIndex, rankOf, nextRankName,
-} from '../data/ranks.js?v=2.79';
+} from '../data/ranks.js?v=2.80';
 
 const KEY = 'wordrogue.save.v1';
 

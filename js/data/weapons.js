@@ -13,8 +13,8 @@
 // level を上げるほど基礎値が伸びる。文の長さは武器レベルとは無関係で 10 文字まで。
 // ============================================================================
 
-import { WEAPON_WORD_SET } from './words.core.js?v=2.79';
-import { WORDS, weaponHeadKind } from './words.js?v=2.79';
+import { WEAPON_WORD_SET } from './words.core.js?v=2.80';
+import { WORDS, weaponHeadKind } from './words.js?v=2.80';
 
 /**
  * kind の種類と挙動:
@@ -47,7 +47,7 @@ export const WEAPONS = {
     startWord: '電', startWord2: '速', maxLevel: 8, unlock: null,
   },
   arrow: {
-    trait: '引き絞り', traitDesc: '長押しで威力最大3倍',
+    trait: '貫通', traitDesc: '敵を貫いて飛ぶ',
     id: 'arrow', name: '弓', kind: 'pierce', glyph: '弓', tail: '弓',
     desc: '貫通して飛ぶ。素直に強い。',
     base: { dmg: 8, rate: 1.1, speed: 420, pierce: 2, size: 1, crit: 0.08, homing: 0 },

@@ -2,23 +2,23 @@
 // ワードローグ — 起動とメインループ
 // ============================================================================
 
-import { $, clamp } from './core/util.js?v=2.79';
-import { Input } from './core/input.js?v=2.79';
-import { Audio } from './core/audio.js?v=2.79';
-import { Save } from './core/save.js?v=2.79';
-import { submitScore } from './core/net.js?v=2.79';
-import { Run } from './game/run.js?v=2.79';
-import { Renderer } from './ui/render.js?v=2.79';
-import { GLPresenter } from './ui/glpresenter.js?v=2.79';
-import { normalizeRenderMode, decideRenderMode } from './core/rendermode.js?v=2.79';
-import { Hud } from './ui/hud.js?v=2.79';
-import { Forge } from './ui/forge.js?v=2.79';
-import { Menus } from './ui/menus.js?v=2.79';
-import { installUx, applyDisplaySettings, hudAlert, hudNext, announce } from './ui/ux.js?v=2.79';
+import { $, clamp } from './core/util.js?v=2.80';
+import { Input } from './core/input.js?v=2.80';
+import { Audio } from './core/audio.js?v=2.80';
+import { Save } from './core/save.js?v=2.80';
+import { submitScore } from './core/net.js?v=2.80';
+import { Run } from './game/run.js?v=2.80';
+import { Renderer } from './ui/render.js?v=2.80';
+import { GLPresenter } from './ui/glpresenter.js?v=2.80';
+import { normalizeRenderMode, decideRenderMode } from './core/rendermode.js?v=2.80';
+import { Hud } from './ui/hud.js?v=2.80';
+import { Forge } from './ui/forge.js?v=2.80';
+import { Menus } from './ui/menus.js?v=2.80';
+import { installUx, applyDisplaySettings, hudAlert, hudNext, announce } from './ui/ux.js?v=2.80';
 
-import { STAGES } from './data/stages.js?v=2.79';
-import { dailyRng } from './core/daily.js?v=2.79';
-import { WORDS, makeWord, CONNECTOR_SET, segment } from './data/words.js?v=2.79';
+import { STAGES } from './data/stages.js?v=2.80';
+import { dailyRng } from './core/daily.js?v=2.80';
+import { WORDS, makeWord, CONNECTOR_SET, segment } from './data/words.js?v=2.80';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // 状態
@@ -118,7 +118,7 @@ function boot() {
   app.input = new Input(canvas);
   app.input.attachTouch();
   app.hud = new Hud();
-  app.hud.bindDash(app.input);
+  app.hud.markTouch();
   app.menus = new Menus({ save: app.save, audio: app.audio });
   installUx();
   // クリア報酬は言玉の直接払い。三択の報酬画面は廃止した。

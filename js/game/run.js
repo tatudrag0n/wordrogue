@@ -12,14 +12,14 @@ import { ENEMIES } from '../data/enemies.js';
 import {
   makeWord, drawWord, drawSimple, drawWeaponWord, ELEMENTS, CONNECTOR_SET, CONNECTOR_LIST,
   WORDS, isWeaponWord, weaponHeadKind,
-} from '../data/words.js?v=2.79';
+} from '../data/words.js?v=2.80';
 import { isConnector } from '../data/words.connect.js';
-import { WEAPONS, startingWeaponsFor, WEAPON_MAX, defForForm, canCraftFrom } from '../data/weapons.js?v=2.79';
+import { WEAPONS, startingWeaponsFor, WEAPON_MAX, defForForm, canCraftFrom } from '../data/weapons.js?v=2.80';
 import { resolvePlayerStats, BASE_PLAYER } from './stats.js';
 import { normPartEntries } from './parts.js';
-import { WeaponInst } from './weapon.js?v=2.79';
-import { startWeaponMotion, motionLead, advanceWeaponMotion, motionPose, isImpactFrame } from './motions.js?v=2.79';
-import { fireWeapon, fireSubAction, damage as damageEnemy, attackShape } from './combat.js?v=2.79';
+import { WeaponInst } from './weapon.js?v=2.80';
+import { startWeaponMotion, motionLead, advanceWeaponMotion, motionPose, isImpactFrame } from './motions.js?v=2.80';
+import { fireWeapon, fireSubAction, damage as damageEnemy, attackShape } from './combat.js?v=2.80';
 import {
   makeEnemy, makeBullet, makePickup, makeField,
   updateEnemy, updateBullet, hitsEnemy, ensureHitSet, applyKnock,
@@ -892,11 +892,11 @@ export class Run {
   guideTick() {
     const touch = typeof window !== 'undefined' && (window.matchMedia?.('(pointer: coarse)').matches || (navigator.maxTouchPoints > 0 && window.innerWidth <= 720));
     const lines = touch ? [
-      '画面ドラッグで移動。攻撃は右下ボタン',
+      '画面ドラッグで移動。攻撃は自動',
       '走り続けると加速する。止まると戻る',
       '右上の「語」で言葉鍛冶。語を並べて文にすると強くなる',
     ] : [
-      'WASD / 矢印 / 画面ドラッグで移動。攻撃は右下ボタン',
+      'WASD / 矢印 / 画面ドラッグで移動。攻撃は自動',
       '走り続けると加速する。止まると戻る',
       'Q か右上の「語」で言葉鍛冶。語を並べて文にすると強くなる',
     ];
@@ -1600,7 +1600,7 @@ export class Run {
   // メイン更新
   // ───────────────────────────────────────────────────────────────────────────
   update(dt, input) {
-    for (const wi of this.weapons) wi.wantFire = true; // 自動攻撃。フリックは即時発射の上乗せ
+    for (const wi of this.weapons) wi.wantFire = true; // 自動攻撃
     if (this.paused || this.state !== 'playing') { this.fxTick(dt); return; }
 
     // レベルアップの選択中はゲームを止める。選択 UI の制限時間だけ進める。

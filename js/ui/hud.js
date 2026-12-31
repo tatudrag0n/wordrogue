@@ -3,11 +3,11 @@
 // ============================================================================
 
 import { $, el, clear, clamp, fmtNum, fmtTime } from '../core/util.js';
-import { canCraftFrom } from '../data/weapons.js?v=3.28';
-import { WORDS, CATEGORIES } from '../data/words.js?v=3.28';
+import { canCraftFrom } from '../data/weapons.js?v=3.29';
+import { WORDS, CATEGORIES } from '../data/words.js?v=3.29';
 import { statRows } from '../game/stats.js';
 import { FX_LABEL, fxLine as makeFxLine } from './labels.js';
-import { hudAlert, hudNext, choicePreview } from './ux.js?v=3.28';
+import { hudAlert, hudNext, choicePreview } from './ux.js?v=3.29';
 
 export class Hud {
   constructor() {
@@ -225,6 +225,23 @@ export class Hud {
     } else {
       this.hudHint.hidden = true;
       this._lastHint = '';
+    }
+
+    // 体力警告の固定topはヒント帯の有無を見ていないため、ヒント表示中は
+    // 警告がヒントの文字に重なっていた (第13戦・斧で再現)。重なる場合だけ
+    // ヒント (とボスバー) の下へ逃がし、ヒントが消えたら固定位置へ戻す。
+    const alert = document.querySelector('.ux-alert.is-on');
+    if (alert && this.hudHint && !this.hudHint.hidden) {
+      let desired = this.hudHint.getBoundingClientRect().bottom + 8;
+      if (this.hudBoss && !this.hudBoss.hidden) {
+        desired = Math.max(desired, this.hudBoss.getBoundingClientRect().bottom + 8);
+      }
+      if (alert.getBoundingClientRect().top < desired - 1) {
+        alert.style.top = `${Math.round(desired)}px`;
+      }
+    } else if (!this.hudHint || this.hudHint.hidden) {
+      const box = document.querySelector('.ux-alert');
+      if (box) box.style.top = '';
     }
 
     this._chips(run, onChipClick);

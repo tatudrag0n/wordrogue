@@ -18,12 +18,12 @@
 import { $, el, clear } from '../core/util.js';
 import {
   WORDS, CATEGORIES, CONNECTOR_LIST, possibleCompounds, evaluate, makeWord, BASIC_WEAPONS,
-} from '../data/words.js?v=3.27';
+} from '../data/words.js?v=3.28';
 import { rankIndex } from '../data/ranks.js';
 import { CONNECTORS, CONNECT_ORDER } from '../data/words.connect.js';
-import { KIND_LABEL, WEAPON_MAX } from '../data/weapons.js?v=3.27';
+import { KIND_LABEL, WEAPON_MAX } from '../data/weapons.js?v=3.28';
 import { FX_LABEL, PS_LABEL, weaponTags } from './labels.js';
-import { SenPad } from './senpad.js?v=3.27';
+import { SenPad } from './senpad.js?v=3.28';
 
 const round = (v) => (Number.isInteger(v) ? v : Math.round(v * 100) / 100);
 
@@ -245,9 +245,12 @@ export class Forge extends SenPad {
     const isOn = (r) => r.active ?? r.ok ?? r.res?.active;
     // 語が 1 つも置かれていない空の武器は「崩れた文」ではない (HUD の警告と同じ扱い)。
     // 作った直後に、成立している主武器まで不成文に見せない。
-    const hasWords = (r) => (r.wi?.sentence?.words || []).filter(Boolean).length > 0;
-    const broken = report.filter((r) => !isOn(r) && hasWords(r));
+    const wordCount = (r) => (r.wi?.sentence?.words || []).filter(Boolean).length;
     const active = report.filter((r) => isOn(r));
+    // 成立した文があるとき、1語だけの作りかけ (「貫」単独など) は
+    // 崩れた文ではない。空の武器・動詞待ちと同じく、見出しを占有しない。
+    const broken = report.filter((r) => !isOn(r) && wordCount(r) > 0
+      && !(active.length && wordCount(r) === 1));
     const res = broken.length ? broken[0].res : (active[0]?.res || report[0]?.res);
     if (!res) {
       box.dataset.state = 'ng';

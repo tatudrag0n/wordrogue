@@ -2,24 +2,24 @@
 // ワードローグ — 起動とメインループ
 // ============================================================================
 
-import { $, clamp } from './core/util.js?v=3.27';
-import { Input } from './core/input.js?v=3.27';
-import { Audio } from './core/audio.js?v=3.27';
-import { Save } from './core/save.js?v=3.27';
-import { submitScore } from './core/net.js?v=3.27';
-import { Run } from './game/run.js?v=3.27';
-import { Renderer } from './ui/render.js?v=3.27';
-import { GLPresenter } from './ui/glpresenter.js?v=3.27';
-import { normalizeRenderMode, decideRenderMode } from './core/rendermode.js?v=3.27';
-import { Hud } from './ui/hud.js?v=3.27';
-import { Forge } from './ui/forge.js?v=3.27';
-import { Menus } from './ui/menus.js?v=3.27';
-import { installUx, applyDisplaySettings, hudAlert, hudNext, announce } from './ui/ux.js?v=3.27';
+import { $, clamp } from './core/util.js?v=3.28';
+import { Input } from './core/input.js?v=3.28';
+import { Audio } from './core/audio.js?v=3.28';
+import { Save } from './core/save.js?v=3.28';
+import { submitScore } from './core/net.js?v=3.28';
+import { Run } from './game/run.js?v=3.28';
+import { Renderer } from './ui/render.js?v=3.28';
+import { GLPresenter } from './ui/glpresenter.js?v=3.28';
+import { normalizeRenderMode, decideRenderMode } from './core/rendermode.js?v=3.28';
+import { Hud } from './ui/hud.js?v=3.28';
+import { Forge } from './ui/forge.js?v=3.28';
+import { Menus } from './ui/menus.js?v=3.28';
+import { installUx, applyDisplaySettings, hudAlert, hudNext, announce } from './ui/ux.js?v=3.28';
 
-import { STAGES } from './data/stages.js?v=3.27';
-import { dailyRng } from './core/daily.js?v=3.27';
-import { WORDS, makeWord, CONNECTOR_SET, segment } from './data/words.js?v=3.27';
-import { startingWeaponsFor } from './data/weapons.js?v=3.27';
+import { STAGES } from './data/stages.js?v=3.28';
+import { dailyRng } from './core/daily.js?v=3.28';
+import { WORDS, makeWord, CONNECTOR_SET, segment } from './data/words.js?v=3.28';
+import { startingWeaponsFor } from './data/weapons.js?v=3.28';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // 状態
@@ -470,10 +470,15 @@ function applyAccessibility(run) {
 function runVerdict(run, cleared) {
   if (!run) return null;
   // 空の武器 (語なし) は数えない。語を置いた文が崩れたときだけ数える。
-  const brokenCount = (run.weapons || []).filter((wi) => {
-    if (!(wi.sentence?.words || []).filter(Boolean).length) return false;
-    try { return !wi.resolve(run.player.stats).active; } catch { return false; }
-  }).length;
+  // 成立した文があるとき、1語だけの作りかけ (「貫」単独など) は
+  // 負けた主因にしない。主武器が成立していたのに敗因が作りかけになるため。
+  const resolved = (run.weapons || []).map((wi) => {
+    let active = false;
+    try { active = !!wi.resolve(run.player.stats).active; } catch { active = false; }
+    return { active, words: (wi.sentence?.words || []).filter(Boolean).length };
+  });
+  const anyActive = resolved.some((r) => r.active);
+  const brokenCount = resolved.filter((r) => !r.active && r.words > (anyActive ? 1 : 0)).length;
   if (cleared) {
     return brokenCount > 0 ? {
       kind: 'clear', kicker: '勝因',

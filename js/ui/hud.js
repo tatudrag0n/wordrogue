@@ -3,11 +3,11 @@
 // ============================================================================
 
 import { $, el, clear, clamp, fmtNum, fmtTime } from '../core/util.js';
-import { canCraftFrom } from '../data/weapons.js?v=3.27';
-import { WORDS, CATEGORIES } from '../data/words.js?v=3.27';
+import { canCraftFrom } from '../data/weapons.js?v=3.28';
+import { WORDS, CATEGORIES } from '../data/words.js?v=3.28';
 import { statRows } from '../game/stats.js';
 import { FX_LABEL, fxLine as makeFxLine } from './labels.js';
-import { hudAlert, hudNext, choicePreview } from './ux.js?v=3.27';
+import { hudAlert, hudNext, choicePreview } from './ux.js?v=3.28';
 
 export class Hud {
   constructor() {
@@ -495,12 +495,13 @@ export class Hud {
     if (run.pendingChoices?.length) { hudNext(''); return; }
     // 動詞待ち (属性語単独など) は崩れた文ではない。主武器が名文でも
     // 2 本目が「雷」単独なだけで警告が出続け、誤解のもとになっていた。
+    // 1語だけの作りかけ (「貫」単独など) も同じで、成立した文がある間は数えない。
+    const anyActive = report.some((r) => isOn(r));
     const broken = report.filter((r) => !isOn(r) && !r.res?.pending
-      && (r.wi?.sentence?.words || []).filter(Boolean).length > 0).length;
+      && (r.wi?.sentence?.words || []).filter(Boolean).length > (anyActive ? 1 : 0)).length;
     if (broken) { hudNext(touch ? '<b>文が崩れている</b> — 右上の「語」で語を足す' : `<b>文が崩れている</b> — <kbd>Q</kbd> で語を足す`); return; }
     // 撃てる文が 1 本も無く動詞待ちだけなら、その旨を案内する。
     // 撃てる文がある間は、動詞待ちの 2 本目で通知を占有しない。
-    const anyActive = report.some((r) => isOn(r));
     const pending = report.some((r) => r.res?.pending
       && (r.wi?.sentence?.words || []).filter(Boolean).length > 0);
     if (!anyActive && pending) {

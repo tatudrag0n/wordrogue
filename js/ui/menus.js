@@ -6,16 +6,16 @@ import { $, el, clear, fmtNum } from '../core/util.js';
 import { STAGES } from '../data/stages.js';
 import { storyFor, chapterFor, EPILOGUE } from '../data/story.js';
 import { ENEMIES } from '../data/enemies.js';
-import { WEAPONS, BASIC_WEAPONS, startingWeaponsFor, KIND_LABEL, WEAPON_MAX } from '../data/weapons.js?v=3.10';
-import { WORDS, CATEGORIES, CONNECTOR_SET, PHRASE_BONUS } from '../data/words.js?v=3.10';
+import { WEAPONS, BASIC_WEAPONS, startingWeaponsFor, KIND_LABEL, WEAPON_MAX } from '../data/weapons.js?v=3.11';
+import { WORDS, CATEGORIES, CONNECTOR_SET, PHRASE_BONUS } from '../data/words.js?v=3.11';
 import { evaluatePart, partConnChoices } from '../game/parts.js';
 import { partEffectRows, partTotalRows } from '../game/stats.js';
 import { GrowPad } from './growpad.js';
-import { Tips } from './tips.js?v=3.10';
+import { Tips } from './tips.js?v=3.11';
 import { fetchLeaderboard } from '../core/net.js';
 import { FX_LABEL, PS_LABEL } from './labels.js';
-import { todayJST, dailyStageId, dailyLabel } from '../core/daily.js?v=3.10';
-import { buildShareCardData, buildShareText, drawShareCard } from './sharecard.js?v=3.10';
+import { todayJST, dailyStageId, dailyLabel } from '../core/daily.js?v=3.11';
+import { buildShareCardData, buildShareText, drawShareCard } from './sharecard.js?v=3.11';
 import {
   PARTS, DECK_MIN, DECK_MAX, GACHA_COST, GACHA_REFUND,
 } from '../core/save.js';
@@ -1420,6 +1420,11 @@ export class Menus {
     const box = $('#shareCardBox');
     const img = $('#shareCardImg');
     if (!box || !img) return;
+    // 前戦のカードを残さない。生成は非同期に任せると、1戦目では出ず
+    // 2戦目の結果に前戦のカードが表示されることがあった。
+    const gen = (this._cardGen = (this._cardGen || 0) + 1);
+    box.hidden = true;
+    img.removeAttribute('src');
     try {
       const sentences = [...(run.weaponDmg?.entries() || [])]
         .filter(([wid]) => typeof wid === 'number').map(([, w]) => w)
@@ -1438,13 +1443,13 @@ export class Menus {
       this._cardData = data;
       const canvas = document.createElement('canvas');
       drawShareCard(canvas, data);
+      // プレビューは同期で出す。toBlob の完了待ちにすると結果画面の
+      // 表示タイミング次第で出なかったり前戦の画像が残ったりする。
+      img.src = canvas.toDataURL('image/png');
+      box.hidden = false;
       canvas.toBlob((blob) => {
-        if (!blob) { box.hidden = true; return; }
+        if (gen !== this._cardGen || !blob) return;
         this._cardBlob = blob;
-        if (this._cardUrl) URL.revokeObjectURL(this._cardUrl);
-        this._cardUrl = URL.createObjectURL(blob);
-        img.src = this._cardUrl;
-        box.hidden = false;
       }, 'image/png');
     } catch {
       box.hidden = true;   // カードが作れなくても結果画面は出す

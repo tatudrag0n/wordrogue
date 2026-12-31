@@ -5,12 +5,12 @@
 // ============================================================================
 
 import { TAU, clamp, lerp, dist2 } from '../core/util.js';
-import { ELEMENTS, blendElementPalette } from '../data/words.js?v=2.98';
-import { FUSION_PALETTES } from '../data/fusion.js?v=2.98';
-import { KIND_GLYPH } from '../data/weapons.js?v=2.98';
-import { motionPose, crescentGeom, wrapAngle } from '../game/motions.js?v=2.98';
-import { initialQuality, decideQuality, effectiveDpr, particleCapFor, decorFor, decalCapFor, lightBudgetFor } from '../core/quality.js?v=2.98';
-import { groundMaterialFor, materialDetailFor, materialSeedFor, generateGroundTexture, inkPlan } from './materials.js?v=2.98';
+import { ELEMENTS, blendElementPalette } from '../data/words.js?v=2.99';
+import { FUSION_PALETTES } from '../data/fusion.js?v=2.99';
+import { KIND_GLYPH } from '../data/weapons.js?v=2.99';
+import { motionPose, crescentGeom, wrapAngle } from '../game/motions.js?v=2.99';
+import { initialQuality, decideQuality, effectiveDpr, particleCapFor, decorFor, decalCapFor, lightBudgetFor } from '../core/quality.js?v=2.99';
+import { groundMaterialFor, materialDetailFor, materialSeedFor, generateGroundTexture, inkPlan } from './materials.js?v=2.99';
 
 const NO_GHOSTS = [];
 
@@ -51,34 +51,34 @@ export class Renderer {
     if (typeof Image !== 'undefined') {
       const img = new Image();
       img.onload = () => { this._heroImg = img; };
-      img.src = 'assets/hero.webp?v=2.98';
+      img.src = 'assets/hero.webp?v=2.99';
       const wimg = new Image();
       wimg.onload = () => { this._weaponImg = wimg; };
-      wimg.src = 'assets/weapons.webp?v=2.98';
+      wimg.src = 'assets/weapons.webp?v=2.99';
       const rimg = new Image();
       rimg.onload = () => { this._heroRunImg = rimg; };
-      rimg.src = 'assets/hero-run.webp?v=2.98';
+      rimg.src = 'assets/hero-run.webp?v=2.99';
       const aimg = new Image();
       aimg.onload = () => { this._heroAttackImg = aimg; };
-      aimg.src = 'assets/hero-attack.webp?v=2.98';
+      aimg.src = 'assets/hero-attack.webp?v=2.99';
       const eimg = new Image();
       eimg.onload = () => { this._enemyImg = eimg; };
-      eimg.src = 'assets/enemies.webp?v=2.98';
+      eimg.src = 'assets/enemies.webp?v=2.99';
       const eimg2 = new Image();
       eimg2.onload = () => { this._enemyImg2 = eimg2; };
-      eimg2.src = 'assets/enemies2.webp?v=2.98';
+      eimg2.src = 'assets/enemies2.webp?v=2.99';
       const bimg = new Image();
       bimg.onload = () => { this._bossImg = bimg; };
-      bimg.src = 'assets/bosses.webp?v=2.98';
+      bimg.src = 'assets/bosses.webp?v=2.99';
       const fbimg = new Image();
       fbimg.onload = () => { this._finalBossImg = fbimg; };
-      fbimg.src = 'assets/finalbosses.webp?v=2.98';
+      fbimg.src = 'assets/finalbosses.webp?v=2.99';
       this._heroSheets = {};
       for (const [key, file] of [['back', 'hero-attack-back'], ['side', 'hero-attack-side'],
         ['thrust', 'hero-thrust'], ['ranged', 'hero-ranged'], ['heavy', 'hero-heavy'], ['whip', 'hero-whip'], ['claw', 'hero-claw'], ['tool', 'hero-tool'], ['staff', 'hero-staff']]) {
         const im = new Image();
         im.onload = () => { this._heroSheets[key] = im; };
-        im.src = 'assets/' + file + '.webp?v=2.98';
+        im.src = 'assets/' + file + '.webp?v=2.99';
       }
     }
     this.resize();
@@ -3399,11 +3399,13 @@ export class Renderer {
 
       // ボス HP バー。
       if (e.boss) {
+        // スプライト頭上 (札の下) に置く。体の上に重ねない。
         const w = e.r * 2.2;
+        const by = e.y - e.r * 2.2 - 12;
         g.fillStyle = 'rgba(74,56,28,.22)';
-        g.fillRect(e.x - w / 2, e.y - e.r - 14, w, 4);
+        g.fillRect(e.x - w / 2, by, w, 4);
         g.fillStyle = '#b8332b';
-        g.fillRect(e.x - w / 2, e.y - e.r - 14, w * clamp(e.hp / e.maxHp, 0, 1), 4);
+        g.fillRect(e.x - w / 2, by, w * clamp(e.hp / e.maxHp, 0, 1), 4);
       }
 
     }
@@ -3614,7 +3616,11 @@ export class Renderer {
     const padY = size * 0.2;
     const tw = Math.max(size + padX * 2, text.length * size * 1.02 + padX * 2);
     const th = size + padY * 2;
-    let tagY = e.y - e.r - 10 - th / 2;
+    // スプライトは足元基準で高さ e.r*3.2 (頭は e.y-2.2e.r)。札は頭の上に置く。
+    // ボスは HP バーの分だけさらに上げる。
+    let tagY = e.y - e.r * 2.2 - (e.boss ? 20 : 8) - th / 2;
+    // 画面上端では札ごと切れないよう下へ寄せる。
+    tagY = Math.max(tagY, (this.camY || 0) + th / 2 + 6);
     // 札がプレイヤーの体に重なると、自機が見えなくなる。そのときは
     // 敵の下側へ回す (糸は下向きにつなぎ直す)。
     const pl = run.player;
@@ -3664,7 +3670,7 @@ export class Renderer {
     g.strokeStyle = 'rgba(28, 35, 49, .55)';
     g.lineWidth = 1;
     g.beginPath();
-    g.moveTo(e.x, belowTag ? e.y + e.r + 2 : e.y - e.r - 2);
+    g.moveTo(e.x, belowTag ? e.y + e.r + 2 : e.y - e.r * 2.2 - 2);
     g.lineTo(tagX, belowTag ? tagY - th / 2 - 2 : tagY + th / 2 + 2);
     g.stroke();
     g.globalAlpha = (g.globalAlpha / 0.55);

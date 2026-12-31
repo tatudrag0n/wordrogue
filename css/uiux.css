@@ -625,3 +625,70 @@ input[type="range"] { min-height: var(--tap); }
 
 /* 2.97 プレイ確認15:20: 武器チップのメタ行が「威/力73」と語中で割れる。語中では折らない。 */
 .wchip .wchip-meta { overflow-wrap: normal; word-break: keep-all; white-space: pre-line; }
+
+/* 2.99 プレイ確認16:20修正 */
+/* 3択中も上部ボタン (一時停止・鍛冶・辞書) を押せる。ベールより上に出す。
+   ポーズ中は制限時間が止まるが、ベールに塞がれて押せなかった。 */
+.hud-top { position: relative; z-index: 17; pointer-events: auto; }
+/* スコアと討伐を区切る。数字同士がくっついて1つの数に見えないように */
+.hud-right { flex-direction: row; flex-wrap: wrap; justify-content: flex-end; column-gap: 14px; }
+.hud-num + .hud-num { border-left: 2px solid #555; padding-left: 12px; }
+.hud-btns { flex: 1 1 100%; justify-content: flex-end; }
+/* 武器カードの文と説明は右端で切らずに折り返す */
+.wchip .wchip-name { white-space: normal; overflow-wrap: anywhere; line-height: 1.15; }
+.wchip .wchip-meta { white-space: normal !important; overflow-wrap: anywhere; word-break: keep-all; }
+/* 連斬は白い札にして、敵や名札に重なっても読める */
+.hud-combo {
+  background: rgba(255,255,255,.92); border: 3px solid var(--sumi, #111);
+  box-shadow: 3px 3px 0 rgba(17,17,17,.8); padding: 2px 10px 4px;
+}
+/* 鍛冶: 武器3本でも3本目まで見えるよう行を圧縮し、詳細は下で切れない */
+@media (max-width: 1000px) {
+  #forge .wrow { padding: 5px 7px; gap: 3px; }
+  #forge .wrow-head { gap: 3px; font-size: .8rem; }
+  #forge .wrow-kind, #forge .wrow-lv, #forge .wrow-grade { padding: 1px 5px; font-size: .78rem; }
+  #forge .wrow-clear, #forge .wrow-drop { padding: 1px 6px; font-size: .78rem; }
+  #forge .wrow-stamp { font-size: .85rem; padding: 1px 6px; right: 6px; top: 6px; }
+  #forge .sen-row { padding: 3px; }
+  #forge .sen-word { min-height: 32px; font-size: 1rem; padding: 2px 7px; }
+  #forge .sen-conn { height: 32px; min-width: 34px; }
+  #forge .wrow-stats { gap: 4px; }
+  #forge .wrow-stats .stat { padding: 1px 6px; font-size: .8rem; }
+  #forge .wrow-why { font-size: .8rem; line-height: 1.3; }
+  #forge .forge-weapons { flex: 0 1 auto; max-height: none; overflow-y: auto; }
+  #forge .forge-detail { flex: none; max-height: 22dvh; overflow-y: auto; }
+  #forge .forge-detail .dl { font-size: .85rem; line-height: 1.35; }
+  #forge .panel-foot { flex: none; position: static; }
+}
+@media (max-width: 1000px) and (max-height: 760px) {
+  #forge .lexicon { height: 88px; min-height: 88px; grid-auto-rows: 40px; }
+  #forge .forge-detail { max-height: 18dvh; }
+  #forge .ux-forge-status { font-size: .9rem; }
+}
+@media (max-width: 1000px) {
+  /* 格はスタンプで分かるので見出しの格タグは出さない。見出しは1行に収める */
+  #forge .wrow-grade { display: none; }
+  #forge .wrow-head { flex-wrap: nowrap; padding-right: 50px; overflow: hidden; }
+  #forge .wrow-head > * { white-space: nowrap; flex: none; }
+  #forge .wrow-clear, #forge .wrow-drop { margin-left: auto; }
+  #forge .sen-row { min-height: 0; }
+  #forge .lexicon { height: 100px; min-height: 100px; }
+}
+@media (max-width: 1000px) and (max-height: 760px) {
+  #forge .lexicon { height: 84px; min-height: 84px; }
+  #forge .sen-word { min-height: 30px; }
+}
+@media (max-width: 1000px) {
+  /* 武器語は文の中に見えている。見出しでは出さず「空にする」を切らさない */
+  #forge .wrow-tail { display: none; }
+  /* スタンプは行の右下へ。見出しのボタンに重ねない */
+  #forge .wrow-stamp { top: auto; bottom: 5px; right: 7px; }
+}
+@media (max-width: 1000px) and (max-height: 760px) {
+  #forge .wrow { padding: 4px 7px; gap: 2px; }
+  #forge .wrow-why { font-size: .76rem; }
+  #forge .forge-actions .btn { padding: 4px 2px; }
+  #forge .panel-head h2 { font-size: 1.3rem; }
+}
+.hud-boss { width: min(240px, 44vw); margin-inline: auto; }
+.boss-name { white-space: nowrap; }

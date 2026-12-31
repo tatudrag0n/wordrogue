@@ -8,7 +8,7 @@
 // ============================================================================
 
 import { fmtNum } from '../core/util.js';
-import { dailyLabel } from '../core/daily.js?v=2.98';
+import { dailyLabel } from '../core/daily.js?v=2.99';
 
 export const CARD_W = 1200;
 export const CARD_H = 630;
@@ -37,7 +37,7 @@ export function buildShareCardData(o) {
     .filter(Boolean)
     .slice(0, CARD_MAX_SENTENCES);
   const daily = o.daily || null;
-  const time = Math.max(0, Math.round(o.timeSec || 0)); // 結果画面と同じ四捨五入
+  const time = Math.max(0, Math.floor(o.timeSec || 0)); // HUD・結果画面と同じ切り捨て
   return {
     cleared: !!o.cleared,
     headline: o.cleared ? 'ステージクリア！' : '力尽きた…',
@@ -166,7 +166,7 @@ export function drawShareCard(canvas, d) {
   // 文面チップ (墨の帯に白文字)。帯の置き場は見出しの下から統計の罫までで固定し、
   // 本数が多いときは帯と文字を縮める。統計行にかぶらせない。
   const chipsTop = 250;
-  const chipsBottom = 456;
+  const chipsBottom = 440;
   if (d.sentences.length) {
     const n = d.sentences.length;
     const gap = 12;
@@ -193,7 +193,7 @@ export function drawShareCard(canvas, d) {
   }
 
   // 実績の行。5 列の等幅グリッドで、値が長いときは列の中で縮める。
-  const dividerY = 472;
+  const dividerY = 456;
   ctx.strokeStyle = '#b9c0cc';
   ctx.lineWidth = 2;
   ctx.beginPath();
@@ -216,7 +216,7 @@ export function drawShareCard(canvas, d) {
   ctx.font = font(24, 700);
   ctx.fillStyle = '#e0482d';
   ctx.textAlign = 'right';
-  ctx.fillText(d.url.replace('https://', ''), CARD_W - 64, CARD_H - 40);
+  ctx.fillText(d.url.replace('https://', ''), CARD_W - 64, CARD_H - 58);
   ctx.textAlign = 'left';
 
   return canvas;

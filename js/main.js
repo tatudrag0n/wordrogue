@@ -2,23 +2,23 @@
 // ワードローグ — 起動とメインループ
 // ============================================================================
 
-import { $, clamp } from './core/util.js?v=2.98';
-import { Input } from './core/input.js?v=2.98';
-import { Audio } from './core/audio.js?v=2.98';
-import { Save } from './core/save.js?v=2.98';
-import { submitScore } from './core/net.js?v=2.98';
-import { Run } from './game/run.js?v=2.98';
-import { Renderer } from './ui/render.js?v=2.98';
-import { GLPresenter } from './ui/glpresenter.js?v=2.98';
-import { normalizeRenderMode, decideRenderMode } from './core/rendermode.js?v=2.98';
-import { Hud } from './ui/hud.js?v=2.98';
-import { Forge } from './ui/forge.js?v=2.98';
-import { Menus } from './ui/menus.js?v=2.98';
-import { installUx, applyDisplaySettings, hudAlert, hudNext, announce } from './ui/ux.js?v=2.98';
+import { $, clamp } from './core/util.js?v=2.99';
+import { Input } from './core/input.js?v=2.99';
+import { Audio } from './core/audio.js?v=2.99';
+import { Save } from './core/save.js?v=2.99';
+import { submitScore } from './core/net.js?v=2.99';
+import { Run } from './game/run.js?v=2.99';
+import { Renderer } from './ui/render.js?v=2.99';
+import { GLPresenter } from './ui/glpresenter.js?v=2.99';
+import { normalizeRenderMode, decideRenderMode } from './core/rendermode.js?v=2.99';
+import { Hud } from './ui/hud.js?v=2.99';
+import { Forge } from './ui/forge.js?v=2.99';
+import { Menus } from './ui/menus.js?v=2.99';
+import { installUx, applyDisplaySettings, hudAlert, hudNext, announce } from './ui/ux.js?v=2.99';
 
-import { STAGES } from './data/stages.js?v=2.98';
-import { dailyRng } from './core/daily.js?v=2.98';
-import { WORDS, makeWord, CONNECTOR_SET, segment } from './data/words.js?v=2.98';
+import { STAGES } from './data/stages.js?v=2.99';
+import { dailyRng } from './core/daily.js?v=2.99';
+import { WORDS, makeWord, CONNECTOR_SET, segment } from './data/words.js?v=2.99';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // 状態
@@ -400,7 +400,7 @@ function startRun(weaponIds) {
       app.mode = 'play';
       app.run.paused = false;
       // 復帰直後は短い無敵。囲まれた状態で戻っても見えないうちに削られない
-      app.run.player.invuln = Math.max(app.run.player.invuln || 0, 1.2);
+      app.run.player.invuln = Math.max(app.run.player.invuln || 0, 1.8);
       app.acc = 0;
       app.last = performance.now();
       app.hud.setPaused(false);
@@ -452,7 +452,7 @@ function runVerdict(run, cleared) {
       next: [],
     };
   }
-  const t = Math.round(run.time || 0);
+  const t = Math.floor(run.time || 0); // HUD・結果画面と同じ切り捨て
   const kills = run.kills || 0;
   const dmgTaken = Math.round(run.dmgTaken || 0);
   const maxHp = Math.round(run.player?.maxHp || 1);
@@ -527,11 +527,11 @@ function onRunEnd(cleared) {
   const weapons = [...(app.run.weaponDmg?.entries() || [])]
     .filter(([wid]) => typeof wid === 'number').map(([, w]) => w)
     .sort((a, b) => b.dmg - a.dmg).slice(0, 6)
-    .map((w) => ({ name: w.name, dmg: Math.round(w.dmg) }));
+    .map((w) => ({ name: w.name, dmg: Math.floor(w.dmg) }));
   const rec = {
     name: app.save.data.playerName || '名無し',
     stage: app.run.stage.id, score: Math.round(app.run.score),
-    dmg: Math.round(app.run.dmgDealt || 0), kills: app.run.kills,
+    dmg: [...(app.run.weaponDmg?.values() || [])].reduce((a, w) => a + Math.floor(w.dmg), 0) || Math.floor(app.run.dmgDealt || 0), kills: app.run.kills,
     level: app.run.player.level, cleared, weapons,
   };
   const localRank = app.save.addRecord(rec);

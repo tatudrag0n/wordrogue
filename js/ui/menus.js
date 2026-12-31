@@ -6,16 +6,16 @@ import { $, el, clear, fmtNum } from '../core/util.js';
 import { STAGES } from '../data/stages.js';
 import { storyFor, chapterFor, EPILOGUE } from '../data/story.js';
 import { ENEMIES } from '../data/enemies.js';
-import { WEAPONS, BASIC_WEAPONS, startingWeaponsFor, KIND_LABEL, WEAPON_MAX } from '../data/weapons.js?v=2.98';
-import { WORDS, CATEGORIES, CONNECTOR_SET, PHRASE_BONUS } from '../data/words.js?v=2.98';
+import { WEAPONS, BASIC_WEAPONS, startingWeaponsFor, KIND_LABEL, WEAPON_MAX } from '../data/weapons.js?v=2.99';
+import { WORDS, CATEGORIES, CONNECTOR_SET, PHRASE_BONUS } from '../data/words.js?v=2.99';
 import { evaluatePart, partConnChoices } from '../game/parts.js';
 import { partEffectRows, partTotalRows } from '../game/stats.js';
 import { GrowPad } from './growpad.js';
-import { Tips } from './tips.js?v=2.98';
+import { Tips } from './tips.js?v=2.99';
 import { fetchLeaderboard } from '../core/net.js';
 import { FX_LABEL, PS_LABEL } from './labels.js';
-import { todayJST, dailyStageId, dailyLabel } from '../core/daily.js?v=2.98';
-import { buildShareCardData, buildShareText, drawShareCard } from './sharecard.js?v=2.98';
+import { todayJST, dailyStageId, dailyLabel } from '../core/daily.js?v=2.99';
+import { buildShareCardData, buildShareText, drawShareCard } from './sharecard.js?v=2.99';
 import {
   PARTS, DECK_MIN, DECK_MAX, GACHA_COST, GACHA_REFUND,
 } from '../core/save.js';
@@ -1325,10 +1325,11 @@ export class Menus {
       ['言玉', `+${fmtNum(ink)}（所持 ${fmtNum(d.ink)}）`, ink > 0],
       ['討伐数', fmtNum(run.kills)],
       ['到達レベル', `Lv ${run.player.level}`],
-      ['与ダメージ', fmtNum(run.dmgDealt)],
+      // 合計は内訳 (武器別) の表示値の和にする。全体を別に丸めると内訳と数だけ食い違う。
+      ['与ダメージ', fmtNum([...(run.weaponDmg?.values() || [])].reduce((a, w) => a + Math.floor(w.dmg), 0) || Math.floor(run.dmgDealt || 0))],
       ['被ダメージ', fmtNum(run.dmgTaken)],
-      // 負けた理由の文面 (四捨五入) と同じ秒数にする。切り捨てだと 1 秒食い違う。
-      ['生存時間', `${Math.floor(Math.round(run.time) / 60)}分${Math.round(run.time) % 60}秒`],
+      // HUD のタイマーと同じ切り捨て。丸め方が違うと 1 秒食い違う。
+      ['生存時間', `${Math.floor(Math.floor(run.time) / 60)}分${Math.floor(run.time) % 60}秒`],
       ['最高スコア', fmtNum(d.bestScore)],
     ];
     clear(this.resultStats);
@@ -1425,14 +1426,17 @@ export class Menus {
     const img = $('#shareCardImg');
     if (!box || !img) return;
     try {
-      const sentences = (rec?.weapons || []).map((w) => w.name).filter(Boolean);
+      const sentences = [...(run.weaponDmg?.entries() || [])]
+        .filter(([wid]) => typeof wid === 'number').map(([, w]) => w)
+        .sort((a, b) => b.dmg - a.dmg).map((w) => w.name).filter(Boolean);
       const data = buildShareCardData({
         cleared,
         stageId: run.stage.id,
         stageName: run.stage.name,
         sentences: sentences.length ? sentences
           : (run.weapons || []).map((wi) => wi.fullText).filter(Boolean),
-        score: run.score, kills: run.kills, dmg: run.dmgDealt,
+        score: run.score, kills: run.kills,
+        dmg: [...(run.weaponDmg?.values() || [])].reduce((a, w) => a + Math.floor(w.dmg), 0) || Math.floor(run.dmgDealt || 0),
         level: run.player.level, timeSec: run.time,
         daily: run.daily || null,
       });

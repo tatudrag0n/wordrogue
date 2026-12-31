@@ -18,10 +18,10 @@
 import { $, el, clear } from '../core/util.js';
 import {
   WORDS, CATEGORIES, CONNECTOR_LIST, possibleCompounds, evaluate, makeWord,
-} from '../data/words.js?v=2.98';
+} from '../data/words.js?v=2.99';
 import { rankIndex } from '../data/ranks.js';
 import { CONNECTORS, CONNECT_ORDER } from '../data/words.connect.js';
-import { KIND_LABEL, WEAPON_MAX } from '../data/weapons.js?v=2.98';
+import { KIND_LABEL, WEAPON_MAX } from '../data/weapons.js?v=2.99';
 import { FX_LABEL, PS_LABEL } from './labels.js';
 import { SenPad } from './senpad.js';
 
@@ -547,10 +547,10 @@ export class Forge extends SenPad {
         (res.active && wi.def.trait && wi.def.trait !== (KIND_LABEL[res.kind] || res.kind)) ? el('span', { class: 'wrow-kind', title: wi.def.traitDesc || '' }, wi.def.trait) : null,
         el('span', { class: 'wrow-lv' }, `${wi.sentence.len} / ${wi.sentence.maxLen} 文字`),
         res.tail
-          ? el('span', { class: 'wrow-kind' }, res.special ? `特殊武器 ${res.tail}` : `武器語 ${res.tail}`)
+          ? el('span', { class: 'wrow-kind wrow-tail' }, res.special ? `特殊武器 ${res.tail}` : `武器語 ${res.tail}`)
           : wi.def.special
-            ? el('span', { class: 'wrow-kind dim' }, '特殊武器 動詞待ち')
-            : el('span', { class: 'wrow-kind dim' }, '武器語なし'),
+            ? el('span', { class: 'wrow-kind dim wrow-tail' }, '特殊武器 動詞待ち')
+            : el('span', { class: 'wrow-kind dim wrow-tail' }, '武器語なし'),
         el('span', { class: `wrow-grade grade-${res.grade}` },
           res.active ? res.gradeInfo.name : '不成文'),
       );
@@ -805,9 +805,8 @@ export class Forge extends SenPad {
     if (!sel) {
       d.append(el('span', { class: 'dt' }, '文の中に語を自由に置く'));
       d.append(el('span', { class: 'dl' },
-        '語彙の語を文の行の好きな場所へドラッグすると、落とした位置に差し込める。'
-        + '語をタップしてから文の語か余白をタップしても置ける。'
-        + 'ドラッグで語を置き換えることはしない。'));
+        '語彙の語をドラッグ、またはタップして文の語か余白をタップで置ける。'
+        + '文の語は語彙へドラッグで戻せる。'));
       d.append(el('span', { class: 'dl' },
         '文の語は語彙の箱へドラッグすると戻せる。'
         + '文の中の語はドラッグで並べ替えられる。'));

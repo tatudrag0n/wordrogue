@@ -5,12 +5,12 @@
 // ============================================================================
 
 import { TAU, clamp, lerp, dist2 } from '../core/util.js';
-import { ELEMENTS, blendElementPalette } from '../data/words.js?v=3.22';
-import { FUSION_PALETTES } from '../data/fusion.js?v=3.22';
-import { KIND_GLYPH } from '../data/weapons.js?v=3.22';
-import { motionPose, crescentGeom, wrapAngle } from '../game/motions.js?v=3.22';
-import { initialQuality, decideQuality, effectiveDpr, particleCapFor, decorFor, decalCapFor, lightBudgetFor } from '../core/quality.js?v=3.22';
-import { groundMaterialFor, materialDetailFor, materialSeedFor, generateGroundTexture, inkPlan } from './materials.js?v=3.22';
+import { ELEMENTS, blendElementPalette } from '../data/words.js?v=3.23';
+import { FUSION_PALETTES } from '../data/fusion.js?v=3.23';
+import { KIND_GLYPH } from '../data/weapons.js?v=3.23';
+import { motionPose, crescentGeom, wrapAngle } from '../game/motions.js?v=3.23';
+import { initialQuality, decideQuality, effectiveDpr, particleCapFor, decorFor, decalCapFor, lightBudgetFor } from '../core/quality.js?v=3.23';
+import { groundMaterialFor, materialDetailFor, materialSeedFor, generateGroundTexture, inkPlan } from './materials.js?v=3.23';
 
 const NO_GHOSTS = [];
 
@@ -51,34 +51,34 @@ export class Renderer {
     if (typeof Image !== 'undefined') {
       const img = new Image();
       img.onload = () => { this._heroImg = img; };
-      img.src = 'assets/hero.webp?v=3.22';
+      img.src = 'assets/hero.webp?v=3.23';
       const wimg = new Image();
       wimg.onload = () => { this._weaponImg = wimg; };
-      wimg.src = 'assets/weapons.webp?v=3.22';
+      wimg.src = 'assets/weapons.webp?v=3.23';
       const rimg = new Image();
       rimg.onload = () => { this._heroRunImg = rimg; };
-      rimg.src = 'assets/hero-run.webp?v=3.22';
+      rimg.src = 'assets/hero-run.webp?v=3.23';
       const aimg = new Image();
       aimg.onload = () => { this._heroAttackImg = aimg; };
-      aimg.src = 'assets/hero-attack.webp?v=3.22';
+      aimg.src = 'assets/hero-attack.webp?v=3.23';
       const eimg = new Image();
       eimg.onload = () => { this._enemyImg = eimg; };
-      eimg.src = 'assets/enemies.webp?v=3.22';
+      eimg.src = 'assets/enemies.webp?v=3.23';
       const eimg2 = new Image();
       eimg2.onload = () => { this._enemyImg2 = eimg2; };
-      eimg2.src = 'assets/enemies2.webp?v=3.22';
+      eimg2.src = 'assets/enemies2.webp?v=3.23';
       const bimg = new Image();
       bimg.onload = () => { this._bossImg = bimg; };
-      bimg.src = 'assets/bosses.webp?v=3.22';
+      bimg.src = 'assets/bosses.webp?v=3.23';
       const fbimg = new Image();
       fbimg.onload = () => { this._finalBossImg = fbimg; };
-      fbimg.src = 'assets/finalbosses.webp?v=3.22';
+      fbimg.src = 'assets/finalbosses.webp?v=3.23';
       this._heroSheets = {};
       for (const [key, file] of [['back', 'hero-attack-back'], ['side', 'hero-attack-side'],
         ['thrust', 'hero-thrust'], ['ranged', 'hero-ranged'], ['heavy', 'hero-heavy'], ['whip', 'hero-whip'], ['claw', 'hero-claw'], ['tool', 'hero-tool'], ['staff', 'hero-staff']]) {
         const im = new Image();
         im.onload = () => { this._heroSheets[key] = im; };
-        im.src = 'assets/' + file + '.webp?v=3.22';
+        im.src = 'assets/' + file + '.webp?v=3.23';
       }
     }
     this.resize();
@@ -792,10 +792,11 @@ export class Renderer {
     this._camBX += (tx - this._camBX) * 0.28;
     // 上へ動くときは追従を速くする。遅れると自機が武器カード帯へ潜り込む。
     this._camBY += (ty - this._camBY) * (ty < this._camBY ? 0.45 : 0.28);
-    this._camBX = clampCam(this._camBX, a.w, vw);
+    const edgePad = 56 / z;
+    this._camBX = clampCam(this._camBX, a.w, vw, edgePad, edgePad);
     // 上端では通常の追従より余分にカメラを上げ、自機が上部HUD・武器カード・
     // 通知バナーに隠れないようにする (立ち絵の頭まで含めて下げる)。
-    this._camBY = clampCam(this._camBY, a.h, vh, topInset + Math.min(155, this.h * 0.18) / z);
+    this._camBY = clampCam(this._camBY, a.h, vh, topInset + Math.min(155, this.h * 0.18) / z, edgePad);
     this.camX = this._camBX + sx;
     this.camY = this._camBY + sy;
 
@@ -7550,9 +7551,10 @@ function zoomFor(w, h) {
 }
 
 /** カメラを庭の内側に留める。庭が画面より小さければ庭を中央に見せる。 */
-function clampCam(v, span, view, topPad = 0) {
+function clampCam(v, span, view, topPad = 0, endPad = 0) {
   if (span <= view) return (span - view) / 2 - topPad;
-  return clamp(v, -span / 2 - topPad, span / 2 - view);
+  // 右・下の壁際でも自機の立ち絵が画面端で切れないよう、終端側にも余白を許す。
+  return clamp(v, -span / 2 - topPad, span / 2 - view + endPad);
 }
 
 /** 2 色を混ぜる (#rrggbb)。庭の外の闇も壁の色も、その場でここからつくる。 */

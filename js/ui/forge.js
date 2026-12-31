@@ -18,12 +18,12 @@
 import { $, el, clear } from '../core/util.js';
 import {
   WORDS, CATEGORIES, CONNECTOR_LIST, possibleCompounds, evaluate, makeWord, BASIC_WEAPONS,
-} from '../data/words.js?v=3.22';
+} from '../data/words.js?v=3.23';
 import { rankIndex } from '../data/ranks.js';
 import { CONNECTORS, CONNECT_ORDER } from '../data/words.connect.js';
-import { KIND_LABEL, WEAPON_MAX } from '../data/weapons.js?v=3.22';
+import { KIND_LABEL, WEAPON_MAX } from '../data/weapons.js?v=3.23';
 import { FX_LABEL, PS_LABEL, weaponTags } from './labels.js';
-import { SenPad } from './senpad.js?v=3.22';
+import { SenPad } from './senpad.js?v=3.23';
 
 const round = (v) => (Number.isInteger(v) ? v : Math.round(v * 100) / 100);
 

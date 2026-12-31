@@ -12,14 +12,14 @@ import { ENEMIES } from '../data/enemies.js';
 import {
   makeWord, drawWord, drawSimple, drawWeaponWord, ELEMENTS, CONNECTOR_SET, CONNECTOR_LIST,
   WORDS, isWeaponWord, weaponHeadKind,
-} from '../data/words.js?v=3.20';
+} from '../data/words.js?v=3.21';
 import { isConnector } from '../data/words.connect.js';
-import { WEAPONS, startingWeaponsFor, WEAPON_MAX, defForForm, canCraftFrom } from '../data/weapons.js?v=3.20';
+import { WEAPONS, startingWeaponsFor, WEAPON_MAX, defForForm, canCraftFrom } from '../data/weapons.js?v=3.21';
 import { resolvePlayerStats, BASE_PLAYER } from './stats.js';
 import { normPartEntries } from './parts.js';
-import { WeaponInst } from './weapon.js?v=3.20';
-import { startWeaponMotion, motionLead, advanceWeaponMotion, motionPose, isImpactFrame } from './motions.js?v=3.20';
-import { fireWeapon, fireSubAction, damage as damageEnemy, attackShape } from './combat.js?v=3.20';
+import { WeaponInst } from './weapon.js?v=3.21';
+import { startWeaponMotion, motionLead, advanceWeaponMotion, motionPose, isImpactFrame } from './motions.js?v=3.21';
+import { fireWeapon, fireSubAction, damage as damageEnemy, attackShape } from './combat.js?v=3.21';
 import {
   makeEnemy, makeBullet, makePickup, makeField,
   updateEnemy, updateBullet, hitsEnemy, ensureHitSet, applyKnock,
@@ -1618,6 +1618,9 @@ export class Run {
       p.hp = 0;
       p.alive = false;
       this.state = 'dead';
+      // 死亡は finish() を通らないので、ここでも武器名を現在の文に揃える。
+      // 鍛冶で「斬鋏」に変えた直後に倒れると結果が「鋏」のまま残っていた。
+      this.syncWeaponDmgNames();
       // 最期の大きな墨染みと閃光。
       this.burst(p.x, p.y, 34, '#1c2331', {
         spd: 330, spdMin: 40, life: 1.0, r: 4.2, shape: 'ink', drag: 2.6,
@@ -2936,15 +2939,19 @@ export class Run {
   // ───────────────────────────────────────────────────────────────────────────
   // 終幕
   // ───────────────────────────────────────────────────────────────────────────
-  finish(cleared) {
-    if (this.state !== 'playing') return;
-    this.state = cleared ? 'clear' : 'dead';
-    // 武器別与ダメージの名前を現在の文に揃える。名前の追随はダメージ発生時に
-    // しか起きないので、鍛冶で文を変えた直後に倒れると「鎖」のまま残る。
+  /** 武器別与ダメージの名前を現在の文に揃える。名前の追随はダメージ発生時に
+   *  しか起きないので、鍛冶で文を変えた直後に終わると旧名のまま残る。 */
+  syncWeaponDmgNames() {
     for (const wi of this.weapons || []) {
       const rec = this.weaponDmg?.get(wi.uid);
       if (rec && wi.title) rec.name = wi.title;
     }
+  }
+
+  finish(cleared) {
+    if (this.state !== 'playing') return;
+    this.state = cleared ? 'clear' : 'dead';
+    this.syncWeaponDmgNames();
     this.pendingChoices = [];
     this.onWordChoice?.([]);
     if (cleared) {

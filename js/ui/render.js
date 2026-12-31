@@ -5,12 +5,12 @@
 // ============================================================================
 
 import { TAU, clamp, lerp, dist2 } from '../core/util.js';
-import { ELEMENTS, blendElementPalette } from '../data/words.js?v=3.33';
-import { FUSION_PALETTES } from '../data/fusion.js?v=3.33';
-import { KIND_GLYPH } from '../data/weapons.js?v=3.33';
-import { motionPose, crescentGeom, wrapAngle } from '../game/motions.js?v=3.33';
-import { initialQuality, decideQuality, effectiveDpr, particleCapFor, decorFor, decalCapFor, lightBudgetFor } from '../core/quality.js?v=3.33';
-import { groundMaterialFor, materialDetailFor, materialSeedFor, generateGroundTexture, inkPlan } from './materials.js?v=3.33';
+import { ELEMENTS, blendElementPalette } from '../data/words.js?v=3.34';
+import { FUSION_PALETTES } from '../data/fusion.js?v=3.34';
+import { KIND_GLYPH } from '../data/weapons.js?v=3.34';
+import { motionPose, crescentGeom, wrapAngle } from '../game/motions.js?v=3.34';
+import { initialQuality, decideQuality, effectiveDpr, particleCapFor, decorFor, decalCapFor, lightBudgetFor } from '../core/quality.js?v=3.34';
+import { groundMaterialFor, materialDetailFor, materialSeedFor, generateGroundTexture, inkPlan } from './materials.js?v=3.34';
 
 const NO_GHOSTS = [];
 
@@ -51,34 +51,34 @@ export class Renderer {
     if (typeof Image !== 'undefined') {
       const img = new Image();
       img.onload = () => { this._heroImg = img; };
-      img.src = 'assets/hero.webp?v=3.33';
+      img.src = 'assets/hero.webp?v=3.34';
       const wimg = new Image();
       wimg.onload = () => { this._weaponImg = wimg; };
-      wimg.src = 'assets/weapons.webp?v=3.33';
+      wimg.src = 'assets/weapons.webp?v=3.34';
       const rimg = new Image();
       rimg.onload = () => { this._heroRunImg = rimg; };
-      rimg.src = 'assets/hero-run.webp?v=3.33';
+      rimg.src = 'assets/hero-run.webp?v=3.34';
       const aimg = new Image();
       aimg.onload = () => { this._heroAttackImg = aimg; };
-      aimg.src = 'assets/hero-attack.webp?v=3.33';
+      aimg.src = 'assets/hero-attack.webp?v=3.34';
       const eimg = new Image();
       eimg.onload = () => { this._enemyImg = eimg; };
-      eimg.src = 'assets/enemies.webp?v=3.33';
+      eimg.src = 'assets/enemies.webp?v=3.34';
       const eimg2 = new Image();
       eimg2.onload = () => { this._enemyImg2 = eimg2; };
-      eimg2.src = 'assets/enemies2.webp?v=3.33';
+      eimg2.src = 'assets/enemies2.webp?v=3.34';
       const bimg = new Image();
       bimg.onload = () => { this._bossImg = bimg; };
-      bimg.src = 'assets/bosses.webp?v=3.33';
+      bimg.src = 'assets/bosses.webp?v=3.34';
       const fbimg = new Image();
       fbimg.onload = () => { this._finalBossImg = fbimg; };
-      fbimg.src = 'assets/finalbosses.webp?v=3.33';
+      fbimg.src = 'assets/finalbosses.webp?v=3.34';
       this._heroSheets = {};
       for (const [key, file] of [['back', 'hero-attack-back'], ['side', 'hero-attack-side'],
         ['thrust', 'hero-thrust'], ['ranged', 'hero-ranged'], ['heavy', 'hero-heavy'], ['whip', 'hero-whip'], ['claw', 'hero-claw'], ['tool', 'hero-tool'], ['staff', 'hero-staff']]) {
         const im = new Image();
         im.onload = () => { this._heroSheets[key] = im; };
-        im.src = 'assets/' + file + '.webp?v=3.33';
+        im.src = 'assets/' + file + '.webp?v=3.34';
       }
     }
     this.resize();
@@ -838,6 +838,7 @@ export class Renderer {
     /*off*/ void('vignette', () => this.drawVignette(run));
     this.step('banner', () => this.drawBanner(run));
     if (this.decor === 'full') /*off*/ void('motes', () => this.drawMotes(run));
+    this.step('boss-dir', () => this.drawBossDirection(run));
     this.step('stick', () => this.drawStickUI(stick));
   }
 
@@ -859,6 +860,59 @@ export class Renderer {
     g.globalAlpha = 0.22 * t * k;
     g.fillStyle = this.flashGradient();
     g.fillRect(0, 0, this.w, this.h);
+    g.restore();
+  }
+
+  /**
+   * ボス / 中ボスが画面外にいるとき、居場所の方向を画面端に示す。
+   * HPバーだけ出ていて本体が見えないと、どこへ行けばいいか分からない。
+   * 自機からボスへの向きの矢印と「ボス」札を、画面端に寄せて出す。
+   * 本体が少しでも見えている間は出さない。
+   */
+  drawBossDirection(run) {
+    const b = run.boss || run.midBoss;
+    if (!b || b.dead) return;
+    const z = this.zoom || 1;
+    const bx = (b.x - this.camX) * z;
+    const by = (b.y - this.camY) * z;
+    const body = Math.max(44, (b.r || 30) * z);
+    if (bx > -body && bx < this.w + body && by > -body && by < this.h + body) return;
+    const p = run.player;
+    const px = (p.x - this.camX) * z;
+    const py = (p.y - this.camY) * z;
+    const ang = Math.atan2(by - py, bx - px);
+    // 上端はHUD・武器カード・ボスHPバーに隠れるので、その下に寄せる。
+    const top = Math.min(175, this.h * 0.2) + 40;
+    // 矢印の先 (札から52px) まで画面内に収まる余白を取る。
+    const x = Math.max(76, Math.min(this.w - 76, bx));
+    const y = Math.max(top, Math.min(this.h - 68, by));
+    const g = this.ctx;
+    const pulse = run.reducedMotion ? 1 : 0.82 + 0.18 * Math.sin(run.t * 5);
+    g.save();
+    g.globalAlpha = pulse;
+    g.translate(x, y);
+    // 札 (墨地に白文字) と、その外側を指す朱の矢印。
+    g.fillStyle = '#111';
+    g.fillRect(-30, -15, 60, 30);
+    g.strokeStyle = '#fff';
+    g.lineWidth = 2;
+    g.strokeRect(-30, -15, 60, 30);
+    g.fillStyle = '#fff';
+    g.font = '900 15px sans-serif';
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.fillText(run.boss ? 'ボス' : '中ボス', 0, 1);
+    g.rotate(ang);
+    g.fillStyle = '#b8381f';
+    g.strokeStyle = '#fff';
+    g.lineWidth = 2;
+    g.beginPath();
+    g.moveTo(52, 0);
+    g.lineTo(34, -11);
+    g.lineTo(34, 11);
+    g.closePath();
+    g.fill();
+    g.stroke();
     g.restore();
   }
 

@@ -18,12 +18,12 @@
 import { $, el, clear } from '../core/util.js';
 import {
   WORDS, CATEGORIES, CONNECTOR_LIST, possibleCompounds, evaluate, makeWord, BASIC_WEAPONS,
-} from '../data/words.js?v=3.33';
+} from '../data/words.js?v=3.34';
 import { rankIndex } from '../data/ranks.js';
 import { CONNECTORS, CONNECT_ORDER } from '../data/words.connect.js';
-import { KIND_LABEL, WEAPON_MAX } from '../data/weapons.js?v=3.33';
+import { KIND_LABEL, WEAPON_MAX } from '../data/weapons.js?v=3.34';
 import { FX_LABEL, PS_LABEL, weaponTags } from './labels.js';
-import { SenPad } from './senpad.js?v=3.33';
+import { SenPad } from './senpad.js?v=3.34';
 
 const round = (v) => (Number.isInteger(v) ? v : Math.round(v * 100) / 100);
 
@@ -220,6 +220,8 @@ export class Forge extends SenPad {
     if (this.undoBtn) this.undoBtn.disabled = this.undoStack.length === 0;
     // 語を選んだ状態。置き場が分かるよう、文の行をやや目立たせる。
     this.root.classList.toggle('placing', !!this.armed || !!this.held);
+    // 武器3本では行と語彙を詰めないと3本目と語彙2段目が切れる (uiux.css)。
+    this.root.classList.toggle('forge-many', (this.run.weapons || []).length >= 3);
     // 再描画で中身を作り直すとスクロール位置が先頭へ戻る。
     // 3本目の行を見ながら語を選ぶと見失うので、位置を保つ。
     const scrolls = [this.listEl, this.lexiconEl, this.detailEl]

@@ -18,12 +18,12 @@
 import { $, el, clear } from '../core/util.js';
 import {
   WORDS, CATEGORIES, CONNECTOR_LIST, possibleCompounds, evaluate, makeWord, BASIC_WEAPONS,
-} from '../data/words.js?v=3.34';
+} from '../data/words.js?v=3.35';
 import { rankIndex } from '../data/ranks.js';
 import { CONNECTORS, CONNECT_ORDER } from '../data/words.connect.js';
-import { KIND_LABEL, WEAPON_MAX } from '../data/weapons.js?v=3.34';
+import { KIND_LABEL, WEAPON_MAX } from '../data/weapons.js?v=3.35';
 import { FX_LABEL, PS_LABEL, weaponTags } from './labels.js';
-import { SenPad } from './senpad.js?v=3.34';
+import { SenPad } from './senpad.js?v=3.35';
 
 const round = (v) => (Number.isInteger(v) ? v : Math.round(v * 100) / 100);
 
@@ -260,14 +260,20 @@ export class Forge extends SenPad {
       return;
     }
     const ok = broken.length === 0 && !!res.active;
+    // 成立した武器があるのに作りかけの2本目が崩れているとき、見出しを
+    // 「不成文」で占有すると主武器まで崩れて見え、理由文も1行で切れる。
+    // 主武器を主にして、不成文は本数だけ添える (理由は武器行に出る)。
+    const mixed = !ok && active.length > 0 && broken.length > 0;
     const pendingOnly = !ok && broken.length > 0 && broken.every((r) => r.res?.pending);
     box.textContent = '';
-    box.append(el('b', {}, ok ? '成立' : pendingOnly ? '動詞待ち' : '不成文'));
+    box.append(el('b', {}, ok || mixed ? '成立' : pendingOnly ? '動詞待ち' : '不成文'));
     // 見出しは判定の対象だけ。成立時は成立した武器、不成文時は崩れた武器のみを並べる。
-    const shown = ok ? active : (broken.length ? broken : report);
+    const shown = ok || mixed ? active : (broken.length ? broken : report);
     const title = shown.map((r) => (r.res?.title || (r.res?.text || '').trim() || '（空の文）')).join(' ／ ');
     box.append(el('span', {}, title));
-    if (ok) {
+    if (mixed) {
+      box.append(el('span', {}, `（不成文 ${broken.length} 本）`));
+    } else if (ok) {
       // 上部ステータスは全武器分を出す。1本目だけ出すと、2本目の
       // 貫通などの性質がここに反映されていないように見える。
       const seen = new Set();
@@ -292,8 +298,8 @@ export class Forge extends SenPad {
       box.append(el('span', { class: 'ux-fs-reason' },
         why + (broken.length > 1 ? `（不成文の武器が ${broken.length} 本）` : '')));
     }
-    box.dataset.state = ok ? 'ok' : 'ng';
-    box.setAttribute('aria-label', `${ok ? '成立' : pendingOnly ? '動詞待ち' : '不成文'}: ${title}`);
+    box.dataset.state = ok || mixed ? 'ok' : 'ng';
+    box.setAttribute('aria-label', `${ok || mixed ? '成立' : pendingOnly ? '動詞待ち' : '不成文'}: ${title}${mixed ? `（不成文 ${broken.length} 本）` : ''}`);
   }
 
   /** 置き場が属する文 (武器の文)。 */

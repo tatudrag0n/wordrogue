@@ -1114,3 +1114,9 @@ input[type="range"] { min-height: var(--tap); }
 .stage-intro { font-size: .86rem; line-height: 1.4; }
 .stage-tags { margin-top: 3px; }
 .stage-card .tag { font-size: .78rem; padding: 0 6px; }
+
+/* 3.31 プレイ確認06:50修正
+   武器選択の一覧が伸びず、フッターとの間に61pxの空白が空いていた
+   (390x844実測)。一覧を残り高さいっぱいに伸ばす。 */
+#loadout .loadout-list { flex: 1 1 auto; min-height: 0; }
+#loadout .panel { padding-bottom: calc(14px + var(--safe-b, 0px)); }

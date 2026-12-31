@@ -12,14 +12,14 @@ import { ENEMIES } from '../data/enemies.js';
 import {
   makeWord, drawWord, drawSimple, drawWeaponWord, ELEMENTS, CONNECTOR_SET, CONNECTOR_LIST,
   WORDS, isWeaponWord, weaponHeadKind,
-} from '../data/words.js?v=3.15';
+} from '../data/words.js?v=3.16';
 import { isConnector } from '../data/words.connect.js';
-import { WEAPONS, startingWeaponsFor, WEAPON_MAX, defForForm, canCraftFrom } from '../data/weapons.js?v=3.15';
+import { WEAPONS, startingWeaponsFor, WEAPON_MAX, defForForm, canCraftFrom } from '../data/weapons.js?v=3.16';
 import { resolvePlayerStats, BASE_PLAYER } from './stats.js';
 import { normPartEntries } from './parts.js';
-import { WeaponInst } from './weapon.js?v=3.15';
-import { startWeaponMotion, motionLead, advanceWeaponMotion, motionPose, isImpactFrame } from './motions.js?v=3.15';
-import { fireWeapon, fireSubAction, damage as damageEnemy, attackShape } from './combat.js?v=3.15';
+import { WeaponInst } from './weapon.js?v=3.16';
+import { startWeaponMotion, motionLead, advanceWeaponMotion, motionPose, isImpactFrame } from './motions.js?v=3.16';
+import { fireWeapon, fireSubAction, damage as damageEnemy, attackShape } from './combat.js?v=3.16';
 import {
   makeEnemy, makeBullet, makePickup, makeField,
   updateEnemy, updateBullet, hitsEnemy, ensureHitSet, applyKnock,
@@ -2960,7 +2960,7 @@ export class Run {
     const num = (v) => (Number.isFinite(v) ? v : 0);
     return Math.max(0, Math.round(
       num(this.kills) * 12 + num(this.time) * 6
-      + num(this.dmgDealt) * 0.05 + num(this.player?.level) * 40));
+      + num(this.dmgDealt) * 0.05 + Math.max(0, num(this.player?.level) - 1) * 40));
   }
 
   /** 武器の現状を UI 用にまとめる。 */

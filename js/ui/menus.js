@@ -6,16 +6,16 @@ import { $, el, clear, fmtNum } from '../core/util.js';
 import { STAGES } from '../data/stages.js';
 import { storyFor, chapterFor, EPILOGUE } from '../data/story.js';
 import { ENEMIES } from '../data/enemies.js';
-import { WEAPONS, BASIC_WEAPONS, startingWeaponsFor, KIND_LABEL, WEAPON_MAX } from '../data/weapons.js?v=3.15';
-import { WORDS, CATEGORIES, CONNECTOR_SET, PHRASE_BONUS } from '../data/words.js?v=3.15';
+import { WEAPONS, BASIC_WEAPONS, startingWeaponsFor, KIND_LABEL, WEAPON_MAX } from '../data/weapons.js?v=3.16';
+import { WORDS, CATEGORIES, CONNECTOR_SET, PHRASE_BONUS } from '../data/words.js?v=3.16';
 import { evaluatePart, partConnChoices } from '../game/parts.js';
 import { partEffectRows, partTotalRows } from '../game/stats.js';
 import { GrowPad } from './growpad.js';
-import { Tips } from './tips.js?v=3.15';
+import { Tips } from './tips.js?v=3.16';
 import { fetchLeaderboard } from '../core/net.js';
 import { FX_LABEL, PS_LABEL } from './labels.js';
-import { todayJST, dailyStageId, dailyLabel } from '../core/daily.js?v=3.15';
-import { buildShareCardData, buildShareText, drawShareCard } from './sharecard.js?v=3.15';
+import { todayJST, dailyStageId, dailyLabel } from '../core/daily.js?v=3.16';
+import { buildShareCardData, buildShareText, drawShareCard } from './sharecard.js?v=3.16';
 import {
   PARTS, DECK_MIN, DECK_MAX, GACHA_COST, GACHA_REFUND,
 } from '../core/save.js';
@@ -1184,7 +1184,9 @@ export class Menus {
     if (!opt.daily) this.dailyDate = null;
     const avail = startingWeaponsFor(stageId);
     const unlocked = this.save.d.unlockedWeapons.filter((id) => WEAPONS[id] && avail.includes(id));
-    this.picked = (unlocked.length ? unlocked : [avail[0] || 'gun']).slice(0, 1);
+    // 既定は最後に選んだ武器。ステージ選択へ戻るたび銃に戻らない。
+    const last = this.save.d.lastWeapon;
+    this.picked = [avail.includes(last) ? last : (unlocked[0] || avail[0] || 'gun')];
 
     const st = STAGES.find((s) => s.id === stageId);
     this.loadoutTitle.textContent = opt.daily
@@ -1224,12 +1226,12 @@ export class Menus {
         // 未解放は 1 行に畳む。説明を並べると、選べる武器が下へ落ちる。
         const card = el('button', {
           class: 'lo-card locked', type: 'button', disabled: true,
-          title: unlockAt ? `第 ${unlockAt} 戦で解放` : d.desc,
+          title: unlockAt ? `第 ${unlockAt} 戦から選択可` : d.desc,
         },
           el('span', { class: 'lo-name' },
             el('span', {}, d.name),
             el('span', { class: 'lo-kind' }, (KIND_LABEL[d.kind] || d.kind) + (d.trait && d.trait !== (KIND_LABEL[d.kind] || d.kind) ? `・${d.trait}` : ''))),
-          el('span', { class: 'lo-lock' }, unlockAt ? `第 ${unlockAt} 戦で解放` : '使用不可'),
+          el('span', { class: 'lo-lock' }, unlockAt ? `第 ${unlockAt} 戦から選択可` : '使用不可'),
         );
         list.append(card);
         continue;
@@ -1263,6 +1265,8 @@ export class Menus {
   togglePick(id) {
     if (this.picked[0] === id) return;
     this.picked = [id];
+    this.save.d.lastWeapon = id;
+    this.save.save();
     this.renderLoadout();
   }
 

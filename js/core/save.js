@@ -5,11 +5,11 @@
 // ============================================================================
 
 import { STAGES } from '../data/stages.js';
-import { WORDS, drawWord, DRAWABLE_ALL } from '../data/words.js?v=3.15';
+import { WORDS, drawWord, DRAWABLE_ALL } from '../data/words.js?v=3.16';
 import { CONNECTORS, canConnect } from '../data/words.connect.js';
 import {
   RANKS, RANK_MAX, setRanks, rankIndex, rankOf, nextRankName,
-} from '../data/ranks.js?v=3.15';
+} from '../data/ranks.js?v=3.16';
 
 const KEY = 'wordrogue.save.v1';
 
@@ -17,6 +17,7 @@ const DEFAULTS = {
   version: 1,
   clearedStages: [],   // クリア済みステージ ID
   unlockedWeapons: ['gun'],
+  lastWeapon: 'gun',   // 武器選択で最後に選んだ武器 (既定表示用)
   bestScore: 0,
   records: [],         // ローカルランキング (スコア上位 10 件)
   playerName: '',      // ランキング表示名

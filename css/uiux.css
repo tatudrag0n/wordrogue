@@ -947,3 +947,14 @@ input[type="range"] { min-height: var(--tap); }
   #forge .wrow-stats .stat { font-size: .78rem; padding: 1px 6px; }
   #forge .wrow-empty .btn { padding: 6px 10px; }
 }
+
+/* 3.16 鋏・鋸を初期武器から外す/23:20残件
+   成立スタンプが武器行の枠線に重なっていたので内側へ寄せる。
+   鍛冶の詳細欄は説明文が下のボタン側で切れないよう高さを確保する。 */
+#forge .wrow-stamp { right: 18px; bottom: 10px; }
+@media (max-width: 1000px) {
+  #forge .forge-detail { max-height: 13dvh; overflow-y: auto; }
+}
+@media (max-width: 1000px) and (max-height: 760px) {
+  #forge .forge-detail { max-height: 11dvh; }
+}

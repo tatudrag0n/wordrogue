@@ -13,8 +13,8 @@
 // level を上げるほど基礎値が伸びる。文の長さは武器レベルとは無関係で 10 文字まで。
 // ============================================================================
 
-import { WEAPON_WORD_SET } from './words.core.js?v=3.15';
-import { WORDS, weaponHeadKind } from './words.js?v=3.15';
+import { WEAPON_WORD_SET } from './words.core.js?v=3.16';
+import { WORDS, weaponHeadKind } from './words.js?v=3.16';
 
 /**
  * kind の種類と挙動:
@@ -224,7 +224,7 @@ export const WEAPONS = {
     desc: '両側から挟み切って急所を抜く。会心が高い。',
     base: { dmg: 8, rate: 2.2, range: 78, arc: 1.5, size: 0.9, crit: 0.16 },
     grow: { dmg: 2.6, rate: 0.16, range: 3, arc: 0.04 },
-    startWord: '鋭', startWord2: '斬', maxLevel: 8, unlock: { stage: 1 },
+    startWord: '鋭', startWord2: '斬', maxLevel: 8, unlock: { stage: 8 },
   },
   saw: {
     trait: '削り', traitDesc: '継続で削る',
@@ -232,7 +232,7 @@ export const WEAPONS = {
     desc: '挽き傷を残して触れた敵を削り続ける。広く深く裂く。',
     base: { dmg: 13, rate: 1.15, range: 122, arc: 2.5, area: 10, size: 1.1, knock: 40, crit: 0.05 },
     grow: { dmg: 4.1, rate: 0.08, range: 6, arc: 0.05, area: 2 },
-    startWord: '鋼', startWord2: '裂', maxLevel: 8, unlock: { stage: 2 },
+    startWord: '鋼', startWord2: '裂', maxLevel: 8, unlock: { stage: 10 },
   },
 };
 

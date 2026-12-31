@@ -958,3 +958,64 @@ input[type="range"] { min-height: var(--tap); }
 @media (max-width: 1000px) and (max-height: 760px) {
   #forge .forge-detail { max-height: 11dvh; }
 }
+
+/* 3.17 プレイ確認23:50修正
+   1. 判定スタンプが縦に巨大な空白矩形になっていた。3.16で bottom を
+      足したとき top が残り、top と bottom の両指定で高さが伸びていた。
+      top を外して中身の高さだけにする。枠線にも重ねない。
+   2. 武器3本の鍛冶で3本目の行が切れていた。状態行を1行にし
+      (性質タグは各行の統計に出るので状態行では出さない)、
+      武器行を圧縮して3本とも見える高さにする。
+   3. ステージ選択の黒い「次はここ」カードで、副題とタグが
+      暗い青灰色のまま黒地に沈んでいた。白系に寄せる。
+   4. シェアカードプレビューが小さく文字が読めなかった。
+      結果パネルの全幅で出す。 */
+#forge .wrow-stamp { top: auto; bottom: 10px; right: 18px; height: auto; }
+.stage-card.next .stage-story-title { color: #ffd9d0; }
+.stage-card.next .stage-tags .tag { color: #fff !important; border-color: rgba(255,255,255,.75); }
+.stage-card.next .stage-flag { color: #ffd9d0; }
+#result .share-card-box img { width: 100%; height: auto; max-height: none; }
+@media (max-height: 760px) {
+  #result .share-card-box { display: block; }
+  #result .share-card-box img { width: auto; max-width: 100%; max-height: 21dvh; }
+}
+@media (max-width: 1000px) {
+  #forge .ux-forge-status {
+    flex-wrap: nowrap; overflow: hidden; white-space: nowrap;
+    min-height: 0; padding: 5px 10px; gap: 6px;
+  }
+  #forge .ux-forge-status b { flex: none; }
+  #forge .ux-forge-status > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  #forge .ux-forge-status .ux-fs-tag { display: none; }
+  #forge .ux-forge-status .ux-fs-reason { flex: 1 1 auto; }
+  #forge .forge-weapons { flex: none; max-height: 54dvh; gap: 6px; }
+  #forge .forge-side { min-height: 0; }
+  #forge .forge-detail { max-height: 9dvh; min-height: 0; }
+  #forge .wrow { padding: 4px 7px; gap: 2px; }
+  #forge .wrow-head { padding-right: 4px; }
+  #forge .wrow-clear, #forge .wrow-drop {
+    padding: 1px 7px !important; font-size: .8rem; min-height: 28px !important; height: 28px; box-sizing: border-box;
+  }
+  #forge .wrow-why { font-size: .76rem; line-height: 1.3; }
+  #forge .wrow-why.wrow-power {
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  #forge .sen-row { min-height: 0; padding: 3px; }
+  #forge .sen-word {
+    min-height: 0; height: 38px; box-sizing: border-box;
+    font-size: 1.05rem; padding: 2px 8px;
+  }
+  #forge .sen-conn { height: 38px; min-width: 34px; box-sizing: border-box; }
+  /* スタンプは文の行の右の空きへ。統計行の文字に重ねない */
+  #forge .wrow-stats { flex-wrap: nowrap; overflow: hidden; padding-right: 0; gap: 4px; }
+  #forge .wrow-stats .stat { font-size: .74rem; padding: 1px 4px; white-space: nowrap; }
+  #forge .wrow-stamp { bottom: 36px; right: 10px; font-size: .8rem; padding: 1px 6px; }
+}
+@media (max-width: 1000px) and (max-height: 760px) {
+  #forge .forge-weapons { max-height: 56dvh; }
+  #forge .wrow-clear, #forge .wrow-drop { min-height: 24px !important; height: 24px; }
+  #forge .sen-word { height: 30px; font-size: .95rem; }
+  #forge .sen-conn { height: 30px; }
+  #forge .forge-detail { max-height: 6dvh; min-height: 0; }
+  #forge .lexicon { min-height: 48px; }
+}

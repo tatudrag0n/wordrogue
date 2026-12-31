@@ -2,23 +2,23 @@
 // ワードローグ — 起動とメインループ
 // ============================================================================
 
-import { $, clamp } from './core/util.js?v=3.16';
-import { Input } from './core/input.js?v=3.16';
-import { Audio } from './core/audio.js?v=3.16';
-import { Save } from './core/save.js?v=3.16';
-import { submitScore } from './core/net.js?v=3.16';
-import { Run } from './game/run.js?v=3.16';
-import { Renderer } from './ui/render.js?v=3.16';
-import { GLPresenter } from './ui/glpresenter.js?v=3.16';
-import { normalizeRenderMode, decideRenderMode } from './core/rendermode.js?v=3.16';
-import { Hud } from './ui/hud.js?v=3.16';
-import { Forge } from './ui/forge.js?v=3.16';
-import { Menus } from './ui/menus.js?v=3.16';
-import { installUx, applyDisplaySettings, hudAlert, hudNext, announce } from './ui/ux.js?v=3.16';
+import { $, clamp } from './core/util.js?v=3.17';
+import { Input } from './core/input.js?v=3.17';
+import { Audio } from './core/audio.js?v=3.17';
+import { Save } from './core/save.js?v=3.17';
+import { submitScore } from './core/net.js?v=3.17';
+import { Run } from './game/run.js?v=3.17';
+import { Renderer } from './ui/render.js?v=3.17';
+import { GLPresenter } from './ui/glpresenter.js?v=3.17';
+import { normalizeRenderMode, decideRenderMode } from './core/rendermode.js?v=3.17';
+import { Hud } from './ui/hud.js?v=3.17';
+import { Forge } from './ui/forge.js?v=3.17';
+import { Menus } from './ui/menus.js?v=3.17';
+import { installUx, applyDisplaySettings, hudAlert, hudNext, announce } from './ui/ux.js?v=3.17';
 
-import { STAGES } from './data/stages.js?v=3.16';
-import { dailyRng } from './core/daily.js?v=3.16';
-import { WORDS, makeWord, CONNECTOR_SET, segment } from './data/words.js?v=3.16';
+import { STAGES } from './data/stages.js?v=3.17';
+import { dailyRng } from './core/daily.js?v=3.17';
+import { WORDS, makeWord, CONNECTOR_SET, segment } from './data/words.js?v=3.17';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // 状態
@@ -387,8 +387,9 @@ function startRun(weaponIds) {
     ...(daily ? { rng: dailyRng(daily), daily } : {}),
   });
   applyAccessibility(run);
-  hudAlert('', 'warn', 0);
-  hudNext('');
+  // 前戦の「力尽きた」「体力5%」等の警告・通知を開始直後に残さない。
+  app.hud.resetNotices();
+  app.menus.hideToast?.();
   run.viewR = app.renderer.viewR;
 
   run.onDeath = () => onRunEnd(false);

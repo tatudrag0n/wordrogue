@@ -39,7 +39,13 @@ export function hudAlert(text, level = 'warn', ms = 0) {
   const box = $('#uxAlert');
   const label = $('#uxAlertText');
   if (!box || !label) return;
-  if (!text) { box.classList.remove('is-on'); return; }
+  if (!text) {
+    // 文字も消す。残すと次のラン開始直後に前戦の警告が一瞬見える。
+    clearTimeout(UX._alertTimer);
+    label.textContent = '';
+    box.classList.remove('is-on');
+    return;
+  }
   label.textContent = text;
   box.dataset.level = level;
   box.classList.add('is-on');

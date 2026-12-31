@@ -3,11 +3,11 @@
 // ============================================================================
 
 import { $, el, clear, clamp, fmtNum, fmtTime } from '../core/util.js';
-import { canCraftFrom } from '../data/weapons.js?v=3.16';
-import { WORDS, CATEGORIES } from '../data/words.js?v=3.16';
+import { canCraftFrom } from '../data/weapons.js?v=3.17';
+import { WORDS, CATEGORIES } from '../data/words.js?v=3.17';
 import { statRows } from '../game/stats.js';
 import { FX_LABEL, fxLine as makeFxLine } from './labels.js';
-import { hudAlert, hudNext, choicePreview } from './ux.js?v=3.16';
+import { hudAlert, hudNext, choicePreview } from './ux.js?v=3.17';
 
 export class Hud {
   constructor() {
@@ -74,6 +74,20 @@ export class Hud {
   show(on) {
     this.root.hidden = !on;
     if (!on) { hudAlert('', 'warn', 0); hudNext(''); this._dangerShown = ''; }
+  }
+
+  /** ラン開始時に前戦の警告・通知を全部消す。 */
+  resetNotices() {
+    hudAlert('', 'warn', 0);
+    hudNext('');
+    this._dangerShown = '';
+    this._lastHint = '';
+    if (this.hudHint) { this.hudHint.hidden = true; this.hudHint.textContent = ''; }
+    if (this.hudCombo) this.hudCombo.hidden = true;
+    if (this.gradeFlash) this.gradeFlash.hidden = true;
+    clearTimeout(this._gradeFlashT);
+    const live = document.getElementById('uxLive');
+    if (live) live.textContent = '';
   }
 
   /**

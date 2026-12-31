@@ -18,10 +18,10 @@
 import { $, el, clear } from '../core/util.js';
 import {
   WORDS, CATEGORIES, CONNECTOR_LIST, possibleCompounds, evaluate, makeWord,
-} from '../data/words.js?v=2.88';
+} from '../data/words.js?v=2.89';
 import { rankIndex } from '../data/ranks.js';
 import { CONNECTORS, CONNECT_ORDER } from '../data/words.connect.js';
-import { KIND_LABEL, WEAPON_MAX } from '../data/weapons.js?v=2.88';
+import { KIND_LABEL, WEAPON_MAX } from '../data/weapons.js?v=2.89';
 import { FX_LABEL, PS_LABEL } from './labels.js';
 import { SenPad } from './senpad.js';
 

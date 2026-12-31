@@ -8,7 +8,7 @@
 // ============================================================================
 
 import { fmtNum } from '../core/util.js';
-import { dailyLabel } from '../core/daily.js?v=2.88';
+import { dailyLabel } from '../core/daily.js?v=2.89';
 
 export const CARD_W = 1200;
 export const CARD_H = 630;
@@ -122,19 +122,19 @@ export function drawShareCard(canvas, d) {
   canvas.height = CARD_H;
   const ctx = canvas.getContext('2d');
 
-  // 地: 明るい紙 + 二重の罫 (画面のデザインと同じ紙と墨)。
-  ctx.fillStyle = '#f8fbff';
+  // 地: 白 + 二重の罫 (墨ポスター: 白地・墨・朱・直角)。
+  ctx.fillStyle = '#ffffff';
   ctx.fillRect(0, 0, CARD_W, CARD_H);
-  ctx.strokeStyle = '#212a3a';
+  ctx.strokeStyle = '#1b2333';
   ctx.lineWidth = 6;
   ctx.strokeRect(18, 18, CARD_W - 36, CARD_H - 36);
-  ctx.strokeStyle = '#c6cfdf';
+  ctx.strokeStyle = '#b9c0cc';
   ctx.lineWidth = 2;
   ctx.strokeRect(34, 34, CARD_W - 68, CARD_H - 68);
 
   const ink = '#1b2333';
   const dim = '#5a6577';
-  const accent = d.cleared ? '#e0482d' : '#6a4bd0';
+  const accent = d.cleared ? '#e0482d' : ink;
 
   // 左上: タイトル / 右上: デイリー or 結果バッジ。
   ctx.fillStyle = ink;
@@ -149,7 +149,7 @@ export function drawShareCard(canvas, d) {
   const badge = d.dailyText || (d.cleared ? 'CLEAR' : 'RESULT');
   ctx.font = font(30, 800);
   const bw = ctx.measureText(badge).width + 44;
-  roundRect(ctx, CARD_W - 64 - bw, 62, bw, 56, 8);
+  roundRect(ctx, CARD_W - 64 - bw, 62, bw, 56, 0);
   ctx.fillStyle = d.dailyText ? '#c08a10' : accent;
   ctx.fill();
   ctx.fillStyle = '#ffffff';
@@ -163,51 +163,60 @@ export function drawShareCard(canvas, d) {
   ctx.font = font(head.size, 900);
   ctx.fillText(head.text, 64, 226);
 
-  // 文面チップ (墨の帯に白文字)。ゲーム内の語チップと同じ見た目。
-  let y = 262;
+  // 文面チップ (墨の帯に白文字)。帯の置き場は見出しの下から統計の罫までで固定し、
+  // 本数が多いときは帯と文字を縮める。統計行にかぶらせない。
+  const chipsTop = 250;
+  const chipsBottom = 456;
   if (d.sentences.length) {
+    const n = d.sentences.length;
+    const gap = 12;
+    const chipH = Math.min(76, Math.floor((chipsBottom - chipsTop - gap * (n - 1)) / n));
+    const basePx = Math.min(56, chipH - 20);
+    let y = chipsTop;
     for (const s of d.sentences) {
-      const fit = fitText(ctx, s, CARD_W - 128 - 48, 56, 800, 30);
+      const fit = fitText(ctx, s, CARD_W - 128 - 48, basePx, 800, 28);
       ctx.font = font(fit.size, 800);
       const w = Math.min(CARD_W - 128, ctx.measureText(fit.text).width + 48);
-      roundRect(ctx, 64, y, w, 76, 10);
+      roundRect(ctx, 64, y, w, chipH, 0);
       ctx.fillStyle = ink;
       ctx.fill();
       ctx.fillStyle = '#ffffff';
-      ctx.fillText(fit.text, 88, y + 52);
-      y += 92;
+      ctx.textBaseline = 'middle';
+      ctx.fillText(fit.text, 88, y + chipH / 2 + 2);
+      ctx.textBaseline = 'alphabetic';
+      y += chipH + gap;
     }
   } else {
     ctx.font = font(34, 700);
     ctx.fillStyle = dim;
-    ctx.fillText('文はまだ無い', 64, y + 48);
-    y += 92;
+    ctx.fillText('文はまだ無い', 64, chipsTop + 48);
   }
 
-  // 実績の行。
-  const statsY = 540;
-  ctx.strokeStyle = '#c6cfdf';
+  // 実績の行。5 列の等幅グリッドで、値が長いときは列の中で縮める。
+  const dividerY = 472;
+  ctx.strokeStyle = '#b9c0cc';
   ctx.lineWidth = 2;
   ctx.beginPath();
-  ctx.moveTo(64, statsY - 58);
-  ctx.lineTo(CARD_W - 64, statsY - 58);
+  ctx.moveTo(64, dividerY);
+  ctx.lineTo(CARD_W - 64, dividerY);
   ctx.stroke();
-  let x = 64;
-  for (const [k, v] of d.stats) {
+  const colW = (CARD_W - 128) / d.stats.length;
+  d.stats.forEach(([k, v], i) => {
+    const x = 64 + i * colW;
     ctx.font = font(24, 500);
     ctx.fillStyle = dim;
-    ctx.fillText(k, x, statsY - 14);
-    ctx.font = font(40, 800);
+    ctx.fillText(k, x, dividerY + 36);
+    const fit = fitText(ctx, v, colW - 16, 40, 800, 26);
+    ctx.font = font(fit.size, 800);
     ctx.fillStyle = ink;
-    ctx.fillText(v, x, statsY + 30);
-    x += Math.max(ctx.measureText(v).width, 60) + 56;
-  }
+    ctx.fillText(fit.text, x, dividerY + 82);
+  });
 
-  // 右下: URL。
-  ctx.font = font(26, 700);
-  ctx.fillStyle = accent;
+  // 右下: URL。統計と別行にして、右端の余白の内側に収める。
+  ctx.font = font(24, 700);
+  ctx.fillStyle = '#e0482d';
   ctx.textAlign = 'right';
-  ctx.fillText(d.url.replace('https://', ''), CARD_W - 64, CARD_H - 52);
+  ctx.fillText(d.url.replace('https://', ''), CARD_W - 64, CARD_H - 40);
   ctx.textAlign = 'left';
 
   return canvas;

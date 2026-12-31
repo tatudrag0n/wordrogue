@@ -6,16 +6,16 @@ import { $, el, clear, fmtNum } from '../core/util.js';
 import { STAGES } from '../data/stages.js';
 import { storyFor, chapterFor, EPILOGUE } from '../data/story.js';
 import { ENEMIES } from '../data/enemies.js';
-import { WEAPONS, BASIC_WEAPONS, startingWeaponsFor, KIND_LABEL, WEAPON_MAX } from '../data/weapons.js?v=3.24';
-import { WORDS, CATEGORIES, CONNECTOR_SET, PHRASE_BONUS } from '../data/words.js?v=3.24';
+import { WEAPONS, BASIC_WEAPONS, startingWeaponsFor, KIND_LABEL, WEAPON_MAX } from '../data/weapons.js?v=3.25';
+import { WORDS, CATEGORIES, CONNECTOR_SET, PHRASE_BONUS } from '../data/words.js?v=3.25';
 import { evaluatePart, partConnChoices } from '../game/parts.js';
 import { partEffectRows, partTotalRows } from '../game/stats.js';
 import { GrowPad } from './growpad.js';
-import { Tips } from './tips.js?v=3.24';
+import { Tips } from './tips.js?v=3.25';
 import { fetchLeaderboard } from '../core/net.js';
 import { FX_LABEL, PS_LABEL } from './labels.js';
-import { todayJST, dailyStageId, dailyLabel } from '../core/daily.js?v=3.24';
-import { buildShareCardData, buildShareText, drawShareCard } from './sharecard.js?v=3.24';
+import { todayJST, dailyStageId, dailyLabel } from '../core/daily.js?v=3.25';
+import { buildShareCardData, buildShareText, drawShareCard } from './sharecard.js?v=3.25';
 import {
   PARTS, DECK_MIN, DECK_MAX, GACHA_COST, GACHA_REFUND,
 } from '../core/save.js';
@@ -1207,6 +1207,16 @@ export class Menus {
     this.renderLoadout();
     this.hideAll();
     this.loadout.hidden = false;
+    // 選択中の武器カードが一覧の下に隠れていると、フッターの文字だけが頼りになる。
+    // 前回のスクロール位置を持ち越さず、選択中カード全体が見える最小限だけ送る。
+    const list = this.loadoutList;
+    const card = list.querySelector('.lo-card.on');
+    if (card) {
+      const lr = list.getBoundingClientRect();
+      const cr = card.getBoundingClientRect();
+      if (cr.bottom > lr.bottom) list.scrollTop += cr.bottom - lr.bottom + 8;
+      else if (cr.top < lr.top) list.scrollTop -= lr.top - cr.top + 8;
+    }
   }
 
   renderLoadout() {

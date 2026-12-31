@@ -20,7 +20,7 @@
 // ポストで正立させる)。
 // ============================================================================
 
-import { postProfileFor } from '../core/rendermode.js?v=3.06';
+import { postProfileFor } from '../core/rendermode.js?v=3.07';
 
 export const GL_SHADERS = {
   quadVs: `

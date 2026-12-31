@@ -3,11 +3,11 @@
 // ============================================================================
 
 import { $, el, clear, clamp, fmtNum, fmtTime } from '../core/util.js';
-import { KIND_LABEL, canCraftFrom } from '../data/weapons.js?v=3.06';
-import { WORDS, CATEGORIES } from '../data/words.js?v=3.06';
+import { KIND_LABEL, canCraftFrom } from '../data/weapons.js?v=3.07';
+import { WORDS, CATEGORIES } from '../data/words.js?v=3.07';
 import { statRows } from '../game/stats.js';
 import { FX_LABEL, fxLine as makeFxLine, weaponTags } from './labels.js';
-import { hudAlert, hudNext, choicePreview } from './ux.js?v=3.06';
+import { hudAlert, hudNext, choicePreview } from './ux.js?v=3.07';
 
 export class Hud {
   constructor() {
@@ -174,6 +174,10 @@ export class Hud {
         let top = (this.hudWeapons?.getBoundingClientRect().bottom || 0) + 10;
         const alert = document.querySelector('.ux-alert.is-on');
         if (alert) top = Math.max(top, alert.getBoundingClientRect().bottom + 8);
+        // ヒント帯も武器カード直下に出る。連斬がその左端を隠さないよう下へ逃がす。
+        if (this.hudHint && !this.hudHint.hidden) {
+          top = Math.max(top, this.hudHint.getBoundingClientRect().bottom + 8);
+        }
         if (Math.abs(top - (this._comboTop || 0)) > 1) {
           this._comboTop = top;
           this.hudCombo.style.top = `${Math.round(top)}px`;

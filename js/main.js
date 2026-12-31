@@ -2,23 +2,23 @@
 // ワードローグ — 起動とメインループ
 // ============================================================================
 
-import { $, clamp } from './core/util.js?v=3.08';
-import { Input } from './core/input.js?v=3.08';
-import { Audio } from './core/audio.js?v=3.08';
-import { Save } from './core/save.js?v=3.08';
-import { submitScore } from './core/net.js?v=3.08';
-import { Run } from './game/run.js?v=3.08';
-import { Renderer } from './ui/render.js?v=3.08';
-import { GLPresenter } from './ui/glpresenter.js?v=3.08';
-import { normalizeRenderMode, decideRenderMode } from './core/rendermode.js?v=3.08';
-import { Hud } from './ui/hud.js?v=3.08';
-import { Forge } from './ui/forge.js?v=3.08';
-import { Menus } from './ui/menus.js?v=3.08';
-import { installUx, applyDisplaySettings, hudAlert, hudNext, announce } from './ui/ux.js?v=3.08';
+import { $, clamp } from './core/util.js?v=3.09';
+import { Input } from './core/input.js?v=3.09';
+import { Audio } from './core/audio.js?v=3.09';
+import { Save } from './core/save.js?v=3.09';
+import { submitScore } from './core/net.js?v=3.09';
+import { Run } from './game/run.js?v=3.09';
+import { Renderer } from './ui/render.js?v=3.09';
+import { GLPresenter } from './ui/glpresenter.js?v=3.09';
+import { normalizeRenderMode, decideRenderMode } from './core/rendermode.js?v=3.09';
+import { Hud } from './ui/hud.js?v=3.09';
+import { Forge } from './ui/forge.js?v=3.09';
+import { Menus } from './ui/menus.js?v=3.09';
+import { installUx, applyDisplaySettings, hudAlert, hudNext, announce } from './ui/ux.js?v=3.09';
 
-import { STAGES } from './data/stages.js?v=3.08';
-import { dailyRng } from './core/daily.js?v=3.08';
-import { WORDS, makeWord, CONNECTOR_SET, segment } from './data/words.js?v=3.08';
+import { STAGES } from './data/stages.js?v=3.09';
+import { dailyRng } from './core/daily.js?v=3.09';
+import { WORDS, makeWord, CONNECTOR_SET, segment } from './data/words.js?v=3.09';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // 状態
@@ -297,7 +297,7 @@ function boot() {
   window.addEventListener('orientationchange', () => setTimeout(() => app.renderer.resize(), 120));
 
   // セーブの初期化
-  // 短剣は初期選択に入れない。旧セーブに残っていても外す (第5戦で解放)。
+  // 削除した武器 (旧・短剣) が旧セーブに残っていても外す。空なら銃へ戻す。
   app.save.d.unlockedWeapons = app.save.d.unlockedWeapons.filter((id) => id !== 'sword');
   if (!app.save.d.unlockedWeapons.length) app.save.d.unlockedWeapons = ['gun'];
   app.save.save();

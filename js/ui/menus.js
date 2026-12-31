@@ -6,16 +6,16 @@ import { $, el, clear, fmtNum } from '../core/util.js';
 import { STAGES } from '../data/stages.js';
 import { storyFor, chapterFor, EPILOGUE } from '../data/story.js';
 import { ENEMIES } from '../data/enemies.js';
-import { WEAPONS, BASIC_WEAPONS, startingWeaponsFor, KIND_LABEL, WEAPON_MAX } from '../data/weapons.js?v=3.08';
-import { WORDS, CATEGORIES, CONNECTOR_SET, PHRASE_BONUS } from '../data/words.js?v=3.08';
+import { WEAPONS, BASIC_WEAPONS, startingWeaponsFor, KIND_LABEL, WEAPON_MAX } from '../data/weapons.js?v=3.09';
+import { WORDS, CATEGORIES, CONNECTOR_SET, PHRASE_BONUS } from '../data/words.js?v=3.09';
 import { evaluatePart, partConnChoices } from '../game/parts.js';
 import { partEffectRows, partTotalRows } from '../game/stats.js';
 import { GrowPad } from './growpad.js';
-import { Tips } from './tips.js?v=3.08';
+import { Tips } from './tips.js?v=3.09';
 import { fetchLeaderboard } from '../core/net.js';
 import { FX_LABEL, PS_LABEL } from './labels.js';
-import { todayJST, dailyStageId, dailyLabel } from '../core/daily.js?v=3.08';
-import { buildShareCardData, buildShareText, drawShareCard } from './sharecard.js?v=3.08';
+import { todayJST, dailyStageId, dailyLabel } from '../core/daily.js?v=3.09';
+import { buildShareCardData, buildShareText, drawShareCard } from './sharecard.js?v=3.09';
 import {
   PARTS, DECK_MIN, DECK_MAX, GACHA_COST, GACHA_REFUND,
 } from '../core/save.js';
@@ -1184,10 +1184,7 @@ export class Menus {
     if (!opt.daily) this.dailyDate = null;
     const avail = startingWeaponsFor(stageId);
     const unlocked = this.save.d.unlockedWeapons.filter((id) => WEAPONS[id] && avail.includes(id));
-    // 短剣は初期選択にしない。解放後も既定の選択には入れない。
-    const pref = unlocked.filter((id) => id !== 'sword');
-    const fallback = avail.find((id) => id !== 'sword') || avail[0] || 'gun';
-    this.picked = (pref.length ? pref : [fallback]).slice(0, 1);
+    this.picked = (unlocked.length ? unlocked : [avail[0] || 'gun']).slice(0, 1);
 
     const st = STAGES.find((s) => s.id === stageId);
     this.loadoutTitle.textContent = opt.daily
@@ -1209,9 +1206,7 @@ export class Menus {
     const list = this.loadoutList;
     clear(list);
     const avail = startingWeaponsFor(this.stageId);
-    // 短剣は解放 (第5戦) 前は一覧にも出さない。
-    const ids = Object.keys(WEAPONS).filter((id) =>
-      BASIC_WEAPONS.has(WEAPONS[id].tail) && (id !== 'sword' || avail.includes(id)));
+    const ids = Object.keys(WEAPONS).filter((id) => BASIC_WEAPONS.has(WEAPONS[id].tail));
     // 選べる武器を先に、未解放は後ろへ。選ぶまでにスクロールさせない。
     ids.sort((a, b) => {
       const ua = avail.includes(a) ? 0 : 1;

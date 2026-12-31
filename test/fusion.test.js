@@ -27,7 +27,7 @@ const ok = (c, m) => { if (c) pass++; else { fail++; console.log('  FAIL:', m); 
 const sec = (t) => console.log(`\n== ${t} ==`);
 const audio = new Proxy({}, { get: () => () => {} });
 
-function newRun(weaponId = 'sword', seed = 99) {
+function newRun(weaponId = 'longsword', seed = 99) {
   return new Run({
     stageId: 1, audio, save: { d: {} }, weaponIds: [weaponId], lexiconSize: 12,
     rng: makeRng(seed),
@@ -43,7 +43,7 @@ function setSentence(wi, spec) {
   return wi;
 }
 
-function resolve(spec, weaponId = 'sword') {
+function resolve(spec, weaponId = 'longsword') {
   const r = newRun(weaponId);
   const wi = setSentence(r.weapons[0], spec);
   return { run: r, wi, res: wi.resolve(r.player.stats) };
@@ -191,7 +191,7 @@ sec('文レベル: 合成しない文は従来どおり');
 // ─────────────────────────────────────────────────────────────────────────────
 // sim: 的を固定して撃ち続け、HP 減少 (DoT 込み) から実効 DPS を測る。
 // ─────────────────────────────────────────────────────────────────────────────
-function measure(spec, { weaponId = 'sword', seconds = 20, targets = [90], dropSub = false } = {}) {
+function measure(spec, { weaponId = 'longsword', seconds = 20, targets = [90], dropSub = false } = {}) {
   const r = newRun(weaponId);
   const wi = setSentence(r.weapons[0], spec);
   const res = wi.resolve(r.player.stats);
@@ -252,7 +252,7 @@ sec('sim: 融合の単体 DPS は同等文の ±20% 目安に収まる');
 sec('sim: 蒸気は斬撃の届かない敵にも効く (場の継続)');
 {
   const setup = (spec) => {
-    const r = newRun('sword', 7);
+    const r = newRun('longsword', 7);
     const wi = setSentence(r.weapons[0], spec);
     const res = wi.resolve(r.player.stats);
     const a = makeEnemy('brute', r.player.x + 70, r.player.y);
@@ -292,7 +292,7 @@ sec('sim: 蒸気は斬撃の届かない敵にも効く (場の継続)');
 sec('sim: 蒸気爆発は焦点の周囲を巻き込む');
 {
   const setup = (spec) => {
-    const r = newRun('sword', 7);
+    const r = newRun('longsword', 7);
     const wi = setSentence(r.weapons[0], spec);
     const res = wi.resolve(r.player.stats);
     const a = makeEnemy('boss_slime', r.player.x + 90, r.player.y);
@@ -312,7 +312,7 @@ sec('sim: 蒸気爆発は焦点の周囲を巻き込む');
 sec('sim: 感電は連鎖しない攻撃からも跳ねる');
 {
   const setup = (spec) => {
-    const r = newRun('sword', 7);
+    const r = newRun('longsword', 7);
     const wi = setSentence(r.weapons[0], spec);
     const res = wi.resolve(r.player.stats);
     const a = makeEnemy('boss_slime', r.player.x + 90, r.player.y);
@@ -332,7 +332,7 @@ sec('sim: 感電は連鎖しない攻撃からも跳ねる');
 
 sec('sim: 斬り貫く刃は斬撃のまま、貫通は性質として付く');
 {
-  const r = newRun('sword', 7);
+  const r = newRun('longsword', 7);
   const wi = setSentence(r.weapons[0], [['斬', 'り'], ['貫', 'く'], ['刃']]);
   const res = wi.resolve(r.player.stats);
   ok(res.kind === 'slash', `斬り貫く刃が斬撃でない: ${res.kind}`);

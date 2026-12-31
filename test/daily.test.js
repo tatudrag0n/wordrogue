@@ -25,7 +25,7 @@ const sec = (t) => console.log(`\n== ${t} ==`);
 const audio = new Proxy({}, { get: () => () => {} });
 function freshSave() {
   const s = new Save();
-  s.d.unlockedWeapons = ['sword', 'gun'];
+  s.d.unlockedWeapons = ['longsword', 'gun'];
   return s;
 }
 
@@ -84,7 +84,7 @@ sec('Run の単語出現が日付シードで再現する');
 {
   const mk = (date) => new Run({
     stageId: dailyStageId(date, STAGES.length),
-    save: freshSave(), audio, weaponIds: ['sword'], lexiconSize: 12,
+    save: freshSave(), audio, weaponIds: ['longsword'], lexiconSize: 12,
     rng: dailyRng(date), daily: date,
   });
   const choicesOf = (run, rounds) => {
@@ -110,7 +110,7 @@ sec('Run の単語出現が日付シードで再現する');
   console.log(`  2026-12-02 の候補列: ${ca}`);
   // 通常ラン (シードなし) は daily が null のまま。
   const normal = new Run({
-    stageId: 1, save: freshSave(), audio, weaponIds: ['sword'], lexiconSize: 12,
+    stageId: 1, save: freshSave(), audio, weaponIds: ['longsword'], lexiconSize: 12,
     rng: makeRng(42),
   });
   ok(normal.daily === null, '通常ランに日付が付いた');

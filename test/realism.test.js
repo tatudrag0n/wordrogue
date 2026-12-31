@@ -25,12 +25,12 @@ const sec = (t) => console.log(`\n== ${t} ==`);
 const audio = new Proxy({}, { get: () => () => {} });
 function freshSave() {
   const s = new Save();
-  s.d.unlockedWeapons = ['sword', 'gun'];
+  s.d.unlockedWeapons = ['longsword', 'gun'];
   return s;
 }
 function newRun() {
   return new Run({
-    stageId: 1, audio, save: freshSave(), weaponIds: ['sword'],
+    stageId: 1, audio, save: freshSave(), weaponIds: ['longsword'],
     lexiconSize: 12, rng: makeRng(1234),
   });
 }

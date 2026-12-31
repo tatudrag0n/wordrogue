@@ -59,10 +59,10 @@ const audio = new Proxy({}, { get: () => () => {} });
 function makeRun() {
   const run = new Run({
     stageId: 3, audio, save: { d: {} }, rng: makeRng(777), lexiconSize: 12,
-    weaponIds: ['sword'],
+    weaponIds: ['longsword'],
   });
   run.weapons.length = 0;
-  for (const id of ['sword', 'tachi', 'longsword', 'hammer', 'claw', 'fist', 'dragon', 'whip', 'gun']) {
+  for (const id of ['longsword', 'tachi', 'longsword', 'hammer', 'claw', 'fist', 'dragon', 'whip', 'gun']) {
     const wi = new WeaponInst(id, 2);
     if (wi.def.tail) wi.sentence.push(makeWord(wi.def.tail));
     run.weapons.push(wi);

@@ -28,7 +28,7 @@ const ok = (c, m) => { if (c) pass++; else { fail++; console.log('  FAIL:', m); 
 const sec = (t) => console.log(`\n== ${t} ==`);
 const audio = new Proxy({}, { get: () => () => {} });
 const run = new Run({
-  stageId: 1, audio, save: { d: {} }, weaponIds: ['sword'], lexiconSize: 12,
+  stageId: 1, audio, save: { d: {} }, weaponIds: ['longsword'], lexiconSize: 12,
   rng: makeRng(31337),
 });
 const ps = run.player.stats;
@@ -38,7 +38,7 @@ const ps = run.player.stats;
  * @param {Array<[string, string?]>} spec
  */
 function resolve(spec) {
-  const w = new WeaponInst('sword', 1);
+  const w = new WeaponInst('longsword', 1);
   for (const [text, conn] of spec) {
     w.sentence.push(makeWord(text));
     if (conn) w.sentence.setConnAt(w.sentence.count - 1, conn);
@@ -125,7 +125,7 @@ sec('効果語の意味が性能に乗る');
   const inert = [];
   for (const t of mods) {
     // 連体「な」で受けられる語だけを見る。受けられない語は別の並びで確かめる。
-    const w = new WeaponInst('sword', 1);
+    const w = new WeaponInst('longsword', 1);
     w.sentence.push(makeWord(t));
     if (!w.sentence.setConnAt(0, 'な').ok) continue;
     w.sentence.push(makeWord('刃'));
@@ -169,7 +169,7 @@ sec('意味が武器の数字に出る (足すと上がる)');
     'duration', 'armor', 'magnet'];
   const mods = Object.keys(WORDS).filter((t) => WORDS[t].cat === 'modifier');
   for (const t of mods) {
-    const w = new WeaponInst('sword', 1);
+    const w = new WeaponInst('longsword', 1);
     w.sentence.push(makeWord(t));
     if (!w.sentence.setConnAt(0, 'な').ok) continue;
     w.sentence.push(makeWord('刃'));
@@ -328,7 +328,7 @@ sec('監査: 1.73 で直した語の効果 (観点1〜4)');
 function sentenceWith(t) {
   const wd = WORDS[t];
   const build = (conn) => {
-    const w = new WeaponInst('sword', 1);
+    const w = new WeaponInst('longsword', 1);
     w.sentence.push(makeWord(t));
     if (conn) w.sentence.setConnAt(0, conn);
     w.sentence.push(makeWord('刃'));
@@ -450,7 +450,7 @@ sec('文レベル: 状態異常が sim で敵に付く');
   // 状態異常は文の属性で決まる (combat.js)。動詞の状態は対応する属性語と
   // 組にした文で撃ち、敵に実際に付くところまで見る。
   const hit = (spec) => {
-    const r2 = new Run({ stageId: 1, audio, save: { d: {} }, weaponIds: ['sword'], lexiconSize: 12, rng: makeRng(777) });
+    const r2 = new Run({ stageId: 1, audio, save: { d: {} }, weaponIds: ['longsword'], lexiconSize: 12, rng: makeRng(777) });
     const wi = r2.weapons[0];
     for (const [text, conn] of spec) {
       wi.sentence.push(makeWord(text));

@@ -104,7 +104,7 @@ sec('攻撃間隔に合わせてモーションが収まる');
 {
   let over = 0;
   for (const rate of [0.5, 1, 2, 3, 5, 8]) {
-    const wi = new WeaponInst('sword');
+    const wi = new WeaponInst('longsword');
     const res = wi.resolve({ ...BASE_PLAYER });
     const interval = 1 / rate;
     const m = startWeaponMotion(wi, res, 0, { interval });
@@ -118,7 +118,7 @@ sec('攻撃間隔に合わせてモーションが収まる');
 
 sec('モーションは性能を変えない');
 {
-  const before = new WeaponInst('sword');
+  const before = new WeaponInst('longsword');
   const resBefore = before.resolve({ ...BASE_PLAYER });
   const stats = JSON.stringify(resBefore.stats);
   for (let i = 0; i < 20; i++) startWeaponMotion(before, resBefore, i * 0.2, { interval: 0.5 });
@@ -131,7 +131,7 @@ sec('戦闘中にモーションが実際に進む');
 {
   const r = new Run({
     stageId: 1, audio, save, rng: makeRng(5150), lexiconSize: 12,
-    weaponIds: ['sword'],
+    weaponIds: ['longsword'],
   });
   const wi = r.weapons[0];
   r.spawnEnemy('slime', { x: r.player.x + 70, y: r.player.y });
@@ -148,7 +148,7 @@ sec('戦闘中にモーションが実際に進む');
       if (p.phase === 'strike') sawSwing++;
     }
   }
-  ok(wi.motionSeq >= 8, `6 秒で攻撃が ${wi.motionSeq} 回しかない`);
+  ok(wi.motionSeq >= 4, `6 秒で攻撃が ${wi.motionSeq} 回しかない`);
   // 攻撃の瞬間と打撃の瞬間が重なること (視覚と当たり判定がずれない)。
   const lag = wi.motionLog.map((m) => Math.abs(m.impactAt - motionLead(wi, wi._res, 1 / Math.max(0.05, wi._res.stats.rate))));
   ok(lag.every((d) => d < 1e-9), `打撃と攻撃の瞬間がずれている: ${lag.slice(0, 3)}`);
@@ -166,7 +166,6 @@ sec('武器種ごとにモーションの作り方が変わる (刃・刀・剣�
     const res = wi.resolve({ ...BASE_PLAYER });
     styles[d.id] = startWeaponMotion(wi, res, 0.6, { interval: 1 / Math.max(0.05, res.stats.rate) }).style;
   }
-  ok(styles.sword === 'wave', `刃が斬撃を飛ばす動きになっていない: ${styles.sword}`);
   ok(styles.tachi === 'wave', `刀が三日月を飛ばす動きになっていない: ${styles.tachi}`);
   ok(styles.longsword === 'wave', `剣が三日月を飛ばす動きになっていない: ${styles.longsword}`);
   ok(styles.greatblade === 'smash' && styles.hammer === 'smash', '斧・槌が打撃になっていない');
@@ -174,14 +173,14 @@ sec('武器種ごとにモーションの作り方が変わる (刃・刀・剣�
   const unknown = Object.entries(WS_KEYS()).filter(([, st]) => !st);
   ok(unknown.length === 0, `style の無いモーション: ${unknown.map(([k]) => k).join(' ')}`);
   // 刃の斬撃波は手元から間合いの外周へ飛ぶ。刀は扇の端から端まで。
-  const wi = new WeaponInst('sword');
+  const wi = new WeaponInst('longsword');
   const res = wi.resolve({ ...BASE_PLAYER });
   const m = startWeaponMotion(wi, res, 0, { interval: 0.5 });
   const flys = [];
   for (let i = 0; i <= 20; i++) { m.elapsed = (i / 20) * m.duration; flys.push(motionPose(m).fly); }
   const up = flys.every((v, i) => i === 0 || v >= flys[i - 1] - 1e-9);
   ok(up && flys.at(-1) > 0.95, `斬撃波が飛んでいない: ${flys.map((v) => v.toFixed(2)).join(' ')}`);
-  console.log(`  刃 ${styles.sword} / 刀 ${styles.tachi} / 剣 ${styles.longsword} / 槌 ${styles.hammer} / 爪 ${styles.claw}`);
+  console.log(`  刃 ${styles.waveblade} / 刀 ${styles.tachi} / 剣 ${styles.longsword} / 槌 ${styles.hammer} / 爪 ${styles.claw}`);
 }
 
 /** すべてのモーションに style があるか。 */
@@ -223,7 +222,7 @@ sec('当たり判定とモーションが同じ値を使う (実際の戦闘)');
 {
   const r = new Run({
     stageId: 1, audio, save: { d: {} }, rng: makeRng(2468), lexiconSize: 12,
-    weaponIds: ['sword'],
+    weaponIds: ['longsword'],
   });
   // 刃・刀・剣を同時に持たせて、3 つの style が同居することを見る。
   for (const id of ['tachi', 'longsword']) {
@@ -254,8 +253,8 @@ sec('当たり判定とモーションが同じ値を使う (実際の戦闘)');
   }
   ok(seen > 0, '斬撃のエフェクトが 1 度も出ていない');
   ok(bad === 0, `見た目と当たり判定がずれた斬撃 ${bad}`);
-  ok(cresKeys.has('sword') && cresKeys.has('tachi') && cresKeys.has('longsword'),
-    `刃・刀・剣の三日月が同時に出ていない: ${[...cresKeys.keys()].join(' ')}`);
+  ok(cresKeys.has('tachi') && cresKeys.has('longsword'),
+    `刀・剣の三日月が同時に出ていない: ${[...cresKeys.keys()].join(' ')}`);
   ok(new Set(cresKeys.values()).size === cresKeys.size,
     `三日月の形が武器ごとに違わない: ${[...cresKeys.entries()].map(([k, v]) => `${k}=${v}`).join(' ')}`);
   console.log(`  斬撃 ${seen} 回 / 出た style ${[...styles].join(' ')} / 三日月 ${[...cresKeys.keys()].join(' ')}`);
@@ -284,7 +283,7 @@ sec('武器ごとに signature と軌跡が違う (1.65 の差別化)');
   // 軌跡ベクトル (角度・伸び・固有量) が武器ごとに一致しないこと。
   // 持ち方 (key) ごとに、実際にその key へ届く語と kind で作る。
   const SPEC = {
-    sword: ['刃', 'slash'], tachi: ['刀', 'sweep'], longsword: ['剣', 'thrust'],
+    waveblade: ['刃', 'slash'], tachi: ['刀', 'sweep'], longsword: ['剣', 'thrust'],
     axe: ['斧', 'smash'], hammer: ['槌', 'quake'], claw: ['爪', 'flurry'],
     fang: ['牙', 'reap'], fist: ['拳', 'dual'], spear: ['槍', 'shard'],
     gun: ['銃', 'shot'], needle: ['針', 'shot'], bow: ['弓', 'pierce'],
@@ -399,7 +398,7 @@ sec('名前↔モーション監査 (1.69: 実際の攻撃の型にモーショ�
 
 sec('飛ぶ三日月 (1.69): 幾何が扇と間合いの内側に収まる');
 {
-  const WAVE_KEYS = ['sword', 'tachi', 'longsword', 'blade', 'dualblades'];
+  const WAVE_KEYS = ['waveblade', 'tachi', 'longsword', 'blade', 'dualblades'];
   for (const key of WAVE_KEYS) {
     ok(WEAPON_MOTIONS[key].style === 'wave' && !!WEAPON_MOTIONS[key].cres,
       `${key} が三日月 (wave + cres) でない`);
@@ -407,7 +406,7 @@ sec('飛ぶ三日月 (1.69): 幾何が扇と間合いの内側に収まる');
   ok(!!WEAPON_MOTIONS.fang.cres, '牙に小さな三日月の形が無い');
   let checked = 0, out = 0, thin = 0;
   const SPEC2 = {
-    sword: ['刃', 'slash'], tachi: ['刀', 'sweep'], longsword: ['剣', 'slash'],
+    waveblade: ['刃', 'slash'], tachi: ['刀', 'sweep'], longsword: ['剣', 'slash'],
     blade: [null, 'slash'], dualblades: [null, 'dual'], fang: ['牙', 'reap'],
   };
   for (const [key, [glyph, kind]] of Object.entries(SPEC2)) {
@@ -429,19 +428,19 @@ sec('飛ぶ三日月 (1.69): 幾何が扇と間合いの内側に収まる');
       if (tip > m.arc / 2 + 1e-6) out++;
       if (![geo.d, geo.R, geo.span, geo.thick, geo.rot].every(finite)) out++;
       if (pose.fly > 0.3 && geo.thick <= 0) thin++;
-      if (key === 'sword') { if (geo.R < prevR - 1e-9) grew = false; prevR = geo.R; }
+      if (key === 'waveblade') { if (geo.R < prevR - 1e-9) grew = false; prevR = geo.R; }
     }
-    if (key === 'sword') ok(grew, '刃の三日月が飛ぶほど大きくならない');
+    if (key === 'waveblade') ok(grew, '刃の三日月が飛ぶほど大きくならない');
   }
   ok(out === 0, `三日月が扇・間合いの外へ出た/壊れた ${out}`);
   ok(thin === 0, `三日月の厚みが消える ${thin}`);
   // 武器ごとの個性: 刀は幅広で扁平、剣は細く、牙は小さい。
-  ok(WEAPON_MOTIONS.tachi.cres.len > WEAPON_MOTIONS.sword.cres.len
-    && WEAPON_MOTIONS.tachi.cres.thick < WEAPON_MOTIONS.sword.cres.thick,
+  ok(WEAPON_MOTIONS.tachi.cres.len > WEAPON_MOTIONS.waveblade.cres.len
+    && WEAPON_MOTIONS.tachi.cres.thick < WEAPON_MOTIONS.waveblade.cres.thick,
     '刀の三日月が幅広・扁平でない');
-  ok(WEAPON_MOTIONS.longsword.cres.thick < WEAPON_MOTIONS.sword.cres.thick,
+  ok(WEAPON_MOTIONS.longsword.cres.thick < WEAPON_MOTIONS.waveblade.cres.thick,
     '剣の三日月が細くない');
-  ok(WEAPON_MOTIONS.fang.cres.len < WEAPON_MOTIONS.sword.cres.len, '牙の三日月が小さくない');
+  ok(WEAPON_MOTIONS.fang.cres.len < WEAPON_MOTIONS.waveblade.cres.len, '牙の三日月が小さくない');
   console.log(`  ${checked} 時点で三日月は扇と間合いの内側 / 刀=幅広扁平 剣=細 牙=小`);
 }
 

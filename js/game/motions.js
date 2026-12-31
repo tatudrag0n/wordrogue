@@ -62,7 +62,7 @@ export const WEAPON_MOTIONS = {
   // ── 刃: 斬撃が飛ぶ。刃から離れた三日月が、扇の外周 (間合い) まで走る。──
   //    cres … 三日月の形。len=長さ (間合い比) / thick=厚み / spin=飛翔中の回転 /
   //    trail=後ろに残す残像三日月の数。幾何は crescentGeom が扇の内側に収める。
-  sword: {
+  waveblade: {
     style: 'wave', family: 'slash', duration: 0.50, windup: 0.34, impact: 0.54, follow: 0.80,
     sig: 'wave-crescent', curve: 'expo', antic: 0.18, hold: 0.04, ghosts: 2,
     cres: { len: 1.0, thick: 0.13, spin: 0.35, trail: 3 },
@@ -321,7 +321,7 @@ export const WEAPON_MOTIONS = {
  *    斧は打撃 (smash) の axe、環・輪・渦は周回 (orbit)、光は光線 (beam)、
  *    雷は連鎖/落雷 (bolt)、弾・爆は投擲 (throw)。 */
 export const GLYPH_MOTION = {
-  刃: 'sword', 剣: 'longsword', 刀: 'tachi', 斧: 'axe', 槌: 'hammer',
+  刃: 'waveblade', 剣: 'longsword', 刀: 'tachi', 斧: 'axe', 槌: 'hammer',
   牙: 'fang', 爪: 'claw', 拳: 'fist', 銃: 'gun', 杖: 'staff',
   鋏: 'shears', 鋸: 'saw',
   弓: 'bow', 槍: 'spear', 矛: 'spear', 針: 'needle', 鞭: 'whip', 鎖: 'chain',

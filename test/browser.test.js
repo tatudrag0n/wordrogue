@@ -1677,7 +1677,7 @@ sec('部位強化はメニューで設定し、戦闘に効く');
     const app = window.__wordrogue;
     app.menus.hide('grow');
     const run = new m.Run({
-      stageId: 1, save: app.save, audio: app.audio, weaponIds: ['sword'],
+      stageId: 1, save: app.save, audio: app.audio, weaponIds: ['longsword'],
       lexiconSize: 12, deckWords: app.save.deck, partWords: app.save.partWordList(),
     });
     return {

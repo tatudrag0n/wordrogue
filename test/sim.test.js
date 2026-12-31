@@ -266,7 +266,7 @@ sec('すべての武器が文の中の武器語で攻撃を決める');
 sec('物の語 (弾・環・玉…) は武器語ではなくただの語 / 分類に「形態」は無い');
 {
   const PS = { atk: 1, atkMul: 1, crit: 0, lifesteal: 0, magnet: 0, xpMul: 0, armor: 0, slowImmune: 0, hp: 100 };
-  const sword = new WeaponInst('sword', 1);
+  const sword = new WeaponInst('longsword', 1);
 
   // 武器語 (基本武器) は FORM_SHAPE に載っている語だけ。
   for (const w of ['弾', '環', '玉', '球', '壁', '輪', '石', '矢', '珠', '還', '戈', '盾', '網']) {
@@ -473,7 +473,7 @@ sec('全ステージのウェーブ定義が妥当');
 
 sec('弾とエフェクトの座標が有限値であること (NaN 防止)');
 {
-  const r = newRun(1, ['gun', 'sword']);
+  const r = newRun(1, ['gun', 'longsword']);
   const inp = { ax: 0, ay: 0, moving: false, angle: 0, autoFire: true };
   r.spawnEnemy('slime', { x: r.player.x + 200, y: r.player.y - 120 });
   r.spawnEnemy('slime', { x: r.player.x - 240, y: r.player.y + 90 });
@@ -502,7 +502,7 @@ sec('弾とエフェクトの座標が有限値であること (NaN 防止)');
 
 sec('敵がいないとき也能正常に撃つ');
 {
-  const r = newRun(1, ['gun', 'sword']);
+  const r = newRun(1, ['gun', 'longsword']);
   const inp = { ax: 0, ay: 0, moving: false, angle: 0.7, autoFire: true };
   for (let i = 0; i < 120; i++) r.update(1 / 60, inp);
   ok(r.bullets.length > 0 || r.slashes.length > 0, '敵が 0 体でも攻撃は出る');
@@ -516,7 +516,7 @@ sec('敵がいないとき也能正常に撃つ');
 
 sec('敵は画面外からしか出現しない');
 {
-  const r = newRun(1, ['sword', 'gun']);
+  const r = newRun(1, ['longsword', 'gun']);
   r.viewW = 1280; r.viewH = 800;
   const hw = 1280 / 2, hh = 800 / 2;
   let inside = 0, tooClose = 0, n = 0;
@@ -550,7 +550,7 @@ sec('敵は画面外からしか出現しない');
 
 sec('攻撃エフェクトは十分長く見える');
 {
-  const r = newRun(1, ['sword', 'gun']);
+  const r = newRun(1, ['longsword', 'gun']);
   const inp = { ax: 0, ay: 0, moving: false, angle: 0, autoFire: true };
   r.spawnEnemy('bat', { x: r.player.x + 30, y: r.player.y });
   r.enemies.forEach((e) => { e.spawned = 1; e.hp = 1e9; });
@@ -563,7 +563,7 @@ sec('攻撃エフェクトは十分長く見える');
   console.log(`  斬撃エフェクト ${frames} フレーム表示 (最大同時 ${maxConcurrent})`);
 
   // 敵に命中してもエフェクトが消えないこと。
-  const r2 = newRun(1, ['sword', 'gun']);
+  const r2 = newRun(1, ['longsword', 'gun']);
   r2.spawnEnemy('bat', { x: r2.player.x + 25, y: r2.player.y });
   r2.enemies.forEach((e) => { e.spawned = 1; });
   let afterHit = 0;
@@ -1270,7 +1270,7 @@ sec('開始時の語彙は空、武器は素振りで成立していること');
 
 sec('武器 1 つにつき複数語を並べられる');
 {
-  const r = newRun(1, ['sword']);
+  const r = newRun(1, ['longsword']);
   const wi = r.weapons[0];
   // 枠は無い。上限は 10 文字だけ。
   ok(wi.sentence.maxLen === 10, `文の上限が ${wi.sentence.maxLen} 文字`);

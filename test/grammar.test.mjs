@@ -40,7 +40,7 @@ let threeWordPatterns = 0;
 
 /** 語の並び (接続詞は直前の語に付く) から WeaponInst の評価を作る。 */
 const weaponEval = (tokens) => {
-  const wi = new WeaponInst('sword');
+  const wi = new WeaponInst('longsword');
   for (const t of tokens) {
     if (!WORDS[t]) return { valid: false, reason: 'unknown', reasonText: `未知の語: ${t}` };
     if (CONNECTOR_SET.has(t)) {
@@ -420,7 +420,7 @@ sec('語の意味が部位の能力になる');
   ];
   ok(speared.resolve({ ...BASE_PLAYER }).kind === 'pierce', '「貫通する槍」が貫通にならない');
   // 武器語も属性語も無い文は、頭の熟語が何をする文かを決める。
-  const blank = new WeaponInst('sword');
+  const blank = new WeaponInst('longsword');
   blank.sentence.entries = [
     { word: makeWord('爆'), conn: null },
     { word: makeWord('裂'), conn: null },

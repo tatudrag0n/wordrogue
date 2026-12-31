@@ -13,8 +13,8 @@
 // level を上げるほど基礎値が伸びる。文の長さは武器レベルとは無関係で 10 文字まで。
 // ============================================================================
 
-import { WEAPON_WORD_SET } from './words.core.js?v=3.08';
-import { WORDS, weaponHeadKind } from './words.js?v=3.08';
+import { WEAPON_WORD_SET } from './words.core.js?v=3.09';
+import { WORDS, weaponHeadKind } from './words.js?v=3.09';
 
 /**
  * kind の種類と挙動:
@@ -30,14 +30,6 @@ import { WORDS, weaponHeadKind } from './words.js?v=3.08';
  *   beam      一直線の貫通光。
  */
 export const WEAPONS = {
-  sword: {
-    trait: '波刃', traitDesc: '斬撃が波として飛ぶ',
-    id: 'sword', name: '短剣', kind: 'slash', glyph: '刃', tail: '刃',
-    desc: '斬撃を飛ばす。刃を離れた波が、扇ごと薙ぎ払う。',
-    base: { dmg: 9, rate: 1.9, range: 92, arc: 1.9, size: 1, crit: 0.05 },
-    grow: { dmg: 3.2, rate: 0.1, range: 4, arc: 0.05 },
-    startWord: '炎', startWord2: '必', maxLevel: 8, unlock: { stage: 5 },
-  },
   gun: {
     trait: '連射', traitDesc: '弾数が多い',
     id: 'gun', name: '銃', kind: 'shot', glyph: '銃', tail: '銃',

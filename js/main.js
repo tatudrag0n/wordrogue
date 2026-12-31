@@ -2,23 +2,24 @@
 // ワードローグ — 起動とメインループ
 // ============================================================================
 
-import { $, clamp } from './core/util.js?v=3.21';
-import { Input } from './core/input.js?v=3.21';
-import { Audio } from './core/audio.js?v=3.21';
-import { Save } from './core/save.js?v=3.21';
-import { submitScore } from './core/net.js?v=3.21';
-import { Run } from './game/run.js?v=3.21';
-import { Renderer } from './ui/render.js?v=3.21';
-import { GLPresenter } from './ui/glpresenter.js?v=3.21';
-import { normalizeRenderMode, decideRenderMode } from './core/rendermode.js?v=3.21';
-import { Hud } from './ui/hud.js?v=3.21';
-import { Forge } from './ui/forge.js?v=3.21';
-import { Menus } from './ui/menus.js?v=3.21';
-import { installUx, applyDisplaySettings, hudAlert, hudNext, announce } from './ui/ux.js?v=3.21';
+import { $, clamp } from './core/util.js?v=3.22';
+import { Input } from './core/input.js?v=3.22';
+import { Audio } from './core/audio.js?v=3.22';
+import { Save } from './core/save.js?v=3.22';
+import { submitScore } from './core/net.js?v=3.22';
+import { Run } from './game/run.js?v=3.22';
+import { Renderer } from './ui/render.js?v=3.22';
+import { GLPresenter } from './ui/glpresenter.js?v=3.22';
+import { normalizeRenderMode, decideRenderMode } from './core/rendermode.js?v=3.22';
+import { Hud } from './ui/hud.js?v=3.22';
+import { Forge } from './ui/forge.js?v=3.22';
+import { Menus } from './ui/menus.js?v=3.22';
+import { installUx, applyDisplaySettings, hudAlert, hudNext, announce } from './ui/ux.js?v=3.22';
 
-import { STAGES } from './data/stages.js?v=3.21';
-import { dailyRng } from './core/daily.js?v=3.21';
-import { WORDS, makeWord, CONNECTOR_SET, segment } from './data/words.js?v=3.21';
+import { STAGES } from './data/stages.js?v=3.22';
+import { dailyRng } from './core/daily.js?v=3.22';
+import { WORDS, makeWord, CONNECTOR_SET, segment } from './data/words.js?v=3.22';
+import { startingWeaponsFor } from './data/weapons.js?v=3.22';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // 状態
@@ -299,13 +300,12 @@ function boot() {
   // セーブの初期化
   // 削除した武器 (旧・短剣) が旧セーブに残っていても外す。空なら銃へ戻す。
   app.save.d.unlockedWeapons = app.save.d.unlockedWeapons.filter((id) => id !== 'sword');
-  // 鋏 (第8戦から)・鋸 (第10戦から) は初期武器から外した。
-  // 旧セーブで初期解放済みでも、進行が解放条件に届いていなければ外す。
-  const lateWeapons = { scissors: 8, saw: 10 };
+  // 鋏・鋸は初期武器に入れない (本人指示 2027-01-01)。進行度によらず、
+  // 旧セーブに残っていても初期武器の解放・既定選択から外す。
+  // 鍛冶で語として文に入れる形は武器語のまま残る。
   app.save.d.unlockedWeapons = app.save.d.unlockedWeapons.filter(
-    (id) => !(id in lateWeapons) || app.save.maxStage >= lateWeapons[id]);
-  if (app.save.d.lastWeapon in lateWeapons
-      && app.save.maxStage < lateWeapons[app.save.d.lastWeapon]) {
+    (id) => id !== 'scissors' && id !== 'saw');
+  if (app.save.d.lastWeapon === 'scissors' || app.save.d.lastWeapon === 'saw') {
     app.save.d.lastWeapon = 'gun';
   }
   if (!app.save.d.unlockedWeapons.length) app.save.d.unlockedWeapons = ['gun'];
@@ -370,7 +370,10 @@ try {
 function startRun(weaponIds) {
   app.audio.resume();
   const stageId = app.menus.stageId || 1;
-  app.lastLoadout = (weaponIds && weaponIds.length ? weaponIds : ['gun']).slice(0, 1);
+  // 初期武器として選べないもの (鋏・鋸など) が渡ってきても銃へ戻す。
+  // もう一戦・次のステージ・今日の文など、開始経路は全部ここを通る。
+  const want = (weaponIds && weaponIds.length ? weaponIds : ['gun']).slice(0, 1);
+  app.lastLoadout = startingWeaponsFor(stageId).includes(want[0]) ? want : ['gun'];
 
   // デイリーチャレンジ: 日付シードの乱数を渡し、その日は全員同じ展開になる。
   // 通常ランは dailyDate が null なので、従来どおりの乱数になる。

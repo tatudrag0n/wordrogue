@@ -13,8 +13,8 @@
 // level を上げるほど基礎値が伸びる。文の長さは武器レベルとは無関係で 10 文字まで。
 // ============================================================================
 
-import { WEAPON_WORD_SET } from './words.core.js?v=3.21';
-import { WORDS, weaponHeadKind } from './words.js?v=3.21';
+import { WEAPON_WORD_SET } from './words.core.js?v=3.22';
+import { WORDS, weaponHeadKind } from './words.js?v=3.22';
 
 /**
  * kind の種類と挙動:
@@ -217,9 +217,11 @@ export const WEAPONS = {
     grow: { dmg: 3.6, rate: 0.08, range: 8, area: 2.4 },
     startWord: '嵐', startWord2: '豪', maxLevel: 8, unlock: { stage: 19 },
   },
-  // ── 道具の基本武器。鋏は挟み切る短い二枚刃、鋸は挽き切る wide な刃。──
+  // ── 道具の武器語。鋏は挟み切る短い二枚刃、鋸は挽き切る wide な刃。
+  // 鍛冶で語として文に入れる形は残すが、初期武器としては選べない (noStart)。
+  // 本人指示 (2027-01-01): 初期武器に鋏と鋸はいらない。進行度によらず出さない。
   scissors: {
-    trait: '挟撃', traitDesc: '挟んで切る',
+    trait: '挟撃', traitDesc: '挟んで切る', noStart: true,
     id: 'scissors', name: '鋏', kind: 'snip', glyph: '鋏', tail: '鋏',
     desc: '両側から挟み切って急所を抜く。会心が高い。',
     base: { dmg: 8, rate: 2.2, range: 78, arc: 1.5, size: 0.9, crit: 0.16 },
@@ -227,7 +229,7 @@ export const WEAPONS = {
     startWord: '鋭', startWord2: '斬', maxLevel: 8, unlock: { stage: 8 },
   },
   saw: {
-    trait: '削り', traitDesc: '継続で削る',
+    trait: '削り', traitDesc: '継続で削る', noStart: true,
     id: 'saw', name: '鋸', kind: 'grind', glyph: '鋸', tail: '鋸',
     desc: '挽き傷を残して触れた敵を削り続ける。広く深く裂く。',
     base: { dmg: 13, rate: 1.15, range: 122, arc: 2.5, area: 10, size: 1.1, knock: 40, crit: 0.05 },
@@ -519,17 +521,19 @@ export function baseStatsForLevel(def, level) {
   return out;
 }
 
-/** あるステージで解放される武器。 */
+/** あるステージで解放される初期武器。noStart (鋏・鋸) は含めない。 */
 export function weaponsUnlockedAt(stageId) {
   return WEAPON_IDS.filter((id) => {
+    if (WEAPONS[id].noStart) return false;
     const u = WEAPONS[id].unlock;
     return u && u.stage <= stageId;
   });
 }
 
-/** ステージ開始時点で選択できる武器。 */
+/** ステージ開始時点で選択できる武器。noStart (鋏・鋸) は進行度によらず含めない。 */
 export function startingWeaponsFor(stageId) {
   return WEAPON_IDS.filter((id) => {
+    if (WEAPONS[id].noStart) return false;
     const u = WEAPONS[id].unlock;
     return !u || u.stage <= stageId;
   });

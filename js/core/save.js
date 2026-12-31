@@ -5,11 +5,11 @@
 // ============================================================================
 
 import { STAGES } from '../data/stages.js';
-import { WORDS, drawWord, DRAWABLE_ALL } from '../data/words.js?v=3.21';
+import { WORDS, drawWord, DRAWABLE_ALL } from '../data/words.js?v=3.22';
 import { CONNECTORS, canConnect } from '../data/words.connect.js';
 import {
   RANKS, RANK_MAX, setRanks, rankIndex, rankOf, nextRankName,
-} from '../data/ranks.js?v=3.21';
+} from '../data/ranks.js?v=3.22';
 
 const KEY = 'wordrogue.save.v1';
 
@@ -208,6 +208,8 @@ export class Save {
   }
 
   unlockWeapon(id) {
+    // 鋏・鋸は初期武器に入れない。解放経路からも戻らないようにする。
+    if (id === 'scissors' || id === 'saw') return;
     if (!this.data.unlockedWeapons.includes(id)) this.data.unlockedWeapons.push(id);
   }
   hasWeapon(id) { return this.data.unlockedWeapons.includes(id); }

@@ -6,16 +6,16 @@ import { $, el, clear, fmtNum } from '../core/util.js';
 import { STAGES } from '../data/stages.js';
 import { storyFor, chapterFor, EPILOGUE } from '../data/story.js';
 import { ENEMIES } from '../data/enemies.js';
-import { WEAPONS, BASIC_WEAPONS, startingWeaponsFor, KIND_LABEL, WEAPON_MAX } from '../data/weapons.js?v=3.21';
-import { WORDS, CATEGORIES, CONNECTOR_SET, PHRASE_BONUS } from '../data/words.js?v=3.21';
+import { WEAPONS, BASIC_WEAPONS, startingWeaponsFor, KIND_LABEL, WEAPON_MAX } from '../data/weapons.js?v=3.22';
+import { WORDS, CATEGORIES, CONNECTOR_SET, PHRASE_BONUS } from '../data/words.js?v=3.22';
 import { evaluatePart, partConnChoices } from '../game/parts.js';
 import { partEffectRows, partTotalRows } from '../game/stats.js';
 import { GrowPad } from './growpad.js';
-import { Tips } from './tips.js?v=3.21';
+import { Tips } from './tips.js?v=3.22';
 import { fetchLeaderboard } from '../core/net.js';
 import { FX_LABEL, PS_LABEL } from './labels.js';
-import { todayJST, dailyStageId, dailyLabel } from '../core/daily.js?v=3.21';
-import { buildShareCardData, buildShareText, drawShareCard } from './sharecard.js?v=3.21';
+import { todayJST, dailyStageId, dailyLabel } from '../core/daily.js?v=3.22';
+import { buildShareCardData, buildShareText, drawShareCard } from './sharecard.js?v=3.22';
 import {
   PARTS, DECK_MIN, DECK_MAX, GACHA_COST, GACHA_REFUND,
 } from '../core/save.js';
@@ -1208,7 +1208,8 @@ export class Menus {
     const list = this.loadoutList;
     clear(list);
     const avail = startingWeaponsFor(this.stageId);
-    const ids = Object.keys(WEAPONS).filter((id) => BASIC_WEAPONS.has(WEAPONS[id].tail));
+    // noStart (鋏・鋸) は初期武器選択に出さない。ロック行としても出さない。
+    const ids = Object.keys(WEAPONS).filter((id) => BASIC_WEAPONS.has(WEAPONS[id].tail) && !WEAPONS[id].noStart);
     // 選べる武器を先に、未解放は後ろへ。選ぶまでにスクロールさせない。
     ids.sort((a, b) => {
       const ua = avail.includes(a) ? 0 : 1;
@@ -1263,6 +1264,7 @@ export class Menus {
    *  以前は「選択中なら外す / 空なら入れる」だったため、最初から 1 つ
    *  選ばれている今は、別の武器を押しても何も起きなかった。 */
   togglePick(id) {
+    if (!WEAPONS[id] || WEAPONS[id].noStart) return;
     if (this.picked[0] === id) return;
     this.picked = [id];
     this.save.d.lastWeapon = id;

@@ -490,7 +490,7 @@ input[type="range"] { min-height: var(--tap); }
   .forge-detail .dl { font-size: .88rem; line-height: 1.55; }
 }
 
-/* 2.94 短剣を初期選択から外す + 3択重複解消 + 鍛冶の高さ配分 */
+/* 2.95 短剣を初期選択から外す + 3択重複解消 + 鍛冶の高さ配分 */
 /* 3択: 漢字左・分類と効果とプレビューを右列に積む。中央の空きを無くす */
 .choice-card {
   display: grid !important;

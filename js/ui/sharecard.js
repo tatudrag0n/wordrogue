@@ -8,7 +8,7 @@
 // ============================================================================
 
 import { fmtNum } from '../core/util.js';
-import { dailyLabel } from '../core/daily.js?v=2.94';
+import { dailyLabel } from '../core/daily.js?v=2.95';
 
 export const CARD_W = 1200;
 export const CARD_H = 630;
@@ -37,7 +37,7 @@ export function buildShareCardData(o) {
     .filter(Boolean)
     .slice(0, CARD_MAX_SENTENCES);
   const daily = o.daily || null;
-  const time = Math.max(0, Math.floor(o.timeSec || 0));
+  const time = Math.max(0, Math.round(o.timeSec || 0)); // 結果画面と同じ四捨五入
   return {
     cleared: !!o.cleared,
     headline: o.cleared ? 'ステージクリア！' : '力尽きた…',

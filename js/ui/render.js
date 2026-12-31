@@ -5,12 +5,12 @@
 // ============================================================================
 
 import { TAU, clamp, lerp, dist2 } from '../core/util.js';
-import { ELEMENTS, blendElementPalette } from '../data/words.js?v=2.94';
-import { FUSION_PALETTES } from '../data/fusion.js?v=2.94';
-import { KIND_GLYPH } from '../data/weapons.js?v=2.94';
-import { motionPose, crescentGeom, wrapAngle } from '../game/motions.js?v=2.94';
-import { initialQuality, decideQuality, effectiveDpr, particleCapFor, decorFor, decalCapFor, lightBudgetFor } from '../core/quality.js?v=2.94';
-import { groundMaterialFor, materialDetailFor, materialSeedFor, generateGroundTexture, inkPlan } from './materials.js?v=2.94';
+import { ELEMENTS, blendElementPalette } from '../data/words.js?v=2.95';
+import { FUSION_PALETTES } from '../data/fusion.js?v=2.95';
+import { KIND_GLYPH } from '../data/weapons.js?v=2.95';
+import { motionPose, crescentGeom, wrapAngle } from '../game/motions.js?v=2.95';
+import { initialQuality, decideQuality, effectiveDpr, particleCapFor, decorFor, decalCapFor, lightBudgetFor } from '../core/quality.js?v=2.95';
+import { groundMaterialFor, materialDetailFor, materialSeedFor, generateGroundTexture, inkPlan } from './materials.js?v=2.95';
 
 const NO_GHOSTS = [];
 
@@ -51,34 +51,34 @@ export class Renderer {
     if (typeof Image !== 'undefined') {
       const img = new Image();
       img.onload = () => { this._heroImg = img; };
-      img.src = 'assets/hero.webp?v=2.94';
+      img.src = 'assets/hero.webp?v=2.95';
       const wimg = new Image();
       wimg.onload = () => { this._weaponImg = wimg; };
-      wimg.src = 'assets/weapons.webp?v=2.94';
+      wimg.src = 'assets/weapons.webp?v=2.95';
       const rimg = new Image();
       rimg.onload = () => { this._heroRunImg = rimg; };
-      rimg.src = 'assets/hero-run.webp?v=2.94';
+      rimg.src = 'assets/hero-run.webp?v=2.95';
       const aimg = new Image();
       aimg.onload = () => { this._heroAttackImg = aimg; };
-      aimg.src = 'assets/hero-attack.webp?v=2.94';
+      aimg.src = 'assets/hero-attack.webp?v=2.95';
       const eimg = new Image();
       eimg.onload = () => { this._enemyImg = eimg; };
-      eimg.src = 'assets/enemies.webp?v=2.94';
+      eimg.src = 'assets/enemies.webp?v=2.95';
       const eimg2 = new Image();
       eimg2.onload = () => { this._enemyImg2 = eimg2; };
-      eimg2.src = 'assets/enemies2.webp?v=2.94';
+      eimg2.src = 'assets/enemies2.webp?v=2.95';
       const bimg = new Image();
       bimg.onload = () => { this._bossImg = bimg; };
-      bimg.src = 'assets/bosses.webp?v=2.94';
+      bimg.src = 'assets/bosses.webp?v=2.95';
       const fbimg = new Image();
       fbimg.onload = () => { this._finalBossImg = fbimg; };
-      fbimg.src = 'assets/finalbosses.webp?v=2.94';
+      fbimg.src = 'assets/finalbosses.webp?v=2.95';
       this._heroSheets = {};
       for (const [key, file] of [['back', 'hero-attack-back'], ['side', 'hero-attack-side'],
         ['thrust', 'hero-thrust'], ['ranged', 'hero-ranged'], ['heavy', 'hero-heavy'], ['whip', 'hero-whip'], ['claw', 'hero-claw'], ['tool', 'hero-tool'], ['staff', 'hero-staff']]) {
         const im = new Image();
         im.onload = () => { this._heroSheets[key] = im; };
-        im.src = 'assets/' + file + '.webp?v=2.94';
+        im.src = 'assets/' + file + '.webp?v=2.95';
       }
     }
     this.resize();
@@ -792,7 +792,8 @@ export class Renderer {
     this._camBX += (tx - this._camBX) * 0.28;
     this._camBY += (ty - this._camBY) * 0.28;
     this._camBX = clampCam(this._camBX, a.w, vw);
-    this._camBY = clampCam(this._camBY, a.h, vh, topInset);
+    // 上端では通常の追従より余分にカメラを上げ、自機が上部HUDに隠れないようにする。
+    this._camBY = clampCam(this._camBY, a.h, vh, topInset + Math.min(115, this.h * 0.14) / z);
     this.camX = this._camBX + sx;
     this.camY = this._camBY + sy;
 
@@ -1229,12 +1230,12 @@ export class Renderer {
       g.rotate(r0 * TAU);
       switch (it.kind) {
         case 'rows': { // 畝。短い線を並べる。
-          g.strokeStyle = deep; g.globalAlpha = 0.2; g.lineWidth = 4;
+          g.strokeStyle = deep; g.globalAlpha = 0.07; g.lineWidth = 3;
           g.beginPath();
           for (let i = -2; i <= 2; i++) { g.moveTo(-46, i * 15); g.lineTo(46, i * 15); }
           g.stroke();
           // 畝の肩の照り。溝と畝の立体感を出す。
-          g.strokeStyle = pale; g.globalAlpha = 0.28; g.lineWidth = 1.6;
+          g.strokeStyle = pale; g.globalAlpha = 0.1; g.lineWidth = 1.2;
           g.beginPath();
           for (let i = -2; i <= 2; i++) { g.moveTo(-46, i * 15 - 3); g.lineTo(46, i * 15 - 3); }
           g.stroke();
@@ -4182,6 +4183,21 @@ export class Renderer {
         const fk = 0.65 + 0.35 * Math.sin(t * 40 + (b.uid || 0) * 1.7) * this.flashK;
         this.strokeBolt(g, -L * 0.9, j(3) * W, L * 0.95, j(4) * W,
           pal, 0.85 * fk * fade, (b.uid || 0) * 0.37 + Math.floor(t * 9), Math.max(0.8, r * 0.07));
+      }
+      // 炎の槌: 割れ目から炎の舌が立つ。朱の光だけでは炎に見えない。
+      if (el === 'fire') {
+        for (let i = 0; i < 4; i++) {
+          const fx = -L * 0.75 + i * L * 0.5 + j(i + 120) * r * 0.2;
+          this.drawFlame(g, fx, j(i + 130) * W * 0.5, r * (0.85 + Math.abs(j(i + 140)) * 0.5),
+            r * 0.3, -Math.PI / 2 + j(i + 150) * 0.35, pal, 0.95 * fade,
+            Math.sin(t * 14 + i * 2.1 + (b.uid || 0)) * 2);
+        }
+        g.globalAlpha = 0.55 * fade; g.fillStyle = '#ffb347';
+        for (let i = 0; i < 5; i++) {
+          g.beginPath();
+          g.arc(j(i + 160) * L * 1.7, -r * (0.5 + Math.abs(j(i + 170)) * 0.7), 1.6 + (i % 3), 0, TAU);
+          g.fill();
+        }
       }
       // 風の槌: 割れ目の上を流れが衝撃の向きへ走る。
       if (el === 'wind') {

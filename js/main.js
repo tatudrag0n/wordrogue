@@ -2,23 +2,23 @@
 // ワードローグ — 起動とメインループ
 // ============================================================================
 
-import { $, clamp } from './core/util.js?v=2.94';
-import { Input } from './core/input.js?v=2.94';
-import { Audio } from './core/audio.js?v=2.94';
-import { Save } from './core/save.js?v=2.94';
-import { submitScore } from './core/net.js?v=2.94';
-import { Run } from './game/run.js?v=2.94';
-import { Renderer } from './ui/render.js?v=2.94';
-import { GLPresenter } from './ui/glpresenter.js?v=2.94';
-import { normalizeRenderMode, decideRenderMode } from './core/rendermode.js?v=2.94';
-import { Hud } from './ui/hud.js?v=2.94';
-import { Forge } from './ui/forge.js?v=2.94';
-import { Menus } from './ui/menus.js?v=2.94';
-import { installUx, applyDisplaySettings, hudAlert, hudNext, announce } from './ui/ux.js?v=2.94';
+import { $, clamp } from './core/util.js?v=2.95';
+import { Input } from './core/input.js?v=2.95';
+import { Audio } from './core/audio.js?v=2.95';
+import { Save } from './core/save.js?v=2.95';
+import { submitScore } from './core/net.js?v=2.95';
+import { Run } from './game/run.js?v=2.95';
+import { Renderer } from './ui/render.js?v=2.95';
+import { GLPresenter } from './ui/glpresenter.js?v=2.95';
+import { normalizeRenderMode, decideRenderMode } from './core/rendermode.js?v=2.95';
+import { Hud } from './ui/hud.js?v=2.95';
+import { Forge } from './ui/forge.js?v=2.95';
+import { Menus } from './ui/menus.js?v=2.95';
+import { installUx, applyDisplaySettings, hudAlert, hudNext, announce } from './ui/ux.js?v=2.95';
 
-import { STAGES } from './data/stages.js?v=2.94';
-import { dailyRng } from './core/daily.js?v=2.94';
-import { WORDS, makeWord, CONNECTOR_SET, segment } from './data/words.js?v=2.94';
+import { STAGES } from './data/stages.js?v=2.95';
+import { dailyRng } from './core/daily.js?v=2.95';
+import { WORDS, makeWord, CONNECTOR_SET, segment } from './data/words.js?v=2.95';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // 状態
@@ -434,8 +434,18 @@ function applyAccessibility(run) {
  */
 function runVerdict(run, cleared) {
   if (!run) return null;
+  // 空の武器 (語なし) は数えない。語を置いた文が崩れたときだけ数える。
+  const brokenCount = (run.weapons || []).filter((wi) => {
+    if (!(wi.sentence?.words || []).filter(Boolean).length) return false;
+    try { return !wi.resolve(run.player.stats).active; } catch { return false; }
+  }).length;
   if (cleared) {
-    return {
+    return brokenCount > 0 ? {
+      kind: 'clear', kicker: '勝因',
+      title: '成立した文で押し切った',
+      body: `武器 ${brokenCount} 本は不成文のままだった。成立していた文だけで制した。`,
+      next: [],
+    } : {
       kind: 'clear', kicker: '勝因',
       title: '文が最後まで成立していた',
       body: '武器の文が崩れないまま押し切れた。次の深度でも同じ組み方から始められる。',
@@ -446,11 +456,7 @@ function runVerdict(run, cleared) {
   const kills = run.kills || 0;
   const dmgTaken = Math.round(run.dmgTaken || 0);
   const maxHp = Math.round(run.player?.maxHp || 1);
-  // 空の武器 (語なし) は負けた主因にしない。語を置いた文が崩れたときだけ数える。
-  const broken = (run.weapons || []).filter((wi) => {
-    if (!(wi.sentence?.words || []).filter(Boolean).length) return false;
-    try { return !wi.resolve(run.player.stats).active; } catch { return false; }
-  }).length;
+  const broken = brokenCount;
   const seconds = t >= 60 ? `${Math.floor(t / 60)} 分 ${t % 60} 秒` : `${t} 秒`;
   const retry = { id: 'retry', label: 'もう一戦' };
   if (broken > 0) {

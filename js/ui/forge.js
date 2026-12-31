@@ -18,10 +18,10 @@
 import { $, el, clear } from '../core/util.js';
 import {
   WORDS, CATEGORIES, CONNECTOR_LIST, possibleCompounds, evaluate, makeWord,
-} from '../data/words.js?v=2.94';
+} from '../data/words.js?v=2.95';
 import { rankIndex } from '../data/ranks.js';
 import { CONNECTORS, CONNECT_ORDER } from '../data/words.connect.js';
-import { KIND_LABEL, WEAPON_MAX } from '../data/weapons.js?v=2.94';
+import { KIND_LABEL, WEAPON_MAX } from '../data/weapons.js?v=2.95';
 import { FX_LABEL, PS_LABEL } from './labels.js';
 import { SenPad } from './senpad.js';
 
@@ -133,12 +133,14 @@ export class Forge extends SenPad {
     this.lexQuery = '';
     this.lexSort = 'slot';
     const lexInput = $('#lexSearch');
-    lexInput?.addEventListener('input', () => {
+    if (lexInput && !lexInput.dataset.wired) { lexInput.dataset.wired = '1';
+    lexInput.addEventListener('input', () => {
       this.lexQuery = lexInput.value.trim();
       this.renderLexicon();
-    });
+    }); }
     const sortBox = $('#lexSort');
     if (sortBox) {
+      sortBox.replaceChildren(); // Forge はランごとに作り直される。列を積み増さない
       const opts = [
         ['slot', '元どおり'],
         ['effect', '効果'],
@@ -540,8 +542,9 @@ export class Forge extends SenPad {
 
       const head = el('div', { class: 'wrow-head' },
         // 武器名 (文面) は語の並びそのものなので、ここでは表示しない (要求)。
-        el('span', { class: 'wrow-kind' }, wi.sentence.count === 0 ? '空の文' : (KIND_LABEL[res.kind] || res.kind)),
-        (wi.def.trait && wi.def.trait !== (KIND_LABEL[res.kind] || res.kind)) ? el('span', { class: 'wrow-kind', title: wi.def.traitDesc || '' }, wi.def.trait) : null,
+        // 不成文の文に攻撃形式のタグは付けない (氷単独に斬撃が出ていた)。
+        res.active ? el('span', { class: 'wrow-kind' }, KIND_LABEL[res.kind] || res.kind) : null,
+        (res.active && wi.def.trait && wi.def.trait !== (KIND_LABEL[res.kind] || res.kind)) ? el('span', { class: 'wrow-kind', title: wi.def.traitDesc || '' }, wi.def.trait) : null,
         el('span', { class: 'wrow-lv' }, `${wi.sentence.len} / ${wi.sentence.maxLen} 文字`),
         res.tail
           ? el('span', { class: 'wrow-kind' }, res.special ? `特殊武器 ${res.tail}` : `武器語 ${res.tail}`)
@@ -619,6 +622,9 @@ export class Forge extends SenPad {
     else if (st.chill > 0 && !tags.has('凍結')) tags.add('減速');
     if (st.shock > 0) tags.add('感電');
     if (st.chain > 0) tags.add('連鎖');
+    // 斬の語は斬撃の性質を持つ。槌斬のように形が地走りでも斬撃タグで示す。
+    const wordTexts = (wi?.sentence?.entries || []).map((e) => e.word?.text);
+    if (wordTexts.includes('斬') && res.kind !== 'slash') tags.add('斬撃');
     if (st.pierce > 0 && (KIND_LABEL[res.kind] || '') !== '貫通' && (wi?.def?.trait || '') !== '貫通') tags.add(`貫通${Math.round(st.pierce)}`);
     for (const t of tags) wrap.append(el('span', { class: 'stat prop' }, t));
     if (st.rate) wrap.append(el('span', { class: 'stat' }, `攻撃間隔 ${(1 / st.rate).toFixed(1)}秒`));

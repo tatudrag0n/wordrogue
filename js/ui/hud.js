@@ -3,11 +3,11 @@
 // ============================================================================
 
 import { $, el, clear, clamp, fmtNum, fmtTime } from '../core/util.js';
-import { KIND_LABEL, canCraftFrom } from '../data/weapons.js?v=2.82';
-import { WORDS, CATEGORIES } from '../data/words.js?v=2.82';
+import { KIND_LABEL, canCraftFrom } from '../data/weapons.js?v=2.83';
+import { WORDS, CATEGORIES } from '../data/words.js?v=2.83';
 import { statRows } from '../game/stats.js';
 import { FX_LABEL, fxLine as makeFxLine } from './labels.js';
-import { hudAlert, hudNext, choicePreview } from './ux.js?v=2.82';
+import { hudAlert, hudNext, choicePreview } from './ux.js?v=2.83';
 
 export class Hud {
   constructor() {
@@ -420,9 +420,9 @@ export class Hud {
   _danger(run, hpPct) {
     let text = '';
     if (hpPct <= 0) text = ''; // 死亡後に「体力 0%」の警告を残さない
-    else if (hpPct <= 15) text = `危険 — 体力 ${Math.ceil(hpPct)}%。回復か距離を`;
+    else if (hpPct <= 15) text = `体力 ${Math.ceil(hpPct)}% — 距離を取る`;
     else if (hpPct <= 30) text = `体力 ${Math.ceil(hpPct)}% — 無理をしない`;
-    else if (run.boss && (run.boss.windup || 0) > 0.25) text = 'ボスの予備動作 — 走って外へ';
+    else if (run.boss && (run.boss.windup || 0) > 0.25) text = 'ボス予備動作 — 外へ走る';
     else if (run.midBoss && (run.midBoss.windup || 0) > 0.25) text = '中ボスの予備動作 — 離れる';
     if (!text) {
       if (this._dangerShown) { hudAlert('', 'warn', 0); this._dangerShown = ''; }

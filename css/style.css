@@ -4157,7 +4157,7 @@ html, body {
    巨大漢字は本物の筆文字 (Yuji Syuku サブセット、OFL) */
 @font-face {
   font-family: 'Yuji Syuku';
-  src: url('../assets/fonts/yuji-syuku-subset.woff2?v=2.82') format('woff2');
+  src: url('../assets/fonts/yuji-syuku-subset.woff2?v=2.83') format('woff2');
   font-weight: 400; font-display: swap;
 }
 :root { --brush: 'Yuji Syuku', var(--serif-jp); }
@@ -4489,3 +4489,18 @@ body.touch .hud-choice-title { font-size: 1.9rem; }
 }
 .wchip-body { display: flex; flex-direction: row; align-items: baseline; gap: 12px; flex-wrap: wrap; }
 .hud-combo { left: calc(14px + var(--safe-l, 0px)); right: auto; }
+
+/* 2.83 プレイ確認修正: 3択の分類が縦に割れる / 鍛冶の空き文が1列に潰れる /
+   結果ラベルが折れる / 空武器カードの理由文が見切れる / 連斬がヒントに重なる */
+.choice-card-cat { white-space: nowrap; flex: none; }
+.choice-card-fx { min-width: 0; }
+#forge .grow-words-empty { grid-column: span 3; align-self: center; }
+.rs-row { flex-wrap: nowrap; gap: 8px; }
+.rs-row span { flex: none; }
+.rs-row b { flex: none; font-size: 1.35rem; }
+.wchip .wchip-txt { white-space: normal; line-height: 1.15; }
+.wchip-name { white-space: nowrap; }
+.wchip-reason { display: block; font-size: .82rem; font-weight: 700; }
+@media (max-width: 640px) {
+  .hud-combo { top: calc(344px + var(--safe-t, 0px)); }
+}

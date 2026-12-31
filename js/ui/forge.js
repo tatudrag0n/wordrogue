@@ -18,12 +18,12 @@
 import { $, el, clear } from '../core/util.js';
 import {
   WORDS, CATEGORIES, CONNECTOR_LIST, possibleCompounds, evaluate, makeWord, BASIC_WEAPONS,
-} from '../data/words.js?v=3.29';
+} from '../data/words.js?v=3.30';
 import { rankIndex } from '../data/ranks.js';
 import { CONNECTORS, CONNECT_ORDER } from '../data/words.connect.js';
-import { KIND_LABEL, WEAPON_MAX } from '../data/weapons.js?v=3.29';
+import { KIND_LABEL, WEAPON_MAX } from '../data/weapons.js?v=3.30';
 import { FX_LABEL, PS_LABEL, weaponTags } from './labels.js';
-import { SenPad } from './senpad.js?v=3.29';
+import { SenPad } from './senpad.js?v=3.30';
 
 const round = (v) => (Number.isInteger(v) ? v : Math.round(v * 100) / 100);
 
@@ -632,9 +632,13 @@ export class Forge extends SenPad {
         const power = res.evalResult.fx?.power || 1;
         const powerMul = res.stats?.powerMul || (0.8 + 0.2 * power);
         const natural = res.evalResult.natural || 0;
-        const hint = natural >= 1.5
-          ? `文の力 ×${power.toFixed(2)}（補正 ×${powerMul.toFixed(2)}）文らしく組めている`
-          : `文の力 ×${power.toFixed(2)}（補正 ×${powerMul.toFixed(2)}）送り仮名・助詞で強くなる`;
+        // この行はスマホ幅で1行省略表示になる。熟語の前置きが付くと
+        // 末尾の案内が右端で切れる (聖槍で再現) ので、熟語のときは
+        // 案内を落として数値まで全部見える形にする。
+        const base = `文の力 ×${power.toFixed(2)}（補正 ×${powerMul.toFixed(2)}）`;
+        const hint = res.evalResult.idiom
+          ? base
+          : base + (natural >= 1.5 ? '文らしく組めている' : '送り仮名・助詞で強くなる');
         row.append(el('div', { class: 'wrow-why wrow-power' },
           (res.evalResult.idiom
             ? `熟語「${res.evalResult.idiom.name}」成立。${hint}`

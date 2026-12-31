@@ -5,12 +5,12 @@
 // ============================================================================
 
 import { TAU, clamp, lerp, dist2 } from '../core/util.js';
-import { ELEMENTS, blendElementPalette } from '../data/words.js?v=3.09';
-import { FUSION_PALETTES } from '../data/fusion.js?v=3.09';
-import { KIND_GLYPH } from '../data/weapons.js?v=3.09';
-import { motionPose, crescentGeom, wrapAngle } from '../game/motions.js?v=3.09';
-import { initialQuality, decideQuality, effectiveDpr, particleCapFor, decorFor, decalCapFor, lightBudgetFor } from '../core/quality.js?v=3.09';
-import { groundMaterialFor, materialDetailFor, materialSeedFor, generateGroundTexture, inkPlan } from './materials.js?v=3.09';
+import { ELEMENTS, blendElementPalette } from '../data/words.js?v=3.10';
+import { FUSION_PALETTES } from '../data/fusion.js?v=3.10';
+import { KIND_GLYPH } from '../data/weapons.js?v=3.10';
+import { motionPose, crescentGeom, wrapAngle } from '../game/motions.js?v=3.10';
+import { initialQuality, decideQuality, effectiveDpr, particleCapFor, decorFor, decalCapFor, lightBudgetFor } from '../core/quality.js?v=3.10';
+import { groundMaterialFor, materialDetailFor, materialSeedFor, generateGroundTexture, inkPlan } from './materials.js?v=3.10';
 
 const NO_GHOSTS = [];
 
@@ -51,34 +51,34 @@ export class Renderer {
     if (typeof Image !== 'undefined') {
       const img = new Image();
       img.onload = () => { this._heroImg = img; };
-      img.src = 'assets/hero.webp?v=3.09';
+      img.src = 'assets/hero.webp?v=3.10';
       const wimg = new Image();
       wimg.onload = () => { this._weaponImg = wimg; };
-      wimg.src = 'assets/weapons.webp?v=3.09';
+      wimg.src = 'assets/weapons.webp?v=3.10';
       const rimg = new Image();
       rimg.onload = () => { this._heroRunImg = rimg; };
-      rimg.src = 'assets/hero-run.webp?v=3.09';
+      rimg.src = 'assets/hero-run.webp?v=3.10';
       const aimg = new Image();
       aimg.onload = () => { this._heroAttackImg = aimg; };
-      aimg.src = 'assets/hero-attack.webp?v=3.09';
+      aimg.src = 'assets/hero-attack.webp?v=3.10';
       const eimg = new Image();
       eimg.onload = () => { this._enemyImg = eimg; };
-      eimg.src = 'assets/enemies.webp?v=3.09';
+      eimg.src = 'assets/enemies.webp?v=3.10';
       const eimg2 = new Image();
       eimg2.onload = () => { this._enemyImg2 = eimg2; };
-      eimg2.src = 'assets/enemies2.webp?v=3.09';
+      eimg2.src = 'assets/enemies2.webp?v=3.10';
       const bimg = new Image();
       bimg.onload = () => { this._bossImg = bimg; };
-      bimg.src = 'assets/bosses.webp?v=3.09';
+      bimg.src = 'assets/bosses.webp?v=3.10';
       const fbimg = new Image();
       fbimg.onload = () => { this._finalBossImg = fbimg; };
-      fbimg.src = 'assets/finalbosses.webp?v=3.09';
+      fbimg.src = 'assets/finalbosses.webp?v=3.10';
       this._heroSheets = {};
       for (const [key, file] of [['back', 'hero-attack-back'], ['side', 'hero-attack-side'],
         ['thrust', 'hero-thrust'], ['ranged', 'hero-ranged'], ['heavy', 'hero-heavy'], ['whip', 'hero-whip'], ['claw', 'hero-claw'], ['tool', 'hero-tool'], ['staff', 'hero-staff']]) {
         const im = new Image();
         im.onload = () => { this._heroSheets[key] = im; };
-        im.src = 'assets/' + file + '.webp?v=3.09';
+        im.src = 'assets/' + file + '.webp?v=3.10';
       }
     }
     this.resize();
@@ -3443,12 +3443,17 @@ export class Renderer {
       // ボス HP バー。
       if (e.boss) {
         // スプライト頭上 (札の下) に置く。体の上に重ねない。
+        // 画面端ではバーごと切れないよう画面内へ寄せる (体自体は世界座標のまま)。
         const w = e.r * 2.2;
         const by = e.y - e.r * 2.2 - 12;
+        const vw = this.w / (this.zoom || 1);
+        const lo = this.camX + w / 2 + 6;
+        const hi = this.camX + vw - w / 2 - 6;
+        const bx = hi > lo ? clamp(e.x, lo, hi) : e.x;
         g.fillStyle = 'rgba(74,56,28,.22)';
-        g.fillRect(e.x - w / 2, by, w, 4);
+        g.fillRect(bx - w / 2, by, w, 4);
         g.fillStyle = '#b8332b';
-        g.fillRect(e.x - w / 2, by, w * clamp(e.hp / e.maxHp, 0, 1), 4);
+        g.fillRect(bx - w / 2, by, w * clamp(e.hp / e.maxHp, 0, 1), 4);
       }
 
     }
@@ -3682,11 +3687,14 @@ export class Renderer {
     const tilt = Math.sin(e.uid * 1.7) * 0.045
       + (e.cutFlash > 0.02 ? Math.sin(run.t * 70) * 0.03 * e.cutFlash : 0);
     // 画面の端の敵でも、札ごと切れないように横位置を画面内へ寄せる。
+    // 札は傾くので、傾きぶんの張り出しと落款まで含めて余白を取る
+    // (実機で右端の落款が切れていた)。
     let tagX = e.x;
     {
       const vw = this.w / (this.zoom || 1);
-      const lo = this.camX + tw / 2 + 6;
-      const hi = this.camX + vw - tw / 2 - 6;
+      const half = tw / 2 + Math.abs(Math.sin(tilt)) * th / 2 + 14;
+      const lo = this.camX + half;
+      const hi = this.camX + vw - half;
       if (hi > lo) tagX = clamp(tagX, lo, hi);
     }
 
@@ -3751,7 +3759,8 @@ export class Renderer {
     g.globalAlpha *= 0.9;
     g.fillStyle = broken ? '#b8332b' : '#c1432b';
     const sh = Math.min(th * 0.5, 9);
-    const sx = tw / 2 - sh * 0.85;
+    // 落款は札の内側に収める (右端からはみ出すと画面端で切れて見える)。
+    const sx = tw / 2 - sh - 2;
     g.beginPath();
     g.rect(sx, -sh / 2, sh, sh);
     g.fill();

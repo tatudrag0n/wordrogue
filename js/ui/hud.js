@@ -3,11 +3,11 @@
 // ============================================================================
 
 import { $, el, clear, clamp, fmtNum, fmtTime } from '../core/util.js';
-import { KIND_LABEL, canCraftFrom } from '../data/weapons.js?v=3.09';
-import { WORDS, CATEGORIES } from '../data/words.js?v=3.09';
+import { KIND_LABEL, canCraftFrom } from '../data/weapons.js?v=3.10';
+import { WORDS, CATEGORIES } from '../data/words.js?v=3.10';
 import { statRows } from '../game/stats.js';
 import { FX_LABEL, fxLine as makeFxLine, weaponTags } from './labels.js';
-import { hudAlert, hudNext, choicePreview } from './ux.js?v=3.09';
+import { hudAlert, hudNext, choicePreview } from './ux.js?v=3.10';
 
 export class Hud {
   constructor() {
@@ -266,14 +266,19 @@ export class Hud {
       this._chipSig = sig;
       this.hudWeapons.textContent = '';
       this._chipNodes = report.map(({ wi }) => {
+        // Lvバッジを横に置くと文の幅が潰れて縦に巨大化する (実機指摘)。
+        // Lvは威力の行へ移し、文はカード全幅で最大2行に収める。
         const node = el('button', { class: 'wchip', type: 'button' },
-          el('span', { class: 'wchip-lv' }, `Lv${wi.level}`),
           el('span', { class: 'wchip-body' },
             el('span', { class: 'wchip-txt' },
               el('span', { class: 'wchip-name' }, ''),
               el('span', { class: 'wchip-reason' }, ''),
             ),
             el('span', { class: 'wchip-meta' }, ''),
+            el('span', { class: 'wchip-pow' },
+              el('span', { class: 'wchip-lv' }, `Lv${wi.level}`),
+              el('span', { class: 'wchip-pow-txt' }, ''),
+            ),
           ),
         );
         node.addEventListener('click', () => onChipClick?.(wi));
@@ -304,6 +309,15 @@ export class Hud {
       node.querySelector('.wchip-lv').textContent = `Lv${wi.level}`;
       // 取り消し線は武器名だけ。理由文まで線が貫通すると読めなくなる。
       node.querySelector('.wchip-name').textContent = wi.title || '';
+      // 文が長いほど字を縮める。3本並ぶと1枚約120pxしかないので、
+      // 長い文を大きい字のまま折り返すと画面上半分を占有してしまう。
+      const nameLen = (wi.title || '').length;
+      const nameFs = report.length >= 3
+        ? (nameLen <= 3 ? '1.3rem' : nameLen <= 5 ? '1.12rem' : nameLen <= 7 ? '1rem' : nameLen <= 9 ? '.92rem' : '.85rem')
+        : report.length === 2
+          ? (nameLen <= 5 ? '1.35rem' : nameLen <= 8 ? '1.15rem' : '1rem')
+          : (nameLen <= 6 ? '1.45rem' : '1.2rem');
+      node.style.setProperty('--name-fs', nameFs);
       const empty = !wi.sentence?.words?.some(Boolean);
       // カード内は短い理由だけ。全文は鍛冶と title に出す (長いとカードが巨大化して自機を隠す)。
       const shortReason = { noweapon: '武器語なし', nov: '動詞待ち' }[res.reason]
@@ -311,16 +325,38 @@ export class Hud {
       node.querySelector('.wchip-reason').textContent = res.active
         ? ''
         : (empty ? ' — 語なし' : ` — ${shortReason}`);
-      // 鍛冶と同じ性質タグを出す (凍結・炎上等)。鍛冶と表示が食い違わないように。
+      // 鍛冶と同じ性質タグを出す (凍結・炎上等)。ただし全部並べると
+      // カードが縦に伸びて戦場を隠すので、2行ぶんだけ出して残りは「他N」。
+      // 全タグは鍛冶と title で見られる。
+      const kindLabel = KIND_LABEL[res.kind] || res.kind;
       const tags = res.active ? weaponTags(res, wi, KIND_LABEL)
-        .filter((t) => t !== wi.def.trait && t !== (KIND_LABEL[res.kind] || res.kind)) : [];
+        .filter((t) => t !== wi.def.trait && t !== kindLabel) : [];
+      const allTags = res.active
+        ? [kindLabel, ...(wi.def.trait && wi.def.trait !== kindLabel ? [wi.def.trait] : []), ...tags]
+        : [];
+      // 予算は「・他N」の分も含める。含めないと2行目から溢れて…になる。
+      const tagBudget = report.length >= 3 ? 15 : report.length === 2 ? 26 : 34;
+      const shownTags = [];
+      let tagChars = 0;
+      for (let ti = 0; ti < allTags.length; ti++) {
+        const t = allTags[ti];
+        const add = t.length + (shownTags.length ? 1 : 0);
+        const restAfter = allTags.length - ti - 1;
+        if (shownTags.length && tagChars + add + (restAfter > 0 ? 4 : 0) > tagBudget) break;
+        shownTags.push(t);
+        tagChars += add;
+      }
+      const restTags = allTags.length - shownTags.length;
       node.querySelector('.wchip-meta').textContent = res.active
-        ? `${KIND_LABEL[res.kind] || res.kind}${wi.def.trait && wi.def.trait !== (KIND_LABEL[res.kind] || res.kind) ? `・${wi.def.trait}` : ''}${tags.length ? `・${tags.join('・')}` : ''}\n威力\u00a0${Math.round(res.stats.dmg)}${wi.cd <= 0 ? '　READY' : ''}`
+        ? shownTags.join('・') + (restTags > 0 ? `・他${restTags}` : '')
         // 語が無い武器に「並べ替えて」はできない。案内を分ける。
         : (empty ? '語を置く' : '不成文');
+      node.querySelector('.wchip-pow-txt').textContent = res.active
+        ? `威力 ${Math.round(res.stats.dmg)}${wi.cd <= 0 ? ' READY' : ''}`
+        : '';
       node.title = res.active
         ? `${res.fullText} — ${res.gradeInfo.name} / `
-          + `${KIND_LABEL[res.kind] || res.kind} / 威力 ${res.stats.dmg.toFixed(0)}`
+          + `${allTags.join('・')} / 威力 ${res.stats.dmg.toFixed(0)}`
           + (res.fusion ? ` / 融合 ${res.fusion.name}` : '')
           + (res.compose ? ` / 合成 →${KIND_LABEL[res.compose.sub] || res.compose.sub}` : '')
         : `不成文: ${res.reasonText}`;

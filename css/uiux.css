@@ -475,3 +475,17 @@ input[type="range"] { min-height: var(--tap); }
   text-align: center; line-height: 1.4; border-radius: 0;
   max-width: calc(100vw - 24px);
 }
+
+/* 2.92 プレイ確認13:50修正 (第6戦・杖→第2戦・杖→風杖→水風杖)
+   1. 経験値バーのLv文字が白い塗りの上で白字になり読めなかった
+   2. 3択見出しが長くタイマーの「秒」が右端で切れていた
+   3. 鍛冶詳細の最終行が半分切れて見えた */
+.hud-top .bar-xp .bar-text { color: #fff !important; mix-blend-mode: difference; text-shadow: none; }
+@media (max-width: 720px) {
+  .hud-choice-title { font-size: 1.5rem; letter-spacing: 0; white-space: nowrap; }
+  .hud-choice-timer { padding-right: 2px; }
+  .hud-choice-timer::after { font-size: .85rem; }
+  #forge .forge-detail { max-height: 19dvh; overflow-y: auto; scrollbar-width: thin; }
+  #forge .forge-weapons { max-height: 36dvh; }
+  .forge-detail .dl { font-size: .88rem; line-height: 1.55; }
+}

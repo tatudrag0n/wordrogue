@@ -5,12 +5,12 @@
 // ============================================================================
 
 import { TAU, clamp, lerp, dist2 } from '../core/util.js';
-import { ELEMENTS, blendElementPalette } from '../data/words.js?v=2.91';
-import { FUSION_PALETTES } from '../data/fusion.js?v=2.91';
-import { KIND_GLYPH } from '../data/weapons.js?v=2.91';
-import { motionPose, crescentGeom, wrapAngle } from '../game/motions.js?v=2.91';
-import { initialQuality, decideQuality, effectiveDpr, particleCapFor, decorFor, decalCapFor, lightBudgetFor } from '../core/quality.js?v=2.91';
-import { groundMaterialFor, materialDetailFor, materialSeedFor, generateGroundTexture, inkPlan } from './materials.js?v=2.91';
+import { ELEMENTS, blendElementPalette } from '../data/words.js?v=2.92';
+import { FUSION_PALETTES } from '../data/fusion.js?v=2.92';
+import { KIND_GLYPH } from '../data/weapons.js?v=2.92';
+import { motionPose, crescentGeom, wrapAngle } from '../game/motions.js?v=2.92';
+import { initialQuality, decideQuality, effectiveDpr, particleCapFor, decorFor, decalCapFor, lightBudgetFor } from '../core/quality.js?v=2.92';
+import { groundMaterialFor, materialDetailFor, materialSeedFor, generateGroundTexture, inkPlan } from './materials.js?v=2.92';
 
 const NO_GHOSTS = [];
 
@@ -51,34 +51,34 @@ export class Renderer {
     if (typeof Image !== 'undefined') {
       const img = new Image();
       img.onload = () => { this._heroImg = img; };
-      img.src = 'assets/hero.webp?v=2.91';
+      img.src = 'assets/hero.webp?v=2.92';
       const wimg = new Image();
       wimg.onload = () => { this._weaponImg = wimg; };
-      wimg.src = 'assets/weapons.webp?v=2.91';
+      wimg.src = 'assets/weapons.webp?v=2.92';
       const rimg = new Image();
       rimg.onload = () => { this._heroRunImg = rimg; };
-      rimg.src = 'assets/hero-run.webp?v=2.91';
+      rimg.src = 'assets/hero-run.webp?v=2.92';
       const aimg = new Image();
       aimg.onload = () => { this._heroAttackImg = aimg; };
-      aimg.src = 'assets/hero-attack.webp?v=2.91';
+      aimg.src = 'assets/hero-attack.webp?v=2.92';
       const eimg = new Image();
       eimg.onload = () => { this._enemyImg = eimg; };
-      eimg.src = 'assets/enemies.webp?v=2.91';
+      eimg.src = 'assets/enemies.webp?v=2.92';
       const eimg2 = new Image();
       eimg2.onload = () => { this._enemyImg2 = eimg2; };
-      eimg2.src = 'assets/enemies2.webp?v=2.91';
+      eimg2.src = 'assets/enemies2.webp?v=2.92';
       const bimg = new Image();
       bimg.onload = () => { this._bossImg = bimg; };
-      bimg.src = 'assets/bosses.webp?v=2.91';
+      bimg.src = 'assets/bosses.webp?v=2.92';
       const fbimg = new Image();
       fbimg.onload = () => { this._finalBossImg = fbimg; };
-      fbimg.src = 'assets/finalbosses.webp?v=2.91';
+      fbimg.src = 'assets/finalbosses.webp?v=2.92';
       this._heroSheets = {};
       for (const [key, file] of [['back', 'hero-attack-back'], ['side', 'hero-attack-side'],
         ['thrust', 'hero-thrust'], ['ranged', 'hero-ranged'], ['heavy', 'hero-heavy'], ['whip', 'hero-whip'], ['claw', 'hero-claw'], ['tool', 'hero-tool'], ['staff', 'hero-staff']]) {
         const im = new Image();
         im.onload = () => { this._heroSheets[key] = im; };
-        im.src = 'assets/' + file + '.webp?v=2.91';
+        im.src = 'assets/' + file + '.webp?v=2.92';
       }
     }
     this.resize();

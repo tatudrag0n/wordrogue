@@ -17,15 +17,15 @@
 import {
   RAW_TABLES, TAIL_UNMODIFIABLE, WEAPON_WORDS, WEAPON_WORD_SET, isWeaponWord,
   SHAPE_WORDS, isShapeWord,
-} from './words.core.js?v=2.89';
-import { CATEGORIES, ELEMENTS, elementPalette, blendElementPalette } from './words.core.js?v=2.89';
+} from './words.core.js?v=2.90';
+import { CATEGORIES, ELEMENTS, elementPalette, blendElementPalette } from './words.core.js?v=2.90';
 import { PHRASE_BONUS } from './words.phrase.js';
 import {
   checkConnectors, checkTailModifier, CONNECTORS, CONNECT_ORDER, POS,
   PREDICATE_CONNECTORS, isAdnominal, isConnector, formAfter,
 } from './words.connect.js';
 import { poolOfText, posOfText } from './words.pool.js';
-import { rankMul } from './ranks.js?v=2.89';
+import { rankMul } from './ranks.js?v=2.90';
 
 export {
   CATEGORIES, ELEMENTS, elementPalette, blendElementPalette, PHRASE_BONUS, CONNECTORS, CONNECT_ORDER, POS,
@@ -448,6 +448,7 @@ export function evaluate(words, opt = {}) {
     predicated: false,
     element: 'none',
     subElement: null,
+    elements: [],
     fx: {},
     idiom: null,
     phraseBonus: 0,
@@ -654,6 +655,7 @@ export function evaluate(words, opt = {}) {
   // 決定には一切使わない (「聖なる炎」の見た目を複合にするためだけの情報)。
   let element = 'none';
   let subElement = null;
+  let elements = [];
   {
     const order = new Map();
     let oi = 0;
@@ -665,6 +667,9 @@ export function evaluate(words, opt = {}) {
       .sort((a, b) => (b[1] - a[1]) || ((order.get(a[0]) ?? 99) - (order.get(b[0]) ?? 99)));
     if (ranked.length) element = ranked[0][0];
     if (ranked.length > 1) subElement = ranked[1][0];
+    // 文に現れた属性は全部。主・副だけでなく、3つ目以降も性質として付く
+    // (「雷燃える氷」は雷の連鎖も燃の炎上も氷の凍結も持つ)。
+    elements = [...order.keys()];
   }
 
   // 熟語 (合成語) ボーナス。文面中の重ならない熟語 **すべて** に乗る。
@@ -1005,6 +1010,7 @@ export function evaluate(words, opt = {}) {
     gradeInfo: GRADES[grade],
     element,
     subElement,
+    elements,
     fx,
     idiom,
     idioms,

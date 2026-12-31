@@ -5,12 +5,12 @@
 // ============================================================================
 
 import { TAU, clamp, lerp, dist2 } from '../core/util.js';
-import { ELEMENTS, blendElementPalette } from '../data/words.js?v=2.89';
-import { FUSION_PALETTES } from '../data/fusion.js?v=2.89';
-import { KIND_GLYPH } from '../data/weapons.js?v=2.89';
-import { motionPose, crescentGeom, wrapAngle } from '../game/motions.js?v=2.89';
-import { initialQuality, decideQuality, effectiveDpr, particleCapFor, decorFor, decalCapFor, lightBudgetFor } from '../core/quality.js?v=2.89';
-import { groundMaterialFor, materialDetailFor, materialSeedFor, generateGroundTexture, inkPlan } from './materials.js?v=2.89';
+import { ELEMENTS, blendElementPalette } from '../data/words.js?v=2.90';
+import { FUSION_PALETTES } from '../data/fusion.js?v=2.90';
+import { KIND_GLYPH } from '../data/weapons.js?v=2.90';
+import { motionPose, crescentGeom, wrapAngle } from '../game/motions.js?v=2.90';
+import { initialQuality, decideQuality, effectiveDpr, particleCapFor, decorFor, decalCapFor, lightBudgetFor } from '../core/quality.js?v=2.90';
+import { groundMaterialFor, materialDetailFor, materialSeedFor, generateGroundTexture, inkPlan } from './materials.js?v=2.90';
 
 const NO_GHOSTS = [];
 
@@ -51,34 +51,34 @@ export class Renderer {
     if (typeof Image !== 'undefined') {
       const img = new Image();
       img.onload = () => { this._heroImg = img; };
-      img.src = 'assets/hero.webp?v=2.89';
+      img.src = 'assets/hero.webp?v=2.90';
       const wimg = new Image();
       wimg.onload = () => { this._weaponImg = wimg; };
-      wimg.src = 'assets/weapons.webp?v=2.89';
+      wimg.src = 'assets/weapons.webp?v=2.90';
       const rimg = new Image();
       rimg.onload = () => { this._heroRunImg = rimg; };
-      rimg.src = 'assets/hero-run.webp?v=2.89';
+      rimg.src = 'assets/hero-run.webp?v=2.90';
       const aimg = new Image();
       aimg.onload = () => { this._heroAttackImg = aimg; };
-      aimg.src = 'assets/hero-attack.webp?v=2.89';
+      aimg.src = 'assets/hero-attack.webp?v=2.90';
       const eimg = new Image();
       eimg.onload = () => { this._enemyImg = eimg; };
-      eimg.src = 'assets/enemies.webp?v=2.89';
+      eimg.src = 'assets/enemies.webp?v=2.90';
       const eimg2 = new Image();
       eimg2.onload = () => { this._enemyImg2 = eimg2; };
-      eimg2.src = 'assets/enemies2.webp?v=2.89';
+      eimg2.src = 'assets/enemies2.webp?v=2.90';
       const bimg = new Image();
       bimg.onload = () => { this._bossImg = bimg; };
-      bimg.src = 'assets/bosses.webp?v=2.89';
+      bimg.src = 'assets/bosses.webp?v=2.90';
       const fbimg = new Image();
       fbimg.onload = () => { this._finalBossImg = fbimg; };
-      fbimg.src = 'assets/finalbosses.webp?v=2.89';
+      fbimg.src = 'assets/finalbosses.webp?v=2.90';
       this._heroSheets = {};
       for (const [key, file] of [['back', 'hero-attack-back'], ['side', 'hero-attack-side'],
         ['thrust', 'hero-thrust'], ['ranged', 'hero-ranged'], ['heavy', 'hero-heavy'], ['whip', 'hero-whip'], ['claw', 'hero-claw'], ['tool', 'hero-tool'], ['staff', 'hero-staff']]) {
         const im = new Image();
         im.onload = () => { this._heroSheets[key] = im; };
-        im.src = 'assets/' + file + '.webp?v=2.89';
+        im.src = 'assets/' + file + '.webp?v=2.90';
       }
     }
     this.resize();
@@ -785,12 +785,14 @@ export class Renderer {
     // 常に体の上だと窮屈で、前方の敵が見えにくい。
     const lead = 18;
     const tx = p.x - vw / 2 + Math.cos(p.faceVis) * lead;
-    const ty = p.y - vh / 2 + Math.sin(p.faceVis) * lead;
+    // 上部HUD+武器カードぶん、自機を画面中央より下に置く (カード裏に隠れない)。
+    const topInset = Math.min(150, this.h * 0.17) / z;
+    const ty = p.y - vh / 2 - topInset + Math.sin(p.faceVis) * lead;
     if (this._camBX == null) { this._camBX = tx; this._camBY = ty; }
     this._camBX += (tx - this._camBX) * 0.28;
     this._camBY += (ty - this._camBY) * 0.28;
     this._camBX = clampCam(this._camBX, a.w, vw);
-    this._camBY = clampCam(this._camBY, a.h, vh);
+    this._camBY = clampCam(this._camBY, a.h, vh, topInset);
     this.camX = this._camBX + sx;
     this.camY = this._camBY + sy;
 
@@ -3591,7 +3593,7 @@ export class Renderer {
 
     const g = this.ctx;
     const text = e.words.join('');
-    const size = e.boss ? 23 : e.midBoss ? 20 : 17;
+    const size = e.boss ? 19 : e.midBoss ? 16 : 13;
     const font = (px) => `800 ${px}px "Hiragino Sans", "Noto Sans JP", system-ui, sans-serif`;
     g.save();
 
@@ -3606,11 +3608,11 @@ export class Renderer {
       g.globalAlpha = 1;
     }
 
-    const padX = size * 0.62;
-    const padY = size * 0.38;
+    const padX = size * 0.34;
+    const padY = size * 0.2;
     const tw = Math.max(size + padX * 2, text.length * size * 1.02 + padX * 2);
     const th = size + padY * 2;
-    let tagY = e.y - e.r - 18 - th / 2;
+    let tagY = e.y - e.r - 10 - th / 2;
     // 札がプレイヤーの体に重なると、自機が見えなくなる。そのときは
     // 敵の下側へ回す (糸は下向きにつなぎ直す)。
     const pl = run.player;
@@ -3618,7 +3620,7 @@ export class Renderer {
       && Math.abs(pl.y - cy) < th / 2 + pl.r + 4;
     let belowTag = false;
     if (coversPlayer(tagY)) {
-      const below = e.y + e.r + 18 + th / 2;
+      const below = e.y + e.r + 10 + th / 2;
       if (!coversPlayer(below)) { tagY = below; belowTag = true; }
     }
     const tilt = Math.sin(e.uid * 1.7) * 0.045
@@ -3634,15 +3636,16 @@ export class Renderer {
 
     // すでに置いた札と重なるなら、この札は省く (重なった文は読めない)。
     // ボスと中ボスは、重なっても必ず見せる。
-    const rect = { x: tagX - tw / 2 - 2, y: tagY - th / 2 - 2, w: tw + 4, h: th + 4 };
+    // 重なったら上へずらして逃がす。2段ずらしても重なる札だけ省く。
+    let rect = { x: tagX - tw / 2 - 2, y: tagY - th / 2 - 2, w: tw + 4, h: th + 4 };
     if (!e.boss && !e.midBoss) {
-      for (const r of this._tagRects || []) {
-        if (rect.x < r.x + r.w && rect.x + rect.w > r.x
-          && rect.y < r.y + r.h && rect.y + rect.h > r.y) {
-          g.restore();
-          return false;
-        }
+      const hits = (rc) => (this._tagRects || []).some((r) =>
+        rc.x < r.x + r.w && rc.x + rc.w > r.x && rc.y < r.y + r.h && rc.y + rc.h > r.y);
+      for (let i = 0; i < 2 && hits(rect); i++) {
+        tagY -= th + 3;
+        rect = { ...rect, y: tagY - th / 2 - 2 };
       }
+      if (hits(rect)) { g.restore(); return false; }
     }
     if (!this._tagRects) this._tagRects = [];
     this._tagRects.push(rect);
@@ -7377,9 +7380,9 @@ function zoomFor(w, h) {
 }
 
 /** カメラを庭の内側に留める。庭が画面より小さければ庭を中央に見せる。 */
-function clampCam(v, span, view) {
-  if (span <= view) return (span - view) / 2;
-  return clamp(v, -span / 2, span / 2 - view);
+function clampCam(v, span, view, topPad = 0) {
+  if (span <= view) return (span - view) / 2 - topPad;
+  return clamp(v, -span / 2 - topPad, span / 2 - view);
 }
 
 /** 2 色を混ぜる (#rrggbb)。庭の外の闇も壁の色も、その場でここからつくる。 */

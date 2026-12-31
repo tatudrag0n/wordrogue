@@ -14,9 +14,9 @@
 // 武器語が文に無いときは、その武器の既定の型を使う。
 // ============================================================================
 
-import { WEAPONS, baseStatsForLevel, lookupDef, ELEMENT_KIND, WORD_KIND, FORM_SHAPE, KIND_SHAPE, BASIC_WEAPONS, SPECIAL_SHAPE, ELEMENT_SHAPE, VERB_SHAPE, VERB_SLASH_STYLE, COMPOUND_WEAPON_KINDS, COMPOSE_KINDS, COMPOSE_PAIRS, SUB_ACTION_MUL } from '../data/weapons.js?v=2.89';
-import { evaluate, makeWord, ELEMENTS, WORDS, GRADES, PHRASE_BONUS, inCompoundSpan, isShapeWord } from '../data/words.js?v=2.89';
-import { fusionOf } from '../data/fusion.js?v=2.89';
+import { WEAPONS, baseStatsForLevel, lookupDef, ELEMENT_KIND, WORD_KIND, FORM_SHAPE, KIND_SHAPE, BASIC_WEAPONS, SPECIAL_SHAPE, ELEMENT_SHAPE, VERB_SHAPE, VERB_SLASH_STYLE, COMPOUND_WEAPON_KINDS, COMPOSE_KINDS, COMPOSE_PAIRS, SUB_ACTION_MUL } from '../data/weapons.js?v=2.90';
+import { evaluate, makeWord, ELEMENTS, WORDS, GRADES, PHRASE_BONUS, inCompoundSpan, isShapeWord } from '../data/words.js?v=2.90';
+import { fusionOf } from '../data/fusion.js?v=2.90';
 import { clamp } from '../core/util.js';
 import { Sentence, MAX_SENTENCE_LEN } from './sentence.js';
 
@@ -422,6 +422,9 @@ export class WeaponInst {
     // 威力・状態異常・主属性の決定には使わない (blendElementPalette 参照)。
     const subEl = (e.element !== 'none' && e.subElement && e.subElement !== effEl)
       ? e.subElement : null;
+    // 文中の属性は全部性質として付く。主属性だけでなく副・3つ目以降も
+    // 戦闘の挙動 (elementBehavior) とタグ表示に使う。
+    const allEls = [...new Set([...(e.elements || []), ...(effEl !== 'none' ? [effEl] : [])])];
     // 属性融合。主・副の両属性が文の中に実在し、定義済みのペアのときだけ
     // 発動する。定義の無いペアは従来どおり色ブレンドだけに落ちる。
     const fusionDef = subEl ? fusionOf(effEl, subEl) : null;
@@ -443,6 +446,7 @@ export class WeaponInst {
       element: effEl,
       elementInfo: ELEMENTS[effEl] || ELEMENTS.none,
       subElement: subEl,
+      elements: allEls,
       subElementInfo: subEl ? (ELEMENTS[subEl] || ELEMENTS.none) : null,
       fusion: fusionDef ? { id: fusionDef.id, name: fusionDef.name, a: effEl, b: subEl } : null,
       compose,
@@ -537,6 +541,7 @@ export class WeaponInst {
     st.el = effEl;
     // 副属性も描画用に stats へ載せる (弾・斬撃・輪が b.st / s.st から拾う)。
     st.elSub = subEl;
+    st.els = allEls;
     // 描画用の形。
     st.shape = shape;
     st.kind = kind;

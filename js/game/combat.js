@@ -7,9 +7,9 @@
 
 import { TAU, clamp, dist2, rng } from '../core/util.js';
 import { makeBullet, makeField, ensureHitSet, hitsEnemy, cutEnemyWords, applyKnock } from './entities.js';
-import { ELEMENTS, elementPalette } from '../data/words.js?v=2.89';
-import { VERB_SLASH_STYLE, KIND_SHAPE, SUB_ACTION_MUL, SUB_ACTION_DELAY } from '../data/weapons.js?v=2.89';
-import { startWeaponMotion, syncMotionShape } from './motions.js?v=2.89';
+import { ELEMENTS, elementPalette } from '../data/words.js?v=2.90';
+import { VERB_SLASH_STYLE, KIND_SHAPE, SUB_ACTION_MUL, SUB_ACTION_DELAY } from '../data/weapons.js?v=2.90';
+import { startWeaponMotion, syncMotionShape } from './motions.js?v=2.90';
 
 /** 秒間あたりの攻撃回数からクールダウンを計算。 */
 const cdOf = (rate) => 1 / Math.max(0.05, rate);
@@ -285,7 +285,12 @@ export function fireWeapon(run, wi, res) {
 
   run.audio.suppress = true;
   try { dispatchKind(run, wi, st, aim, kind, el, elInfo); } finally { run.audio.suppress = false; }
-  elementBehavior(run, wi, st, aim, kind, el, elInfo);
+  // 文中の属性は全部発動する (主属性だけでなく副・3つ目以降も)。
+  // 「雷燃える氷」なら落雷連鎖・炎柱・凍結が全部見える。
+  const els = [...new Set([...((st.els && st.els.length) ? st.els : [el]),
+    ...(st.burn > 0 ? ['fire'] : []), ...(st.poison > 0 ? ['poison'] : []),
+    ...(st.freeze > 0 ? ['ice'] : []), ...(st.shock > 0 ? ['thunder'] : [])])];
+  for (const e2 of els) elementBehavior(run, wi, st, aim, kind, e2, ELEMENTS[e2] || elInfo);
 
   // 属性融合。主攻撃のあと、融合した振る舞いが続く (蒸気の雲・爆発・
   // 広がる感電・炎や冷気の場)。融合の定義は data/fusion.js、主攻撃側の

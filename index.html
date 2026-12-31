@@ -25,8 +25,8 @@
   "offers": {"@type": "Offer", "price": "0", "priceCurrency": "JPY"}
 }
 </script>
-<link rel="stylesheet" href="css/style.css?v=2.89">
-<link rel="stylesheet" href="css/uiux.css?v=2.89">
+<link rel="stylesheet" href="css/style.css?v=2.90">
+<link rel="stylesheet" href="css/uiux.css?v=2.90">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>刀</text></svg>">
 <link rel="apple-touch-icon" href="assets/logo-180.png">
 
@@ -154,7 +154,7 @@
         <div class="hud-btns">
           <button class="btn btn-icon" id="btnForge" title="言葉鍛冶 (Q)" aria-label="言葉鍛冶をひらく">語</button>
           <button class="btn btn-icon" id="btnDictInGame" title="辞書を開く" aria-label="辞書をひらく">辞</button>
-          <button class="btn btn-icon" id="btnPause" title="一時停止 (Esc)" aria-label="一時停止">❚❚</button>
+          <button class="btn btn-icon" id="btnPause" title="一時停止 (Esc)" aria-label="一時停止"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg></button>
         </div>
       </div>
     </div>
@@ -237,7 +237,7 @@
         </p>
         <button class="btn btn-close btn-help" id="btnForgeHelp" type="button"
           title="使い方" aria-label="使い方">?</button>
-        <button class="btn btn-close" id="forgeClose" title="閉じる (Q / Esc)">✕</button>
+        <button class="btn btn-close" id="forgeClose" title="閉じる (Q / Esc)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
       </header>
 
       <div class="forge-body">
@@ -287,7 +287,7 @@
       <div class="home-stage" aria-hidden="true">
         <span class="home-kanji">言</span>
         <span class="home-slash"></span>
-        <img class="home-hero" src="assets/hero.webp?v=2.89" alt="">
+        <img class="home-hero" src="assets/hero.webp?v=2.90" alt="">
         <span class="home-vertical">言葉で、世界を斬る</span>
       </div>
       <h1 class="title-main" aria-label="Wordrogue ワードローグ">WORDROGUE</h1>
@@ -324,7 +324,7 @@
         <div><b id="recBroken">0</b><span>文を崩した数</span></div>
       </div>
 
-      <div class="title-version">Ver. 2.89</div>
+      <div class="title-version">Ver. 2.90</div>
       <p class="title-credits">Mifron ・ キャラクターと背景のイラストはAI生成</p>
     </div>
   </div>
@@ -334,7 +334,7 @@
     <div class="panel panel-stages">
       <header class="panel-head">
         <h2>ステージ選択</h2>
-        <button class="btn btn-close" data-close="stages">✕</button>
+        <button class="btn btn-close" data-close="stages"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
       </header>
       <div class="stage-list" id="stageList"></div>
     </div>
@@ -346,7 +346,7 @@
       <header class="panel-head">
         <h2 id="storyTitle">物語</h2>
         <p class="panel-sub" id="storyChapter"></p>
-        <button class="btn btn-close" id="storyClose" type="button" title="閉じる">✕</button>
+        <button class="btn btn-close" id="storyClose" type="button" title="閉じる"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
       </header>
       <div class="story-scene" id="storyScene"><img src="assets/story-key.webp" alt="" /></div>
       <div class="story-body" id="storyBody"></div>
@@ -408,7 +408,7 @@
     <div class="panel panel-rank">
       <header class="panel-head">
         <h2>ランキング</h2>
-        <button class="btn btn-close" data-close="rank">✕</button>
+        <button class="btn btn-close" data-close="rank"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
       </header>
       <div class="rank-tools">
         <div class="rank-tabs" id="rankTabs"></div>
@@ -429,7 +429,7 @@
       <header class="panel-head">
         <h2>遊び方</h2>
         <p class="panel-sub">読みたい節だけ開けます。要点はチュートリアルに。</p>
-        <button class="btn btn-close" data-close="howto">✕</button>
+        <button class="btn btn-close" data-close="howto"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
       </header>
       <div class="howto-body">
       <details class="howto-sec" open>
@@ -832,7 +832,7 @@
       <header class="panel-head">
         <h2>チュートリアル</h2>
         <span class="muted" id="tutStep">1 / 7</span>
-        <button class="btn btn-close" data-close="tutorial" title="とじる">✕</button>
+        <button class="btn btn-close" data-close="tutorial" title="とじる"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
       </header>
       <div class="tut-steps">
         <section class="tut-step is-on" data-step="0">
@@ -916,7 +916,7 @@
         <p class="panel-sub">言葉くじで語を増やし、持ち込む語を選ぶ。</p>
         <button class="btn btn-close btn-help" data-help="words" type="button"
           title="使い方" aria-label="使い方">?</button>
-        <button class="btn btn-close" data-close="words">✕</button>
+        <button class="btn btn-close" data-close="words"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
       </header>
 
       <div class="archive-ink">
@@ -962,7 +962,7 @@
         <p class="panel-sub">語を部位に入れて、体そのものを強くする。</p>
         <button class="btn btn-close btn-help" data-help="grow" type="button"
           title="使い方" aria-label="使い方">?</button>
-        <button class="btn btn-close" data-close="grow">✕</button>
+        <button class="btn btn-close" data-close="grow"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
       </header>
 
       <div class="archive-ink">
@@ -1011,7 +1011,7 @@
     <!-- おみくじを引いて札を開く言葉くじ演出。 -->
     <div class="gacha-veil" id="gachaVeil" hidden>
       <div class="gacha-box" role="dialog" aria-modal="true" aria-labelledby="gachaKicker">
-        <button class="gacha-x" id="gachaX" type="button" aria-label="とじる">✕</button>
+        <button class="gacha-x" id="gachaX" type="button" aria-label="とじる"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
         <p class="gacha-kicker" id="gachaKicker">言葉くじ</p>
 
         <div class="gacha-stage">
@@ -1043,7 +1043,7 @@
     <div class="panel dev-panel" role="dialog" aria-modal="true" aria-labelledby="devTitle">
       <header class="panel-head">
         <h2 id="devTitle">開発者モード</h2>
-        <button class="btn btn-close" id="devClose" type="button" aria-label="閉じる">✕</button>
+        <button class="btn btn-close" id="devClose" type="button" aria-label="閉じる"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
       </header>
       <p class="muted">このモードは現在のセッション中だけ有効です。</p>
       <div class="dev-actions">
@@ -1068,7 +1068,7 @@
         <p class="panel-sub">ことばの意味と効果を調べる。開いている間は時間が止まる。</p>
         <button class="btn btn-close btn-help" data-help="dict" type="button"
           title="使い方" aria-label="使い方">?</button>
-        <button class="btn btn-close" data-close="dict">✕</button>
+        <button class="btn btn-close" data-close="dict"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
       </header>
 
       <div class="dict-bar">
@@ -1086,7 +1086,7 @@
     <div class="panel panel-settings">
       <header class="panel-head">
         <h2>設定</h2>
-        <button class="btn btn-close" data-close="settings">✕</button>
+        <button class="btn btn-close" data-close="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
       </header>
       <div class="settings-body">
         <label class="set-row">
@@ -1149,7 +1149,7 @@
       <header class="panel-head">
         <h2 id="tabHelpTitle">使い方</h2>
         <p class="panel-sub" id="tabHelpLead"></p>
-        <button class="btn btn-close" id="tabHelpClose" type="button" title="閉じる">✕</button>
+        <button class="btn btn-close" id="tabHelpClose" type="button" title="閉じる"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
       </header>
       <ul class="tip-list" id="tabHelpBody"></ul>
       <footer class="panel-foot">
@@ -1180,7 +1180,7 @@ document.addEventListener('wheel', (e) => { if (e.ctrlKey) e.preventDefault(); }
 document.documentElement.addEventListener('touchmove', (e) => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
 document.addEventListener('contextmenu', (e) => { if (e.target?.closest?.('.sen-word, .pword, .sen-conn')) e.preventDefault(); }, false);
 </script>
-<script type="module" src="js/main.js?v=2.89"></script>
+<script type="module" src="js/main.js?v=2.90"></script>
 <!-- Cloudflare Web Analytics（公開先だけで読み込む。localhost の開発・テストでは送らない） -->
 <script>
 if (!/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)) {

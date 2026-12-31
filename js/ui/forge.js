@@ -18,10 +18,10 @@
 import { $, el, clear } from '../core/util.js';
 import {
   WORDS, CATEGORIES, CONNECTOR_LIST, possibleCompounds, evaluate, makeWord,
-} from '../data/words.js?v=2.89';
+} from '../data/words.js?v=2.90';
 import { rankIndex } from '../data/ranks.js';
 import { CONNECTORS, CONNECT_ORDER } from '../data/words.connect.js';
-import { KIND_LABEL, WEAPON_MAX } from '../data/weapons.js?v=2.89';
+import { KIND_LABEL, WEAPON_MAX } from '../data/weapons.js?v=2.90';
 import { FX_LABEL, PS_LABEL } from './labels.js';
 import { SenPad } from './senpad.js';
 
@@ -541,7 +541,7 @@ export class Forge extends SenPad {
       const head = el('div', { class: 'wrow-head' },
         // 武器名 (文面) は語の並びそのものなので、ここでは表示しない (要求)。
         el('span', { class: 'wrow-kind' }, KIND_LABEL[res.kind] || res.kind),
-        wi.def.trait ? el('span', { class: 'wrow-kind', title: wi.def.traitDesc || '' }, wi.def.trait) : null,
+        (wi.def.trait && wi.def.trait !== (KIND_LABEL[res.kind] || res.kind)) ? el('span', { class: 'wrow-kind', title: wi.def.traitDesc || '' }, wi.def.trait) : null,
         el('span', { class: 'wrow-lv' }, `${wi.sentence.len} / ${wi.sentence.maxLen} 文字`),
         res.tail
           ? el('span', { class: 'wrow-kind' }, res.special ? `特殊武器 ${res.tail}` : `武器語 ${res.tail}`)
@@ -595,20 +595,32 @@ export class Forge extends SenPad {
         idiomIdx: this.idiomWordIndices(wi.sentence, res.evalResult),
         idiomName: res.evalResult.idiom?.name || '',
       }));
-      row.append(this.renderStats(res));
+      row.append(this.renderStats(res, wi));
       list.append(row);
     }
     if (anyBorn) { this.opt.audio?.phrase?.(); }
     this._idiomPrimed = true;
   }
 
-  renderStats(res) {
+  renderStats(res, wi) {
     // 詳細は1行に圧縮する。格は見出しとスタンプ、特性は見出しチップにあるので
     // ここは威力と攻撃間隔だけ。自然さの内訳や0の値は出さない。
     const wrap = el('div', { class: 'wrow-stats' });
     if (!res.active) return wrap;
     const st = res.stats || {};
     if (st.dmg) wrap.append(el('span', { class: 'stat up' }, `威力 ${Math.round(st.dmg)}`));
+    // 文中の属性・動詞の性質は全部タグに出す (雷弓=連鎖、雷燃える氷=連鎖+炎上+凍結)。
+    const EL_TAG = { thunder: '連鎖', fire: '炎上', ice: '凍結', wind: '押し出し', water: '押し波', dark: '吸い込み', light: '光柱', poison: '毒霧', earth: '衝撃波', steel: '鉄片', blood: '吸血', nature: '減速場', gold: '跳弾' };
+    const tags = new Set();
+    for (const e2 of (res.elements || [])) if (EL_TAG[e2]) tags.add(EL_TAG[e2]);
+    if (st.burn > 0) tags.add('炎上');
+    if (st.poison > 0) tags.add('毒');
+    if (st.freeze > 0) tags.add('凍結');
+    else if (st.chill > 0 && !tags.has('凍結')) tags.add('減速');
+    if (st.shock > 0) tags.add('感電');
+    if (st.chain > 0) tags.add('連鎖');
+    if (st.pierce > 0 && (KIND_LABEL[res.kind] || '') !== '貫通' && (wi?.def?.trait || '') !== '貫通') tags.add(`貫通${Math.round(st.pierce)}`);
+    for (const t of tags) wrap.append(el('span', { class: 'stat prop' }, t));
     if (st.rate) wrap.append(el('span', { class: 'stat' }, `攻撃間隔 ${(1 / st.rate).toFixed(1)}秒`));
     if (res.fusion) wrap.append(el('span', { class: 'stat fusion' }, `融合 ${res.fusion.name}`));
     if (res.compose) {

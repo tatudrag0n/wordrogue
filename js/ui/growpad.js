@@ -12,7 +12,7 @@
 // ============================================================================
 
 import { el, clear } from '../core/util.js';
-import { WORDS, CATEGORIES } from '../data/words.js?v=3.02';
+import { WORDS, CATEGORIES } from '../data/words.js?v=3.03';
 import { PART_MAX_LEN, PARTS } from '../core/save.js';
 import { makePartSentence, evaluatePart } from '../game/parts.js';
 import {

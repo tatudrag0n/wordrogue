@@ -14,9 +14,9 @@
 // 武器語が文に無いときは、その武器の既定の型を使う。
 // ============================================================================
 
-import { WEAPONS, baseStatsForLevel, lookupDef, ELEMENT_KIND, WORD_KIND, FORM_SHAPE, KIND_SHAPE, BASIC_WEAPONS, SPECIAL_SHAPE, ELEMENT_SHAPE, VERB_SHAPE, VERB_SLASH_STYLE, COMPOUND_WEAPON_KINDS, COMPOSE_KINDS, COMPOSE_PAIRS, SUB_ACTION_MUL } from '../data/weapons.js?v=3.02';
-import { evaluate, makeWord, ELEMENTS, WORDS, GRADES, PHRASE_BONUS, inCompoundSpan, isShapeWord } from '../data/words.js?v=3.02';
-import { fusionOf } from '../data/fusion.js?v=3.02';
+import { WEAPONS, baseStatsForLevel, lookupDef, ELEMENT_KIND, WORD_KIND, FORM_SHAPE, KIND_SHAPE, BASIC_WEAPONS, SPECIAL_SHAPE, ELEMENT_SHAPE, VERB_SHAPE, VERB_SLASH_STYLE, COMPOUND_WEAPON_KINDS, COMPOSE_KINDS, COMPOSE_PAIRS, SUB_ACTION_MUL } from '../data/weapons.js?v=3.03';
+import { evaluate, makeWord, ELEMENTS, WORDS, GRADES, PHRASE_BONUS, inCompoundSpan, isShapeWord } from '../data/words.js?v=3.03';
+import { fusionOf } from '../data/fusion.js?v=3.03';
 import { clamp } from '../core/util.js';
 import { Sentence, MAX_SENTENCE_LEN } from './sentence.js';
 
@@ -428,19 +428,30 @@ export class WeaponInst {
     // 属性融合。主・副の両属性が文の中に実在し、定義済みのペアのときだけ
     // 発動する。定義の無いペアは従来どおり色ブレンドだけに落ちる。
     const fusionDef = subEl ? fusionOf(effEl, subEl) : null;
+    // 武器になるのは、武器語 (剣・銃・鋏…) がある文、熟語武器、
+    // 属性語・現象語に攻撃できる動詞の述語が付いた特殊武器、
+    // そして開始時から持っている固定武器だけ。
+    // 「斬燃」のように武器名詞の無い文は、文法が通っても武器にならない。
+    // 既存の成立文の扱い: 貫く風・雷燃える氷 (属性+動詞述語) は特殊武器として
+    // そのまま成立。魂水・鉄鉄 (属性だけで動詞なし) は設計どおり動詞待ちになる。
+    const hasHead = !!this.tail || special || !!compHit || !this.def.isForm;
     // 属性語を頭にした文は、動詞が無くても不成文ではない。ただ撃てない。
-    const pending = e.valid && this.pendingSpecialVerb(e);
-    const active = e.valid && !pending;
+    const pending = e.valid && !hasHead && !!this.specialTail && !verb;
+    const noWeapon = e.valid && !hasHead && !pending;
+    const active = e.valid && hasHead;
 
     const out = {
       active,
       valid: e.valid,
       pending,
-      reason: pending ? 'nov' : e.reason,
+      reason: pending ? 'nov' : noWeapon ? 'noweapon' : e.reason,
       reasonText: pending
-        ? `動詞が無いので「${this.def.name}」はまだ武器になっていない。`
-          + '斬・燃・貫…に述語 (〜る・〜られた) を付けて、火を点けること。'
-        : e.reasonText,
+        ? '動詞が無いのでまだ武器になっていない。'
+          + '属性語・現象語に攻撃できる動詞の述語 (斬る・燃える・貫く等) を付けること。'
+        : noWeapon
+          ? '武器語がないので武器にならない。'
+            + '武器語 (剣・銃・鋏等) を入れるか、属性語・現象語に動詞を付けること。'
+          : e.reasonText,
       grade: e.grade,
       gradeInfo: e.gradeInfo,
       element: effEl,

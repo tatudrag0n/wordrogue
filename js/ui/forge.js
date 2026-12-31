@@ -17,12 +17,12 @@
 
 import { $, el, clear } from '../core/util.js';
 import {
-  WORDS, CATEGORIES, CONNECTOR_LIST, possibleCompounds, evaluate, makeWord,
-} from '../data/words.js?v=3.02';
+  WORDS, CATEGORIES, CONNECTOR_LIST, possibleCompounds, evaluate, makeWord, BASIC_WEAPONS,
+} from '../data/words.js?v=3.03';
 import { rankIndex } from '../data/ranks.js';
 import { CONNECTORS, CONNECT_ORDER } from '../data/words.connect.js';
-import { KIND_LABEL, WEAPON_MAX } from '../data/weapons.js?v=3.02';
-import { FX_LABEL, PS_LABEL } from './labels.js';
+import { KIND_LABEL, WEAPON_MAX } from '../data/weapons.js?v=3.03';
+import { FX_LABEL, PS_LABEL, weaponTags } from './labels.js';
 import { SenPad } from './senpad.js';
 
 const round = (v) => (Number.isInteger(v) ? v : Math.round(v * 100) / 100);
@@ -341,7 +341,9 @@ export class Forge extends SenPad {
     if (wi) {
       row.dataset.sen = String(wIdx ?? '');
       this.senDropRows.set(row, { wi, wIdx });
-      // 語を持ち上げている / 選んでいるときに、行の余白を押すと末尾へ。
+      // 語を持ち上げている / 選んでいるときに、行の余白を押すと置く。
+      // 末尾追加だと「氷の鋏」のつもりが「鋏氷」になるので、武器語の前へ入れる。
+      // 位置を選びたいときは語チップ自体をタップする (その語の前に入る)。
       // スクロールの指を拾わないよう、動いた量はタップと同じ 7px まで。
       let rowDown = null;
       row.addEventListener('pointerdown', (ev) => {
@@ -353,7 +355,14 @@ export class Forge extends SenPad {
         if (ev.target !== row || !down || this.suppressClick || this.dragFrom) return;
         if (Math.hypot(ev.clientX - down.x, ev.clientY - down.y) > Forge.DRAG_SLOP) return;
         if (!this.armed && !this.held) return;
-        this.onGapTap({ kind: 'gap', wi, wIdx, index: sen.count });
+        const placing = this.armed || this.held?.word;
+        let index = sen.count;
+        if (placing && !BASIC_WEAPONS.has(placing.text)) {
+          for (let i = sen.words.length - 1; i >= 0; i--) {
+            if (BASIC_WEAPONS.has(sen.words[i].text)) { index = i; break; }
+          }
+        }
+        this.onGapTap({ kind: 'gap', wi, wIdx, index });
       });
       row.addEventListener('pointercancel', () => { rowDown = null; });
     }
@@ -612,33 +621,7 @@ export class Forge extends SenPad {
     if (!res.active) return wrap;
     const st = res.stats || {};
     if (st.dmg) wrap.append(el('span', { class: 'stat up' }, `威力 ${Math.round(st.dmg)}`));
-    // 文中の属性・動詞の性質は全部タグに出す (雷弓=連鎖、雷燃える氷=連鎖+炎上+凍結)。
-    const EL_TAG = { thunder: '連鎖', fire: '炎上', ice: '凍結', wind: '押し出し', water: '押し波', dark: '吸い込み', light: '光柱', poison: '毒霧', earth: '衝撃波', steel: '鉄片', blood: '吸血', nature: '減速場', gold: '跳弾' };
-    const tags = new Set();
-    for (const e2 of (res.elements || [])) if (EL_TAG[e2]) tags.add(EL_TAG[e2]);
-    if (st.burn > 0) tags.add('炎上');
-    if (st.poison > 0) tags.add('毒');
-    if (st.freeze > 0) tags.add('凍結');
-    else if (st.chill > 0 && !tags.has('凍結')) tags.add('減速');
-    if (st.shock > 0) tags.add('感電');
-    if (st.chain > 0) tags.add('連鎖');
-    // 性質は全部タグに出す。付いているのに見えないと意味が伝わらない。
-    if (st.bounce > 0) tags.add('跳弾');
-    if (st.split > 0) tags.add('分裂');
-    if (st.orbit > 0) tags.add('周回');
-    if (st.homing > 0.05) tags.add('追尾');
-    if (st.explode > 0) tags.add('爆発');
-    if (st.lifesteal > 0) tags.add('吸血');
-    if (st.regen > 0) tags.add('回復');
-    if (st.shield > 0) tags.add('盾');
-    if ((res.evalResult?.fx?.armor || 0) > 0) tags.add('装甲');
-    if ((res.evalResult?.fx?.magnet || 0) > 0) tags.add('吸引');
-    if (st.knock >= 30) tags.add('撃退');
-    // 斬の語は斬撃の性質を持つ。槌斬のように形が地走りでも斬撃タグで示す。
-    const wordTexts = (wi?.sentence?.entries || []).map((e) => e.word?.text);
-    if (wordTexts.includes('斬') && res.kind !== 'slash') tags.add('斬撃');
-    if (st.pierce > 0 && (KIND_LABEL[res.kind] || '') !== '貫通' && (wi?.def?.trait || '') !== '貫通') tags.add(`貫通${Math.round(st.pierce)}`);
-    for (const t of tags) wrap.append(el('span', { class: 'stat prop' }, t));
+    for (const t of weaponTags(res, wi, KIND_LABEL)) wrap.append(el('span', { class: 'stat prop' }, t));
     if (st.rate) wrap.append(el('span', { class: 'stat' }, `攻撃間隔 ${(1 / st.rate).toFixed(1)}秒`));
     if (res.fusion) wrap.append(el('span', { class: 'stat fusion' }, `融合 ${res.fusion.name}`));
     if (res.compose) {

@@ -20,6 +20,8 @@ export class Input {
     // タッチスティック
     this.stick = { active: false, id: -1, ox: 0, oy: 0, x: 0, y: 0, dx: 0, dy: 0 };
     this.radius = 56;
+    /** ドラッグ移動を離した時刻。離した勢いのクリックでHUDボタンが誤発火しないよう使う。 */
+    this.lastDragEndAt = 0;
 
     // ダッシュボタン。タッチ端末だけ HUD が出す。
     this.touchDash = false;
@@ -83,6 +85,7 @@ export class Input {
       s.active = true;
       s.id = e.pointerId;
       s.ox = e.clientX; s.oy = e.clientY;
+      s.sx = e.clientX; s.sy = e.clientY;
       s.x = e.clientX; s.y = e.clientY;
       s.dx = 0; s.dy = 0;
       surf.classList.add('touching');
@@ -109,6 +112,11 @@ export class Input {
     const onUp = (e) => {
       const s = this.stick;
       if (s.id !== e.pointerId) return;
+      // ドラッグして離した直後のクリックは移動の終わりであって、
+      // 一時停止などのボタン操作ではない。誤発火防止に時刻を残す。
+      if (s.active && Math.hypot(e.clientX - (s.sx ?? s.ox), e.clientY - (s.sy ?? s.oy)) > 12) {
+        this.lastDragEndAt = performance.now();
+      }
       this._resetStick();
     };
     surf.addEventListener('pointerdown', onDown, { passive: false });

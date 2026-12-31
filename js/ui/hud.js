@@ -3,11 +3,11 @@
 // ============================================================================
 
 import { $, el, clear, clamp, fmtNum, fmtTime } from '../core/util.js';
-import { KIND_LABEL, canCraftFrom } from '../data/weapons.js?v=3.02';
-import { WORDS, CATEGORIES } from '../data/words.js?v=3.02';
+import { KIND_LABEL, canCraftFrom } from '../data/weapons.js?v=3.03';
+import { WORDS, CATEGORIES } from '../data/words.js?v=3.03';
 import { statRows } from '../game/stats.js';
-import { FX_LABEL, fxLine as makeFxLine } from './labels.js';
-import { hudAlert, hudNext, choicePreview } from './ux.js?v=3.02';
+import { FX_LABEL, fxLine as makeFxLine, weaponTags } from './labels.js';
+import { hudAlert, hudNext, choicePreview } from './ux.js?v=3.03';
 
 export class Hud {
   constructor() {
@@ -292,13 +292,19 @@ export class Hud {
       // 取り消し線は武器名だけ。理由文まで線が貫通すると読めなくなる。
       node.querySelector('.wchip-name').textContent = wi.title || '';
       const empty = !wi.sentence?.words?.some(Boolean);
+      // カード内は短い理由だけ。全文は鍛冶と title に出す (長いとカードが巨大化して自機を隠す)。
+      const shortReason = { noweapon: '武器語なし', nov: '動詞待ち' }[res.reason]
+        || (res.reasonText || '').split('。')[0];
       node.querySelector('.wchip-reason').textContent = res.active
         ? ''
-        : (empty ? ' — 語なし' : (wi.title ? ` — ${res.reasonText}` : res.reasonText));
+        : (empty ? ' — 語なし' : ` — ${shortReason}`);
+      // 鍛冶と同じ性質タグを出す (凍結・炎上等)。鍛冶と表示が食い違わないように。
+      const tags = res.active ? weaponTags(res, wi, KIND_LABEL)
+        .filter((t) => t !== wi.def.trait && t !== (KIND_LABEL[res.kind] || res.kind)) : [];
       node.querySelector('.wchip-meta').textContent = res.active
-        ? `${KIND_LABEL[res.kind] || res.kind}${wi.def.trait && wi.def.trait !== (KIND_LABEL[res.kind] || res.kind) ? `・${wi.def.trait}` : ''}\n威力\u00a0${Math.round(res.stats.dmg)}${wi.cd <= 0 ? '　READY' : ''}`
+        ? `${KIND_LABEL[res.kind] || res.kind}${wi.def.trait && wi.def.trait !== (KIND_LABEL[res.kind] || res.kind) ? `・${wi.def.trait}` : ''}${tags.length ? `・${tags.join('・')}` : ''}\n威力\u00a0${Math.round(res.stats.dmg)}${wi.cd <= 0 ? '　READY' : ''}`
         // 語が無い武器に「並べ替えて」はできない。案内を分ける。
-        : (empty ? '語を置く' : '不成文 — 語を足すか並べ替える');
+        : (empty ? '語を置く' : '不成文');
       node.title = res.active
         ? `${res.fullText} — ${res.gradeInfo.name} / `
           + `${KIND_LABEL[res.kind] || res.kind} / 威力 ${res.stats.dmg.toFixed(0)}`

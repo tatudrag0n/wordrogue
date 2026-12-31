@@ -5,12 +5,12 @@
 // ============================================================================
 
 import { TAU, clamp, lerp, dist2 } from '../core/util.js';
-import { ELEMENTS, blendElementPalette } from '../data/words.js?v=3.02';
-import { FUSION_PALETTES } from '../data/fusion.js?v=3.02';
-import { KIND_GLYPH } from '../data/weapons.js?v=3.02';
-import { motionPose, crescentGeom, wrapAngle } from '../game/motions.js?v=3.02';
-import { initialQuality, decideQuality, effectiveDpr, particleCapFor, decorFor, decalCapFor, lightBudgetFor } from '../core/quality.js?v=3.02';
-import { groundMaterialFor, materialDetailFor, materialSeedFor, generateGroundTexture, inkPlan } from './materials.js?v=3.02';
+import { ELEMENTS, blendElementPalette } from '../data/words.js?v=3.03';
+import { FUSION_PALETTES } from '../data/fusion.js?v=3.03';
+import { KIND_GLYPH } from '../data/weapons.js?v=3.03';
+import { motionPose, crescentGeom, wrapAngle } from '../game/motions.js?v=3.03';
+import { initialQuality, decideQuality, effectiveDpr, particleCapFor, decorFor, decalCapFor, lightBudgetFor } from '../core/quality.js?v=3.03';
+import { groundMaterialFor, materialDetailFor, materialSeedFor, generateGroundTexture, inkPlan } from './materials.js?v=3.03';
 
 const NO_GHOSTS = [];
 
@@ -51,34 +51,34 @@ export class Renderer {
     if (typeof Image !== 'undefined') {
       const img = new Image();
       img.onload = () => { this._heroImg = img; };
-      img.src = 'assets/hero.webp?v=3.02';
+      img.src = 'assets/hero.webp?v=3.03';
       const wimg = new Image();
       wimg.onload = () => { this._weaponImg = wimg; };
-      wimg.src = 'assets/weapons.webp?v=3.02';
+      wimg.src = 'assets/weapons.webp?v=3.03';
       const rimg = new Image();
       rimg.onload = () => { this._heroRunImg = rimg; };
-      rimg.src = 'assets/hero-run.webp?v=3.02';
+      rimg.src = 'assets/hero-run.webp?v=3.03';
       const aimg = new Image();
       aimg.onload = () => { this._heroAttackImg = aimg; };
-      aimg.src = 'assets/hero-attack.webp?v=3.02';
+      aimg.src = 'assets/hero-attack.webp?v=3.03';
       const eimg = new Image();
       eimg.onload = () => { this._enemyImg = eimg; };
-      eimg.src = 'assets/enemies.webp?v=3.02';
+      eimg.src = 'assets/enemies.webp?v=3.03';
       const eimg2 = new Image();
       eimg2.onload = () => { this._enemyImg2 = eimg2; };
-      eimg2.src = 'assets/enemies2.webp?v=3.02';
+      eimg2.src = 'assets/enemies2.webp?v=3.03';
       const bimg = new Image();
       bimg.onload = () => { this._bossImg = bimg; };
-      bimg.src = 'assets/bosses.webp?v=3.02';
+      bimg.src = 'assets/bosses.webp?v=3.03';
       const fbimg = new Image();
       fbimg.onload = () => { this._finalBossImg = fbimg; };
-      fbimg.src = 'assets/finalbosses.webp?v=3.02';
+      fbimg.src = 'assets/finalbosses.webp?v=3.03';
       this._heroSheets = {};
       for (const [key, file] of [['back', 'hero-attack-back'], ['side', 'hero-attack-side'],
         ['thrust', 'hero-thrust'], ['ranged', 'hero-ranged'], ['heavy', 'hero-heavy'], ['whip', 'hero-whip'], ['claw', 'hero-claw'], ['tool', 'hero-tool'], ['staff', 'hero-staff']]) {
         const im = new Image();
         im.onload = () => { this._heroSheets[key] = im; };
-        im.src = 'assets/' + file + '.webp?v=3.02';
+        im.src = 'assets/' + file + '.webp?v=3.03';
       }
     }
     this.resize();
@@ -785,15 +785,17 @@ export class Renderer {
     // 常に体の上だと窮屈で、前方の敵が見えにくい。
     const lead = 18;
     const tx = p.x - vw / 2 + Math.cos(p.faceVis) * lead;
-    // 上部HUD+武器カードぶん、自機を画面中央より下に置く (カード裏に隠れない)。
-    const topInset = Math.min(150, this.h * 0.17) / z;
+    // 上部HUD+武器カード+通知バナーぶん、自機を画面中央より下に置く (カード裏に隠れない)。
+    const topInset = Math.min(175, this.h * 0.2) / z;
     const ty = p.y - vh / 2 - topInset + Math.sin(p.faceVis) * lead;
     if (this._camBX == null) { this._camBX = tx; this._camBY = ty; }
     this._camBX += (tx - this._camBX) * 0.28;
-    this._camBY += (ty - this._camBY) * 0.28;
+    // 上へ動くときは追従を速くする。遅れると自機が武器カード帯へ潜り込む。
+    this._camBY += (ty - this._camBY) * (ty < this._camBY ? 0.45 : 0.28);
     this._camBX = clampCam(this._camBX, a.w, vw);
-    // 上端では通常の追従より余分にカメラを上げ、自機が上部HUDに隠れないようにする。
-    this._camBY = clampCam(this._camBY, a.h, vh, topInset + Math.min(115, this.h * 0.14) / z);
+    // 上端では通常の追従より余分にカメラを上げ、自機が上部HUD・武器カード・
+    // 通知バナーに隠れないようにする (立ち絵の頭まで含めて下げる)。
+    this._camBY = clampCam(this._camBY, a.h, vh, topInset + Math.min(155, this.h * 0.18) / z);
     this.camX = this._camBX + sx;
     this.camY = this._camBY + sy;
 

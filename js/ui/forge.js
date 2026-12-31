@@ -18,12 +18,12 @@
 import { $, el, clear } from '../core/util.js';
 import {
   WORDS, CATEGORIES, CONNECTOR_LIST, possibleCompounds, evaluate, makeWord,
-} from '../data/words.js?v=2.83';
+} from '../data/words.js?v=2.84';
 import { rankIndex } from '../data/ranks.js';
 import { CONNECTORS, CONNECT_ORDER } from '../data/words.connect.js';
-import { KIND_LABEL, WEAPON_MAX } from '../data/weapons.js?v=2.83';
+import { KIND_LABEL, WEAPON_MAX } from '../data/weapons.js?v=2.84';
 import { FX_LABEL, PS_LABEL } from './labels.js';
-import { keyStats } from '../game/weapon.js?v=2.83';
+import { keyStats } from '../game/weapon.js?v=2.84';
 import { SenPad } from './senpad.js';
 
 const round = (v) => (Number.isInteger(v) ? v : Math.round(v * 100) / 100);
@@ -565,7 +565,7 @@ export class Forge extends SenPad {
         row.append(el('div', { class: 'wrow-why' },
           res.pending
             ? `${res.reasonText} — まだ攻撃しません。`
-            : `${res.reasonText} — この武器は攻撃しません。語を足してください。`));
+            : `${res.reasonText} — 攻撃しません`));
       } else if (res.evalResult.idiom) {
         row.append(el('div', { class: 'wrow-why', style: { color: 'var(--idiom)' } },
           `熟語「${res.evalResult.idiom.name}」成立 — ${res.evalResult.idiom.desc}`

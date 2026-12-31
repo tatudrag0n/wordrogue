@@ -434,3 +434,23 @@ input[type="range"] { min-height: var(--tap); }
 .bar-hp { height: 26px; }
 .bar-xp { height: 19px; }
 .title-sub button, .title-sub a { font-size: .95rem; }
+
+/* 2.84 プレイ確認修正: uiux.cssはstyle.cssより後に読まれるため、
+   武器カード上部化(2.82)後の警告位置指定が旧top:76pxに上書きされ、
+   体力警告がステージ名・武器カードに重なっていた。警告は武器カードの下へ。
+   ステージ名の文字サイズもモバイル指定をuiux側で効かせる。
+   鍛冶の不成文理由が1行のまま右で切れていたので折り返しを明示する。 */
+@media (max-width: 720px) {
+  .ux-alert {
+    top: calc(226px + var(--safe-t, 0px)); left: 12px; transform: none;
+    max-width: calc(100vw - 24px);
+  }
+  #hud:has(#hudBoss:not([hidden])) .ux-alert { top: calc(272px + var(--safe-t, 0px)); }
+  .hud-stage { font-size: .8rem !important; }
+}
+#forge .wrow-why { white-space: normal; word-break: break-all; overflow-wrap: anywhere; min-width: 0; }
+/* 2.84 続き: 鍛冶の状態行が nowrap + 1rem で横に膨らみ、鍛冶全体が
+   390px を超えて武器カード右端と理由文が切れていた。状態行は折り返し、
+   鍛冶の各列は画面幅を超えないようにする。 */
+#forge .ux-forge-status { flex-wrap: wrap; white-space: normal; min-width: 0; max-width: 100%; }
+#forge .forge-body, #forge .forge-weapons, #forge .wrow { min-width: 0; max-width: 100%; box-sizing: border-box; }

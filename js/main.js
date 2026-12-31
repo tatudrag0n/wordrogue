@@ -2,23 +2,23 @@
 // ワードローグ — 起動とメインループ
 // ============================================================================
 
-import { $, clamp } from './core/util.js?v=3.07';
-import { Input } from './core/input.js?v=3.07';
-import { Audio } from './core/audio.js?v=3.07';
-import { Save } from './core/save.js?v=3.07';
-import { submitScore } from './core/net.js?v=3.07';
-import { Run } from './game/run.js?v=3.07';
-import { Renderer } from './ui/render.js?v=3.07';
-import { GLPresenter } from './ui/glpresenter.js?v=3.07';
-import { normalizeRenderMode, decideRenderMode } from './core/rendermode.js?v=3.07';
-import { Hud } from './ui/hud.js?v=3.07';
-import { Forge } from './ui/forge.js?v=3.07';
-import { Menus } from './ui/menus.js?v=3.07';
-import { installUx, applyDisplaySettings, hudAlert, hudNext, announce } from './ui/ux.js?v=3.07';
+import { $, clamp } from './core/util.js?v=3.08';
+import { Input } from './core/input.js?v=3.08';
+import { Audio } from './core/audio.js?v=3.08';
+import { Save } from './core/save.js?v=3.08';
+import { submitScore } from './core/net.js?v=3.08';
+import { Run } from './game/run.js?v=3.08';
+import { Renderer } from './ui/render.js?v=3.08';
+import { GLPresenter } from './ui/glpresenter.js?v=3.08';
+import { normalizeRenderMode, decideRenderMode } from './core/rendermode.js?v=3.08';
+import { Hud } from './ui/hud.js?v=3.08';
+import { Forge } from './ui/forge.js?v=3.08';
+import { Menus } from './ui/menus.js?v=3.08';
+import { installUx, applyDisplaySettings, hudAlert, hudNext, announce } from './ui/ux.js?v=3.08';
 
-import { STAGES } from './data/stages.js?v=3.07';
-import { dailyRng } from './core/daily.js?v=3.07';
-import { WORDS, makeWord, CONNECTOR_SET, segment } from './data/words.js?v=3.07';
+import { STAGES } from './data/stages.js?v=3.08';
+import { dailyRng } from './core/daily.js?v=3.08';
+import { WORDS, makeWord, CONNECTOR_SET, segment } from './data/words.js?v=3.08';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // 状態
@@ -476,7 +476,7 @@ function runVerdict(run, cleared) {
   }
   const t = Math.floor(run.time || 0); // HUD・結果画面と同じ切り捨て
   const kills = run.kills || 0;
-  const dmgTaken = Math.round(run.dmgTaken || 0);
+  const dmgTaken = Math.floor(run.dmgTaken || 0); // 結果画面の被ダメージ (fmtNum=切り捨て) と揃える
   const maxHp = Math.round(run.player?.maxHp || 1);
   const broken = brokenCount;
   const seconds = t >= 60 ? `${Math.floor(t / 60)} 分 ${t % 60} 秒` : `${t} 秒`;

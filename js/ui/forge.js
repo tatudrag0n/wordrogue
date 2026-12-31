@@ -18,10 +18,10 @@
 import { $, el, clear } from '../core/util.js';
 import {
   WORDS, CATEGORIES, CONNECTOR_LIST, possibleCompounds, evaluate, makeWord,
-} from '../data/words.js?v=2.93';
+} from '../data/words.js?v=2.94';
 import { rankIndex } from '../data/ranks.js';
 import { CONNECTORS, CONNECT_ORDER } from '../data/words.connect.js';
-import { KIND_LABEL, WEAPON_MAX } from '../data/weapons.js?v=2.93';
+import { KIND_LABEL, WEAPON_MAX } from '../data/weapons.js?v=2.94';
 import { FX_LABEL, PS_LABEL } from './labels.js';
 import { SenPad } from './senpad.js';
 
@@ -540,7 +540,7 @@ export class Forge extends SenPad {
 
       const head = el('div', { class: 'wrow-head' },
         // 武器名 (文面) は語の並びそのものなので、ここでは表示しない (要求)。
-        el('span', { class: 'wrow-kind' }, KIND_LABEL[res.kind] || res.kind),
+        el('span', { class: 'wrow-kind' }, wi.sentence.count === 0 ? '空の文' : (KIND_LABEL[res.kind] || res.kind)),
         (wi.def.trait && wi.def.trait !== (KIND_LABEL[res.kind] || res.kind)) ? el('span', { class: 'wrow-kind', title: wi.def.traitDesc || '' }, wi.def.trait) : null,
         el('span', { class: 'wrow-lv' }, `${wi.sentence.len} / ${wi.sentence.maxLen} 文字`),
         res.tail

@@ -2,23 +2,23 @@
 // ワードローグ — 起動とメインループ
 // ============================================================================
 
-import { $, clamp } from './core/util.js?v=2.93';
-import { Input } from './core/input.js?v=2.93';
-import { Audio } from './core/audio.js?v=2.93';
-import { Save } from './core/save.js?v=2.93';
-import { submitScore } from './core/net.js?v=2.93';
-import { Run } from './game/run.js?v=2.93';
-import { Renderer } from './ui/render.js?v=2.93';
-import { GLPresenter } from './ui/glpresenter.js?v=2.93';
-import { normalizeRenderMode, decideRenderMode } from './core/rendermode.js?v=2.93';
-import { Hud } from './ui/hud.js?v=2.93';
-import { Forge } from './ui/forge.js?v=2.93';
-import { Menus } from './ui/menus.js?v=2.93';
-import { installUx, applyDisplaySettings, hudAlert, hudNext, announce } from './ui/ux.js?v=2.93';
+import { $, clamp } from './core/util.js?v=2.94';
+import { Input } from './core/input.js?v=2.94';
+import { Audio } from './core/audio.js?v=2.94';
+import { Save } from './core/save.js?v=2.94';
+import { submitScore } from './core/net.js?v=2.94';
+import { Run } from './game/run.js?v=2.94';
+import { Renderer } from './ui/render.js?v=2.94';
+import { GLPresenter } from './ui/glpresenter.js?v=2.94';
+import { normalizeRenderMode, decideRenderMode } from './core/rendermode.js?v=2.94';
+import { Hud } from './ui/hud.js?v=2.94';
+import { Forge } from './ui/forge.js?v=2.94';
+import { Menus } from './ui/menus.js?v=2.94';
+import { installUx, applyDisplaySettings, hudAlert, hudNext, announce } from './ui/ux.js?v=2.94';
 
-import { STAGES } from './data/stages.js?v=2.93';
-import { dailyRng } from './core/daily.js?v=2.93';
-import { WORDS, makeWord, CONNECTOR_SET, segment } from './data/words.js?v=2.93';
+import { STAGES } from './data/stages.js?v=2.94';
+import { dailyRng } from './core/daily.js?v=2.94';
+import { WORDS, makeWord, CONNECTOR_SET, segment } from './data/words.js?v=2.94';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // 状態
@@ -275,9 +275,9 @@ function boot() {
   window.addEventListener('orientationchange', () => setTimeout(() => app.renderer.resize(), 120));
 
   // セーブの初期化
-  if (app.save.d.unlockedWeapons.length < 2) {
-    app.save.d.unlockedWeapons = ['sword', 'gun'];
-  }
+  // 短剣は初期選択に入れない。旧セーブに残っていても外す (第5戦で解放)。
+  app.save.d.unlockedWeapons = app.save.d.unlockedWeapons.filter((id) => id !== 'sword');
+  if (!app.save.d.unlockedWeapons.length) app.save.d.unlockedWeapons = ['gun'];
   app.save.save();
 
   app.menus.show('title');
@@ -339,7 +339,7 @@ try {
 function startRun(weaponIds) {
   app.audio.resume();
   const stageId = app.menus.stageId || 1;
-  app.lastLoadout = (weaponIds || ['sword']).slice(0, 1);
+  app.lastLoadout = (weaponIds && weaponIds.length ? weaponIds : ['gun']).slice(0, 1);
 
   // デイリーチャレンジ: 日付シードの乱数を渡し、その日は全員同じ展開になる。
   // 通常ランは dailyDate が null なので、従来どおりの乱数になる。

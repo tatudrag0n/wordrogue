@@ -4157,7 +4157,7 @@ html, body {
    巨大漢字は本物の筆文字 (Yuji Syuku サブセット、OFL) */
 @font-face {
   font-family: 'Yuji Syuku';
-  src: url('../assets/fonts/yuji-syuku-subset.woff2?v=2.93') format('woff2');
+  src: url('../assets/fonts/yuji-syuku-subset.woff2?v=2.94') format('woff2');
   font-weight: 400; font-display: swap;
 }
 :root { --brush: 'Yuji Syuku', var(--serif-jp); }
@@ -4649,7 +4649,7 @@ body.touch .hud-choice-title { font-size: 1.9rem; }
 #forge .forge-detail { max-height: 24dvh; overflow-y: auto; }
 #forge .panel-foot { position: sticky; bottom: 0; background: #fff; z-index: 3; padding-top: 8px; }
 
-/* 2.93 プレイ確認14:20修正
+/* 2.94 プレイ確認14:20修正
    1. 鍛冶右欄の並び替えボタン列が右端で見切れる
    2. 下部通知が「戦場へ戻る」に重なる */
 #forge .forge-tools { flex-direction: column; align-items: stretch; max-width: 100%; box-sizing: border-box; }

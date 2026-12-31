@@ -489,3 +489,136 @@ input[type="range"] { min-height: var(--tap); }
   #forge .forge-weapons { max-height: 36dvh; }
   .forge-detail .dl { font-size: .88rem; line-height: 1.55; }
 }
+
+/* 2.94 短剣を初期選択から外す + 3択重複解消 + 鍛冶の高さ配分 */
+/* 3択: 漢字左・分類と効果とプレビューを右列に積む。中央の空きを無くす */
+.choice-card {
+  display: grid !important;
+  grid-template-columns: 76px minmax(0, 1fr);
+  grid-template-areas: "kanji cat" "kanji fx" "kanji preview";
+  column-gap: 14px; row-gap: 2px; align-items: center;
+  min-height: 92px; padding: 12px 16px;
+}
+.choice-card > span:first-child { grid-area: kanji; min-width: 0; text-align: center; }
+.choice-card-cat { grid-area: cat; }
+.choice-card-fx { grid-area: fx; justify-content: flex-start; text-align: left; }
+.choice-card .ux-choice-preview {
+  grid-area: preview; margin-top: 0; font-size: .92rem !important;
+  font-weight: 800; color: var(--shu, #b8381f);
+}
+.choice-card .pv-line { justify-content: flex-start; }
+.choice-card.forget { display: flex !important; min-height: 52px; }
+.hud-choice-timer::after {
+  font-size: 1rem !important; font-weight: 900; color: inherit;
+  margin-left: 2px; vertical-align: baseline;
+}
+
+/* 鍛冶: ブラウザUIで縦が狭くても語彙2行と詳細が収まる配分 */
+@media (max-width: 1000px) {
+  #forge .panel-forge { padding: 10px 12px; gap: 6px; }
+  #forge .panel-head h2 { font-size: 1.55rem; }
+  #forge .forge-body { gap: 6px; min-height: 0; }
+  #forge .ux-forge-status { padding: 4px 10px; min-height: 0; font-size: .95rem; }
+  #forge .forge-weapons { flex: none; max-height: 33dvh; overflow-y: auto; gap: 6px; }
+  #forge .wrow { padding: 6px 8px; gap: 4px; }
+  #forge .wrow-head { padding-right: 76px; gap: 4px; }
+  #forge .wrow-kind, #forge .wrow-lv, #forge .wrow-grade { padding: 2px 7px; }
+  /* 点線エリア右側の空白を詰める。文の長さぶんだけ広がる */
+  #forge .sen-row { width: fit-content; min-width: min(230px, 100%); max-width: 100%; padding: 5px; }
+  #forge .sen-word { min-height: 42px; }
+  #forge .wrow-stats .stat { padding: 2px 8px; }
+  #forge .forge-side { display: flex; flex-direction: column; gap: 6px; padding: 0; min-height: 0; }
+  #forge .forge-side-head h3 { font-size: 1.1rem; }
+  /* 語彙は最低2行 */
+  #forge .lexicon { flex: none; height: 126px; min-height: 126px; overflow-y: auto; gap: 7px; }
+  #forge .pword { min-height: 54px; }
+  #forge .forge-actions { flex: none; gap: 6px; }
+  #forge .forge-actions .btn { padding: 7px 2px; }
+  /* 詳細は圧縮して接続詞チップまで見せる */
+  #forge .forge-detail { flex: none; max-height: 27dvh; overflow-y: auto; padding: 6px 9px; }
+  #forge .forge-detail .dt { font-size: 1rem; }
+  #forge .forge-detail .dl { font-size: .88rem; line-height: 1.4; margin-top: 2px; }
+  #forge .conn-list-label { margin-bottom: 3px; font-size: .88rem; }
+  #forge .conn-chips { gap: 4px; }
+  #forge .conn-chip { min-height: 28px; padding: 2px 8px; font-size: .95rem; }
+  #forge .panel-foot { padding-top: 4px; }
+  #forge .forge-back { padding: 9px 18px; }
+}
+@media (max-width: 1000px) and (max-height: 760px) {
+  #forge .forge-weapons { max-height: 29dvh; }
+  #forge .lexicon { height: 118px; min-height: 118px; }
+  #forge .pword { min-height: 50px; }
+  #forge .forge-detail { max-height: 24dvh; }
+  #forge .panel-head h2 { font-size: 1.35rem; }
+}
+@media (max-width: 1000px) {
+  #forge .forge-weapons { max-height: 36dvh; }
+  #forge .wrow-stamp { font-size: .95rem; padding: 2px 8px; right: 8px; top: 8px; }
+  #forge .wrow-head { padding-right: 66px; }
+  #forge .wrow-clear, #forge .wrow-drop { padding: 2px 7px; font-size: .82rem; }
+  #forge .sen-word { min-height: 38px; font-size: 1.1rem; padding: 3px 9px; }
+  #forge .sen-conn { height: 38px; min-width: 40px; }
+  #forge .wrow-stats .stat { font-size: .85rem; }
+  #forge .lexicon { grid-auto-rows: 54px; align-content: start; }
+  /* 詳細の既定説明は1段落だけ。接続詞チップの場所を空ける */
+  #forge .forge-detail .dl ~ .dl { display: none; }
+  #forge .forge-detail .conn-list ~ .dl { display: none; }
+}
+@media (max-width: 1000px) and (max-height: 760px) {
+  #forge .forge-weapons { max-height: 36dvh; }
+  #forge .lexicon { grid-auto-rows: 50px; }
+}
+@media (max-width: 1000px) {
+  #forge .sen-row { min-width: min(170px, 100%); }
+  #forge .pword { height: 100%; min-height: 0; box-sizing: border-box; }
+  #forge .forge-weapons { max-height: 40dvh; }
+  #forge .forge-detail { flex: none; }
+}
+@media (max-width: 1000px) and (max-height: 760px) {
+  #forge .forge-weapons { max-height: 31dvh; }
+  #forge .lexicon { height: 107px; min-height: 107px; }
+  #forge .forge-detail { max-height: 21dvh; }
+}
+@media (max-width: 1000px) {
+  #forge .pword { aspect-ratio: auto; }
+  #forge .lexicon { padding: 4px; }
+}
+@media (max-width: 1000px) and (max-height: 760px) {
+  #forge .forge-weapons { max-height: 34dvh; }
+  #forge .forge-detail { max-height: 18dvh; }
+  #forge .wrow-empty .btn { padding: 7px 10px; }
+}
+@media (max-width: 1000px) {
+  #forge .forge-weapons { flex: 0 1 auto; min-height: 118px; }
+  #forge .forge-detail { max-height: none; overflow: visible; }
+  #forge .lexicon { flex: none; }
+}
+@media (max-width: 1000px) and (max-height: 760px) {
+  #forge .wrow-head .wrow-kind:nth-child(2) { display: none; }
+  #forge .lexicon { height: 99px; min-height: 99px; grid-auto-rows: 46px; }
+  #forge .forge-back { font-size: 1.45rem; padding: 7px 0 9px; }
+  #forge .conn-chip { min-height: 26px; font-size: .9rem; padding: 1px 7px; }
+}
+@media (max-width: 1000px) {
+  #forge .panel-forge { display: flex; flex-direction: column; height: 100dvh; }
+  #forge .forge-body { flex: 1 1 auto; min-height: 0; overflow: hidden; display: flex; flex-direction: column; }
+  #forge .forge-weapons { flex: 0 1 auto; min-height: 110px; overflow-y: auto; }
+  #forge .forge-side { flex: none; }
+  #forge .panel-foot { flex: none; }
+}
+@media (max-width: 1000px) {
+  #forge .forge-actions .btn { padding: 5px 2px; }
+  #forge .forge-detail { padding: 5px 9px 7px; }
+  #forge .lexicon { height: 115px; min-height: 115px; grid-auto-rows: 50px; }
+}
+@media (max-width: 1000px) and (max-height: 760px) {
+  #forge .lexicon { height: 95px; min-height: 95px; grid-auto-rows: 44px; }
+  #forge .ux-forge-status { padding: 2px 10px; }
+}
+@media (max-width: 1000px) {
+  #forge .forge-weapons { min-height: 0; }
+}
+@media (max-width: 1000px) {
+  #forge .panel-foot { position: static; }
+  #forge .panel-forge { padding-bottom: 6px; }
+}

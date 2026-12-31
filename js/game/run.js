@@ -12,14 +12,14 @@ import { ENEMIES } from '../data/enemies.js';
 import {
   makeWord, drawWord, drawSimple, drawWeaponWord, ELEMENTS, CONNECTOR_SET, CONNECTOR_LIST,
   WORDS, isWeaponWord, weaponHeadKind,
-} from '../data/words.js?v=2.93';
+} from '../data/words.js?v=2.94';
 import { isConnector } from '../data/words.connect.js';
-import { WEAPONS, startingWeaponsFor, WEAPON_MAX, defForForm, canCraftFrom } from '../data/weapons.js?v=2.93';
+import { WEAPONS, startingWeaponsFor, WEAPON_MAX, defForForm, canCraftFrom } from '../data/weapons.js?v=2.94';
 import { resolvePlayerStats, BASE_PLAYER } from './stats.js';
 import { normPartEntries } from './parts.js';
-import { WeaponInst } from './weapon.js?v=2.93';
-import { startWeaponMotion, motionLead, advanceWeaponMotion, motionPose, isImpactFrame } from './motions.js?v=2.93';
-import { fireWeapon, fireSubAction, damage as damageEnemy, attackShape } from './combat.js?v=2.93';
+import { WeaponInst } from './weapon.js?v=2.94';
+import { startWeaponMotion, motionLead, advanceWeaponMotion, motionPose, isImpactFrame } from './motions.js?v=2.94';
+import { fireWeapon, fireSubAction, damage as damageEnemy, attackShape } from './combat.js?v=2.94';
 import {
   makeEnemy, makeBullet, makePickup, makeField,
   updateEnemy, updateBullet, hitsEnemy, ensureHitSet, applyKnock,
@@ -141,13 +141,13 @@ export class Run {
     // 最初は 1 つだけ。戦闘中に武器語を得ると新しい文を作れる (最大 3 つ)。
     this.weapons = [];
     const avail = startingWeaponsFor(this.stage.id);
-    const wantIds = (opt.weaponIds && opt.weaponIds.length ? opt.weaponIds : ['sword']).slice(0, 1);
+    const wantIds = (opt.weaponIds && opt.weaponIds.length ? opt.weaponIds : [avail.find((id) => id !== 'sword') || 'gun']).slice(0, 1);
     for (const id of wantIds) {
       if (!WEAPONS[id]) continue;
       if (!avail.includes(id)) continue;
       this.weapons.push(new WeaponInst(id, opt.weaponLevels?.[id] || 1));
     }
-    if (!this.weapons.length) this.weapons.push(new WeaponInst('sword', 1));
+    if (!this.weapons.length) this.weapons.push(new WeaponInst(avail.find((id) => id !== 'sword') || 'gun', 1));
 
     // ステージ開始時は武器名だけ。素振り (武器名単体) で攻撃できる。
     // 語を足すと文が強くなる。2 文字の武器 (鉄球・双剣・分身) は
@@ -506,9 +506,8 @@ export class Run {
       this.pushHint(`武器は ${WEAPON_MAX} つまで。使っていない文を 1 つ外してから作って`);
       return { ok: false, reason: 'max' };
     }
-    const wi = new WeaponInst('sword', 1);
-    // 初期の武器語 (刃) は外して空の文にする。語は語彙へ戻す。
-    wi.sentence.clear();
+    // 武器語なしの空枠。短剣名は出さない。
+    const wi = new WeaponInst('blank', 1);
     this.weapons.push(wi);
     this.refreshStats();
     this.pushHint('新しい武器の文を作った — 語を並べて文を組み立てると攻撃できる');

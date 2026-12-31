@@ -5,18 +5,18 @@
 // ============================================================================
 
 import { STAGES } from '../data/stages.js';
-import { WORDS, drawWord, DRAWABLE_ALL } from '../data/words.js?v=2.93';
+import { WORDS, drawWord, DRAWABLE_ALL } from '../data/words.js?v=2.94';
 import { CONNECTORS, canConnect } from '../data/words.connect.js';
 import {
   RANKS, RANK_MAX, setRanks, rankIndex, rankOf, nextRankName,
-} from '../data/ranks.js?v=2.93';
+} from '../data/ranks.js?v=2.94';
 
 const KEY = 'wordrogue.save.v1';
 
 const DEFAULTS = {
   version: 1,
   clearedStages: [],   // クリア済みステージ ID
-  unlockedWeapons: ['sword', 'gun'],
+  unlockedWeapons: ['gun'],   // 短剣は初期選択に入れない (第5戦で解放)
   bestScore: 0,
   records: [],         // ローカルランキング (スコア上位 10 件)
   playerName: '',      // ランキング表示名

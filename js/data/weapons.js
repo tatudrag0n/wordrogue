@@ -13,8 +13,8 @@
 // level を上げるほど基礎値が伸びる。文の長さは武器レベルとは無関係で 10 文字まで。
 // ============================================================================
 
-import { WEAPON_WORD_SET } from './words.core.js?v=2.93';
-import { WORDS, weaponHeadKind } from './words.js?v=2.93';
+import { WEAPON_WORD_SET } from './words.core.js?v=2.94';
+import { WORDS, weaponHeadKind } from './words.js?v=2.94';
 
 /**
  * kind の種類と挙動:
@@ -481,8 +481,18 @@ export function canCraftFrom(text) {
   return { ok: false, kind: null, reason: 'notweapon' };
 }
 
+/** 空の新しい武器枠。武器語が無いので名前も型も持たない。 */
+const BLANK_DEF = {
+  id: 'blank', name: '空の文', kind: 'slash', glyph: '', tail: null,
+  desc: '語を並べて文を組み立てると攻撃できる。',
+  base: { dmg: 9, rate: 1.9, range: 92, arc: 1.9, size: 1, crit: 0.05 },
+  grow: { dmg: 3.2, rate: 0.1, range: 4, arc: 0.05 },
+  startWord: null, startWord2: null, maxLevel: 8, unlock: null, isForm: true,
+};
+
 /** 武器の定義を引く。武器語由来のものはその場でつくる。 */
 export function lookupDef(id) {
+  if (id === 'blank') return BLANK_DEF;
   if (WEAPONS[id]) return WEAPONS[id];
   if (id && id.startsWith('form:')) return defForForm(id.slice(5));
   return null;

@@ -69,8 +69,7 @@ export function choicePreview(run, w, fxLine) {
   if (!active.length) return '文がまだ無い。語を並べて文にする';
   const shortest = active.slice().sort((a, b) => (a.text || '').length - (b.text || '').length)[0];
   if ((shortest.text || '').length >= 10) return 'いまの文は 10 文字。1 語外してから足す';
-  const fx = fxLine ? fxLine(w) : '';
-  return fx ? `${shortest.text}に足すと\n${fx}` : `${shortest.text}に足せる`;
+  return `${shortest.text}に足せる`;
 }
 
 // ── モーダル ────────────────────────────────────────────────────────────────

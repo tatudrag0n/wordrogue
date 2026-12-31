@@ -959,7 +959,7 @@ input[type="range"] { min-height: var(--tap); }
   #forge .forge-detail { max-height: 11dvh; }
 }
 
-/* 3.17 プレイ確認23:50修正
+/* 3.18 プレイ確認23:50修正
    1. 判定スタンプが縦に巨大な空白矩形になっていた。3.16で bottom を
       足したとき top が残り、top と bottom の両指定で高さが伸びていた。
       top を外して中身の高さだけにする。枠線にも重ねない。
@@ -1018,4 +1018,23 @@ input[type="range"] { min-height: var(--tap); }
   #forge .sen-conn { height: 30px; }
   #forge .forge-detail { max-height: 6dvh; min-height: 0; }
   #forge .lexicon { min-height: 48px; }
+}
+
+/* 3.18 プレイ確認00:20修正
+   鍛冶で文2つのとき、PC幅 (1680x824) では武器行が200pxずつあり
+   下の文カードの統計行とスタンプが切れ、「戦場へ戻る」と接していた。
+   PCでも高さが足りない画面では行を圧縮し、武器リストは内部スクロール
+   できるようにして、フッターと重ならない配分にする。 */
+@media (min-width: 1001px) and (max-height: 920px) {
+  #forge .forge-weapons { min-height: 0; overflow-y: auto; gap: 8px; }
+  #forge .wrow { padding: 6px 10px; gap: 3px; }
+  #forge .wrow-why { font-size: .82rem; line-height: 1.3; }
+  #forge .sen-row { min-height: 0; padding: 4px; }
+  #forge .sen-word {
+    min-height: 0; height: 44px; box-sizing: border-box;
+    font-size: 1.25rem; padding: 2px 10px;
+  }
+  #forge .sen-conn { height: 44px; box-sizing: border-box; }
+  #forge .wrow-stats .stat { font-size: .82rem; padding: 1px 6px; }
+  #forge .wrow-stamp { bottom: 8px; right: 14px; }
 }

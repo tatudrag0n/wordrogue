@@ -3,11 +3,11 @@
 // ============================================================================
 
 import { $, el, clear, clamp, fmtNum, fmtTime } from '../core/util.js';
-import { canCraftFrom } from '../data/weapons.js?v=3.17';
-import { WORDS, CATEGORIES } from '../data/words.js?v=3.17';
+import { canCraftFrom } from '../data/weapons.js?v=3.18';
+import { WORDS, CATEGORIES } from '../data/words.js?v=3.18';
 import { statRows } from '../game/stats.js';
 import { FX_LABEL, fxLine as makeFxLine } from './labels.js';
-import { hudAlert, hudNext, choicePreview } from './ux.js?v=3.17';
+import { hudAlert, hudNext, choicePreview } from './ux.js?v=3.18';
 
 export class Hud {
   constructor() {
@@ -506,7 +506,9 @@ export class Hud {
       hudNext(touch ? '<b>空の武器に文を組める</b> — 右上の「語」で語を置く' : '<b>空の武器に文を組める</b> — <kbd>Q</kbd> で語を置く');
       return;
     }
-    if (headWord && run.weapons.length < 3) {
+    // 「新しい武器を作れる」は最初の1本目だけの案内。2本目を作った後も
+    // 語彙に頭になれる語が残っていると出続け、作ったのに消えない通知になる。
+    if (headWord && run.weapons.length < 2) {
       hudNext(touch ? '<b>新しい武器を作れる</b> — 右上の「語」で文を組む' : '<b>新しい武器を作れる</b> — <kbd>Q</kbd> で文を組む');
       return;
     }

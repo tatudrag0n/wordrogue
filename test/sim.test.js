@@ -744,12 +744,19 @@ sec('レベルアップは 3 択 1 択');
   ok(r3.player.self === undefined, '戦闘中に自身の文が残っている');
   ok(r3.partWords.length === 0, `戦闘中に部位が増えている: ${r3.partWords.length}`);
 
-  // 時間切れなら 1 番目が自動で入る。
+  // 時間切れなら 1 番目が自動で入る。制限時間は20秒で、15秒では切れない。
   const r4 = newRun(1);
   r4.grantLevelWords(2);
   const n0 = r4.lexicon.filter(Boolean).length;
   const first = r4.pendingChoices[0];
-  for (let i = 0; i < 60 * 9; i++) r4.update(1 / 60, { ax: 0, ay: 0, moving: false });
+  for (let i = 0; i < 60 * 15; i++) r4.update(1 / 60, { ax: 0, ay: 0, moving: false });
+  ok(r4.pendingChoices.length === 1, '15秒で3択が自動確定した (制限時間は20秒のはず)');
+  // ドラッグ中はタイマーが止まる (指を離すまで選べないため)。
+  const lifeBeforeDrag = r4.pendingChoices[0].life;
+  const dragging = { ax: 0, ay: 0, moving: false, stickState: () => ({ active: true }) };
+  for (let i = 0; i < 60 * 3; i++) r4.update(1 / 60, dragging);
+  ok(r4.pendingChoices[0].life === lifeBeforeDrag, 'ドラッグ中に3択タイマーが減った');
+  for (let i = 0; i < 60 * 6; i++) r4.update(1 / 60, { ax: 0, ay: 0, moving: false });
   ok(r4.pendingChoices.length === 0, '時間切れで 3 択が残った');
   ok(r4.lexicon.filter(Boolean).length === n0 + 1,
     `時間切れで入らない: ${n0} -> ${r4.lexicon.filter(Boolean).length}`);

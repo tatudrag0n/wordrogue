@@ -5,12 +5,12 @@
 // ============================================================================
 
 import { TAU, clamp, lerp, dist2 } from '../core/util.js';
-import { ELEMENTS, blendElementPalette } from '../data/words.js?v=3.17';
-import { FUSION_PALETTES } from '../data/fusion.js?v=3.17';
-import { KIND_GLYPH } from '../data/weapons.js?v=3.17';
-import { motionPose, crescentGeom, wrapAngle } from '../game/motions.js?v=3.17';
-import { initialQuality, decideQuality, effectiveDpr, particleCapFor, decorFor, decalCapFor, lightBudgetFor } from '../core/quality.js?v=3.17';
-import { groundMaterialFor, materialDetailFor, materialSeedFor, generateGroundTexture, inkPlan } from './materials.js?v=3.17';
+import { ELEMENTS, blendElementPalette } from '../data/words.js?v=3.18';
+import { FUSION_PALETTES } from '../data/fusion.js?v=3.18';
+import { KIND_GLYPH } from '../data/weapons.js?v=3.18';
+import { motionPose, crescentGeom, wrapAngle } from '../game/motions.js?v=3.18';
+import { initialQuality, decideQuality, effectiveDpr, particleCapFor, decorFor, decalCapFor, lightBudgetFor } from '../core/quality.js?v=3.18';
+import { groundMaterialFor, materialDetailFor, materialSeedFor, generateGroundTexture, inkPlan } from './materials.js?v=3.18';
 
 const NO_GHOSTS = [];
 
@@ -51,34 +51,34 @@ export class Renderer {
     if (typeof Image !== 'undefined') {
       const img = new Image();
       img.onload = () => { this._heroImg = img; };
-      img.src = 'assets/hero.webp?v=3.17';
+      img.src = 'assets/hero.webp?v=3.18';
       const wimg = new Image();
       wimg.onload = () => { this._weaponImg = wimg; };
-      wimg.src = 'assets/weapons.webp?v=3.17';
+      wimg.src = 'assets/weapons.webp?v=3.18';
       const rimg = new Image();
       rimg.onload = () => { this._heroRunImg = rimg; };
-      rimg.src = 'assets/hero-run.webp?v=3.17';
+      rimg.src = 'assets/hero-run.webp?v=3.18';
       const aimg = new Image();
       aimg.onload = () => { this._heroAttackImg = aimg; };
-      aimg.src = 'assets/hero-attack.webp?v=3.17';
+      aimg.src = 'assets/hero-attack.webp?v=3.18';
       const eimg = new Image();
       eimg.onload = () => { this._enemyImg = eimg; };
-      eimg.src = 'assets/enemies.webp?v=3.17';
+      eimg.src = 'assets/enemies.webp?v=3.18';
       const eimg2 = new Image();
       eimg2.onload = () => { this._enemyImg2 = eimg2; };
-      eimg2.src = 'assets/enemies2.webp?v=3.17';
+      eimg2.src = 'assets/enemies2.webp?v=3.18';
       const bimg = new Image();
       bimg.onload = () => { this._bossImg = bimg; };
-      bimg.src = 'assets/bosses.webp?v=3.17';
+      bimg.src = 'assets/bosses.webp?v=3.18';
       const fbimg = new Image();
       fbimg.onload = () => { this._finalBossImg = fbimg; };
-      fbimg.src = 'assets/finalbosses.webp?v=3.17';
+      fbimg.src = 'assets/finalbosses.webp?v=3.18';
       this._heroSheets = {};
       for (const [key, file] of [['back', 'hero-attack-back'], ['side', 'hero-attack-side'],
         ['thrust', 'hero-thrust'], ['ranged', 'hero-ranged'], ['heavy', 'hero-heavy'], ['whip', 'hero-whip'], ['claw', 'hero-claw'], ['tool', 'hero-tool'], ['staff', 'hero-staff']]) {
         const im = new Image();
         im.onload = () => { this._heroSheets[key] = im; };
-        im.src = 'assets/' + file + '.webp?v=3.17';
+        im.src = 'assets/' + file + '.webp?v=3.18';
       }
     }
     this.resize();
@@ -4076,15 +4076,40 @@ export class Renderer {
     g.rotate(ang);
 
     if (shape === 'arrow') {
-      const L = r * 4.2, W = r * 0.95;
-      // 矢: 軸・鏃・羽根
+      // 矢は細い線だと密集時に消える。軸を太くし、白い縁で背景から浮かせ、
+      // 鏃と羽根と尾を属性の色にする (無属性は墨と朱)。
+      const L = Math.max(26, r * 5.6), W = Math.max(7, r * 1.5);
+      const headC = el === 'none' ? '#212a3a' : pal.mid;
+      const fletchC = el === 'none' ? '#b8381f' : pal.mid;
+      // 属性の尾。矢の後ろに色の帯を引いて、属性と進行方向を一目で読ませる。
+      if (el !== 'none') {
+        g.globalAlpha = 0.45;
+        g.fillStyle = pal.outer;
+        g.beginPath();
+        g.moveTo(-L * 0.9, 0); g.lineTo(-L * 2.3, -W * 0.55);
+        g.lineTo(-L * 2.05, 0); g.lineTo(-L * 2.3, W * 0.55);
+        g.closePath(); g.fill();
+        g.globalAlpha = 0.8;
+        g.fillStyle = pal.core;
+        g.beginPath();
+        g.moveTo(-L * 0.9, 0); g.lineTo(-L * 1.8, -W * 0.28);
+        g.lineTo(-L * 1.62, 0); g.lineTo(-L * 1.8, W * 0.28);
+        g.closePath(); g.fill();
+      }
       g.globalAlpha = 1;
-      g.strokeStyle = '#5a4632'; g.lineWidth = Math.max(2, r * 0.45);
-      g.beginPath(); g.moveTo(-L, 0); g.lineTo(L * 0.7, 0); g.stroke();
-      g.fillStyle = '#212a3a';
-      g.beginPath(); g.moveTo(L * 1.15, 0); g.lineTo(L * 0.55, -W * 0.8); g.lineTo(L * 0.7, 0); g.lineTo(L * 0.55, W * 0.8); g.closePath(); g.fill();
-      g.fillStyle = '#b8381f';
-      g.beginPath(); g.moveTo(-L, 0); g.lineTo(-L * 1.25, -W * 1.1); g.lineTo(-L * 0.72, 0); g.lineTo(-L * 1.25, W * 1.1); g.closePath(); g.fill();
+      g.lineCap = 'round';
+      // 白い縁 → 軸
+      g.strokeStyle = 'rgba(255,253,247,.95)'; g.lineWidth = Math.max(5.5, r * 1.15);
+      g.beginPath(); g.moveTo(-L, 0); g.lineTo(L * 0.72, 0); g.stroke();
+      g.strokeStyle = '#5a4632'; g.lineWidth = Math.max(3.2, r * 0.7);
+      g.beginPath(); g.moveTo(-L, 0); g.lineTo(L * 0.72, 0); g.stroke();
+      // 鏃 (属性色 + 墨の縁)
+      g.fillStyle = headC;
+      g.strokeStyle = '#212a3a'; g.lineWidth = 1.6; g.lineJoin = 'round';
+      g.beginPath(); g.moveTo(L * 1.3, 0); g.lineTo(L * 0.5, -W * 0.95); g.lineTo(L * 0.68, 0); g.lineTo(L * 0.5, W * 0.95); g.closePath(); g.fill(); g.stroke();
+      // 羽根 (属性色、大きめ)
+      g.fillStyle = fletchC;
+      g.beginPath(); g.moveTo(-L * 0.78, 0); g.lineTo(-L * 1.32, -W * 1.35); g.lineTo(-L * 1.08, 0); g.lineTo(-L * 1.32, W * 1.35); g.closePath(); g.fill(); g.stroke();
       g.restore();
       return;
     }
@@ -4721,8 +4746,6 @@ export class Renderer {
     // 1.79: 光の向き (左上) に合わせ、影は右下へずらす。
     this.drawSoftShadow(g, p.x + moveK * 3 + p.r * 0.22, p.y + p.r * 0.92, p.r * 1.05, p.r * 0.4, 0.55);
 
-    // 手に持っている武器。攻撃していない間も描き、いま何を持っているかを示す。
-    this.drawHeldWeapon(run, face);
 
     // ダッシュの残像。
     for (const t of p.dashTrail || []) {
@@ -4865,6 +4888,9 @@ export class Renderer {
     g.restore();
     g.globalAlpha = 1;
 
+    // 手に持っている武器。体の前に描く (後ろだと弓が体に隠れて見えない)。
+    this.drawHeldWeapon(run, face);
+
     // 撃った瞬間の光。筒先ではなく、身体のまわりに短い弧を描く。
     // 属性つきは 3 層パレット: 弧は mid、放射線は outer、中心の照りは core。
     if (p.castFlash > 0) {
@@ -4926,9 +4952,18 @@ export class Renderer {
       g.save();
       g.scale(s, s);
       g.globalAlpha *= alpha;
-      // 握りが原点、切っ先が +X。絵の全長を約36単位に合わせる。
-      g.drawImage(this._weaponImg, (cell % 6) * cw, Math.floor(cell / 6) * ch, cw, ch,
-        -5, -9, 36, 18);
+      if (glyph === '弓') {
+        // 弓の絵は弦が上・握りが下中央の横向き。そのまま置くと弓身が
+        // 照準と平行になって剣状に見える。90度回して弓身を照準と直交させ、
+        // 握りを原点に合わせる (弦は手前、弓腹は照準側)。
+        g.rotate(-Math.PI / 2);
+        g.drawImage(this._weaponImg, (cell % 6) * cw, Math.floor(cell / 6) * ch, cw, ch,
+          -23, -15, 46, 23);
+      } else {
+        // 握りが原点、切っ先が +X。絵の全長を約36単位に合わせる。
+        g.drawImage(this._weaponImg, (cell % 6) * cw, Math.floor(cell / 6) * ch, cw, ch,
+          -5, -9, 36, 18);
+      }
       if (tier > 0) {
         g.globalAlpha *= 0.35 + tier * 0.2;
         g.strokeStyle = '#d4a94e';
@@ -5576,14 +5611,16 @@ export class Renderer {
       : (p.castDir ?? p.faceVis ?? p.face);
     let ang = aim;
     if (melee) ang = attacking && pose ? pose.angle : aim + 0.85;
-    const hand = p.r * 0.62;
+    // 弓は体から離して大きく構える。小さいと剣状の棒にしか見えない。
+    const hand = p.r * (glyph === '弓' ? 1.15 : 0.62);
     const hx = p.x + Math.cos(aim) * hand;
     const hy = p.y - p.r * 1.6 + Math.sin(aim) * hand * 0.5;
     const g = this.ctx;
     g.save();
     g.translate(hx, hy);
     g.rotate(ang);
-    g.scale(1.05, 1.05);
+    const heldScale = glyph === '弓' ? 1.45 : 1.05;
+    g.scale(heldScale, heldScale);
     this.drawWeaponGlyph(g, glyph, 1, res.elementInfo?.color || '#b8381f', 0.92, 1.15, tier);
     g.restore();
   }

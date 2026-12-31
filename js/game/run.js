@@ -12,14 +12,14 @@ import { ENEMIES } from '../data/enemies.js';
 import {
   makeWord, drawWord, drawSimple, drawWeaponWord, ELEMENTS, CONNECTOR_SET, CONNECTOR_LIST,
   WORDS, isWeaponWord, weaponHeadKind,
-} from '../data/words.js?v=3.17';
+} from '../data/words.js?v=3.18';
 import { isConnector } from '../data/words.connect.js';
-import { WEAPONS, startingWeaponsFor, WEAPON_MAX, defForForm, canCraftFrom } from '../data/weapons.js?v=3.17';
+import { WEAPONS, startingWeaponsFor, WEAPON_MAX, defForForm, canCraftFrom } from '../data/weapons.js?v=3.18';
 import { resolvePlayerStats, BASE_PLAYER } from './stats.js';
 import { normPartEntries } from './parts.js';
-import { WeaponInst } from './weapon.js?v=3.17';
-import { startWeaponMotion, motionLead, advanceWeaponMotion, motionPose, isImpactFrame } from './motions.js?v=3.17';
-import { fireWeapon, fireSubAction, damage as damageEnemy, attackShape } from './combat.js?v=3.17';
+import { WeaponInst } from './weapon.js?v=3.18';
+import { startWeaponMotion, motionLead, advanceWeaponMotion, motionPose, isImpactFrame } from './motions.js?v=3.18';
+import { fireWeapon, fireSubAction, damage as damageEnemy, attackShape } from './combat.js?v=3.18';
 import {
   makeEnemy, makeBullet, makePickup, makeField,
   updateEnemy, updateBullet, hitsEnemy, ensureHitSet, applyKnock,
@@ -1651,7 +1651,10 @@ export class Run {
     // 敵・弾・プレイヤー・ステージ時間は動かさない。
     if (this.pendingChoices.length) {
       if (this.hintT > 0) this.hintT -= dt;
-      this.choiceTick(dt);
+      // ドラッグ移動中に3択が出ると、指を離すまでカードを押せない。
+      // その間も制限時間が減ると「20秒のはずが15秒で自動確定した」ように
+      // 見えるので、スティックを掴んでいる間はタイマーを止める。
+      if (!input?.stickState?.().active) this.choiceTick(dt);
       this.fxTick(dt);
       return;
     }
@@ -2958,8 +2961,10 @@ export class Run {
   get score() {
     // どれか 1 つでも NaN になると全体が NaN になり、表示が 0 に化ける。
     const num = (v) => (Number.isFinite(v) ? v : 0);
+    // 経過時間分は最初の3秒を数えない。開始直後に何もしていないのに
+    // スコア4が入っているように見えるのを防ぐ (開始時は0)。
     return Math.max(0, Math.round(
-      num(this.kills) * 12 + num(this.time) * 6
+      num(this.kills) * 12 + Math.max(0, num(this.time) - 3) * 6
       + num(this.dmgDealt) * 0.05 + Math.max(0, num(this.player?.level) - 1) * 40));
   }
 

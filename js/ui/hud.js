@@ -3,11 +3,11 @@
 // ============================================================================
 
 import { $, el, clear, clamp, fmtNum, fmtTime } from '../core/util.js';
-import { KIND_LABEL, canCraftFrom } from '../data/weapons.js?v=3.03';
-import { WORDS, CATEGORIES } from '../data/words.js?v=3.03';
+import { KIND_LABEL, canCraftFrom } from '../data/weapons.js?v=3.04';
+import { WORDS, CATEGORIES } from '../data/words.js?v=3.04';
 import { statRows } from '../game/stats.js';
 import { FX_LABEL, fxLine as makeFxLine, weaponTags } from './labels.js';
-import { hudAlert, hudNext, choicePreview } from './ux.js?v=3.03';
+import { hudAlert, hudNext, choicePreview } from './ux.js?v=3.04';
 
 export class Hud {
   constructor() {
@@ -169,6 +169,15 @@ export class Hud {
         const scale = 1 + Math.min(0.4, (run.comboPulse || 0) * 0.9);
         this.hudCombo.style.setProperty('--combo-scale', scale.toFixed(3));
         this.hudCombo.classList.toggle('hot', combo >= 8);
+        // 位置は固定値にしない。武器カードは文の長さで高さが変わるので、
+        // カード下端 (と警告帯が出ていればその下) を実測して置く。
+        let top = (this.hudWeapons?.getBoundingClientRect().bottom || 0) + 10;
+        const alert = document.querySelector('.ux-alert.is-on');
+        if (alert) top = Math.max(top, alert.getBoundingClientRect().bottom + 8);
+        if (Math.abs(top - (this._comboTop || 0)) > 1) {
+          this._comboTop = top;
+          this.hudCombo.style.top = `${Math.round(top)}px`;
+        }
       }
     }
 
@@ -334,7 +343,7 @@ export class Hud {
     if (this.choiceVeil) this.choiceVeil.hidden = false;
 
     const full = run.lexiconFull;
-    const sig = `${c.id}|${c.words.map((w) => w.text).join(',')}|${full}|${this.forgetIndex}|`
+    const sig = `${c.id}|${run.pendingChoices.length}|${c.words.map((w) => w.text).join(',')}|${full}|${this.forgetIndex}|`
       + run.lexicon.map((w) => (w ? w.text : '-')).join(',');
     const left = Math.max(0, Math.ceil(c.life));
     this.choiceTimer.textContent = String(left);
@@ -375,7 +384,12 @@ export class Hud {
           '捨てる語がない (全部候補と同じ)'));
       }
     } else {
-      this.choiceTitle.textContent = 'ことばを 1 つ選んで';
+      // 5 の倍数レベルは 2 回連続。残り回数を出さないと、2 回目が
+      // 「選んだのに同じ3択が戻った」ように見える。
+      const rest = run.pendingChoices.length;
+      this.choiceTitle.textContent = rest > 1
+        ? `ことばを 1 つ選んで（あと ${rest} 回）`
+        : 'ことばを 1 つ選んで';
     }
 
     // 候補。

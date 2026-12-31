@@ -5,12 +5,12 @@
 // ============================================================================
 
 import { TAU, clamp, lerp, dist2 } from '../core/util.js';
-import { ELEMENTS, blendElementPalette } from '../data/words.js?v=3.03';
-import { FUSION_PALETTES } from '../data/fusion.js?v=3.03';
-import { KIND_GLYPH } from '../data/weapons.js?v=3.03';
-import { motionPose, crescentGeom, wrapAngle } from '../game/motions.js?v=3.03';
-import { initialQuality, decideQuality, effectiveDpr, particleCapFor, decorFor, decalCapFor, lightBudgetFor } from '../core/quality.js?v=3.03';
-import { groundMaterialFor, materialDetailFor, materialSeedFor, generateGroundTexture, inkPlan } from './materials.js?v=3.03';
+import { ELEMENTS, blendElementPalette } from '../data/words.js?v=3.04';
+import { FUSION_PALETTES } from '../data/fusion.js?v=3.04';
+import { KIND_GLYPH } from '../data/weapons.js?v=3.04';
+import { motionPose, crescentGeom, wrapAngle } from '../game/motions.js?v=3.04';
+import { initialQuality, decideQuality, effectiveDpr, particleCapFor, decorFor, decalCapFor, lightBudgetFor } from '../core/quality.js?v=3.04';
+import { groundMaterialFor, materialDetailFor, materialSeedFor, generateGroundTexture, inkPlan } from './materials.js?v=3.04';
 
 const NO_GHOSTS = [];
 
@@ -51,34 +51,34 @@ export class Renderer {
     if (typeof Image !== 'undefined') {
       const img = new Image();
       img.onload = () => { this._heroImg = img; };
-      img.src = 'assets/hero.webp?v=3.03';
+      img.src = 'assets/hero.webp?v=3.04';
       const wimg = new Image();
       wimg.onload = () => { this._weaponImg = wimg; };
-      wimg.src = 'assets/weapons.webp?v=3.03';
+      wimg.src = 'assets/weapons.webp?v=3.04';
       const rimg = new Image();
       rimg.onload = () => { this._heroRunImg = rimg; };
-      rimg.src = 'assets/hero-run.webp?v=3.03';
+      rimg.src = 'assets/hero-run.webp?v=3.04';
       const aimg = new Image();
       aimg.onload = () => { this._heroAttackImg = aimg; };
-      aimg.src = 'assets/hero-attack.webp?v=3.03';
+      aimg.src = 'assets/hero-attack.webp?v=3.04';
       const eimg = new Image();
       eimg.onload = () => { this._enemyImg = eimg; };
-      eimg.src = 'assets/enemies.webp?v=3.03';
+      eimg.src = 'assets/enemies.webp?v=3.04';
       const eimg2 = new Image();
       eimg2.onload = () => { this._enemyImg2 = eimg2; };
-      eimg2.src = 'assets/enemies2.webp?v=3.03';
+      eimg2.src = 'assets/enemies2.webp?v=3.04';
       const bimg = new Image();
       bimg.onload = () => { this._bossImg = bimg; };
-      bimg.src = 'assets/bosses.webp?v=3.03';
+      bimg.src = 'assets/bosses.webp?v=3.04';
       const fbimg = new Image();
       fbimg.onload = () => { this._finalBossImg = fbimg; };
-      fbimg.src = 'assets/finalbosses.webp?v=3.03';
+      fbimg.src = 'assets/finalbosses.webp?v=3.04';
       this._heroSheets = {};
       for (const [key, file] of [['back', 'hero-attack-back'], ['side', 'hero-attack-side'],
         ['thrust', 'hero-thrust'], ['ranged', 'hero-ranged'], ['heavy', 'hero-heavy'], ['whip', 'hero-whip'], ['claw', 'hero-claw'], ['tool', 'hero-tool'], ['staff', 'hero-staff']]) {
         const im = new Image();
         im.onload = () => { this._heroSheets[key] = im; };
-        im.src = 'assets/' + file + '.webp?v=3.03';
+        im.src = 'assets/' + file + '.webp?v=3.04';
       }
     }
     this.resize();
@@ -3375,6 +3375,33 @@ export class Renderer {
         }
       }
       g.restore();
+
+      // 炎上は体の上にも炎を立てる。足元だけだとスプライトに隠れて
+      // 燃えているかどうか判別できない (3.04)。
+      if (e.burn > 0) {
+        const pal = this.palFor('fire');
+        const baseY = e.y + e.r * 0.85;
+        const n = this.elCount(5);
+        for (let i = 0; i < n; i++) {
+          const fx = e.x + (i / Math.max(1, n - 1) - 0.5) * e.r * 1.7
+            + Math.sin(e.uid * 3.1 + i * 1.93) * e.r * 0.18;
+          const sway = Math.sin(run.t * 14 + i * 2.3 + e.uid) * e.r * 0.22;
+          this.drawFlame(g, fx, baseY, e.r * (1.9 + (i % 3) * 0.45), e.r * 0.42,
+            -Math.PI / 2, pal, a * 0.92, sway);
+        }
+        // 火の粉。頭上まで上がって消える。
+        g.save();
+        g.fillStyle = pal.core;
+        for (let i = 0; i < this.elCount(4); i++) {
+          const ph = (run.t * 1.5 + i / 4 + (e.uid % 5) * 0.11) % 1;
+          g.globalAlpha = a * 0.85 * (1 - ph);
+          g.beginPath();
+          g.arc(e.x + Math.sin(e.uid * 2 + i * 2.4) * e.r * 0.8,
+            baseY - ph * e.r * 3.1, 2.2 * (1 - ph * 0.5), 0, TAU);
+          g.fill();
+        }
+        g.restore();
+      }
 
       // 目・眉の上描きは全廃 (2.86)。イラスト自体の目だけ残す。
 

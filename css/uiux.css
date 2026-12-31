@@ -692,3 +692,71 @@ input[type="range"] { min-height: var(--tap); }
 }
 .hud-boss { width: min(240px, 44vw); margin-inline: auto; }
 .boss-name { white-space: nowrap; }
+
+/* 3.04 プレイ確認18:50修正: パネルを画面内に収める。
+   .screen の padding 16px ぶんを引かないと、パネル下端 (鍛冶の案内文・
+   「戦場へ戻る」) が画面下へはみ出して見切れる。 */
+.panel { max-height: calc(100dvh - 32px - var(--safe-t, 0px) - var(--safe-b, 0px)); }
+
+/* 鍛冶: 語彙欄が余白を吸って、詳細とフッターの間の空白をなくす */
+@media (max-width: 1000px) {
+  #forge .forge-side { flex: 1 1 auto; min-height: 0; }
+  #forge .lexicon { flex: 1 1 auto; height: auto; min-height: 100px; }
+  #forge .panel-foot { flex: none; }
+}
+
+/* 連斬: top は hud.js が武器カード下端を実測して置く。膨らみは上端基準で、
+   カード側へ食い込まない。left と right の両指定も解く。 */
+.hud-combo { right: auto; transform-origin: 0 0; }
+
+/* 結果画面を1画面に収める。統計は2列、武器別も2列、シェア画像は高さ上限。 */
+#result .panel-result { padding: 12px 16px; gap: 6px; overflow-y: auto; }
+#result .panel-head { padding-bottom: 6px; }
+#result .panel-head h2 { font-size: 1.7rem; }
+#result .ux-verdict { padding: 10px 12px; }
+#result .ux-verdict h3 { font-size: 1rem; }
+#result .ux-verdict p { font-size: .88rem; line-height: 1.4; }
+#result .ux-verdict .result-next { margin-top: 8px; }
+#result .ux-verdict .result-next .btn { padding: 6px; font-size: .9rem; }
+#result .result-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+#result .rs-row { padding: 4px 10px; line-height: 1.2; }
+#result .rs-row b, #result .rs-row span { line-height: 1.2; }
+#result .rs-row b { font-size: 1.15rem; }
+#result .rs-row.big { grid-column: auto; }
+#result .rs-row.big b { font-size: .95rem; }
+#result .result-weapons { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 0; }
+#result .result-weapons .rw-title { grid-column: 1 / -1; font-size: .95rem; }
+#result .rw-row { padding: 4px 9px; gap: 2px; min-width: 0; }
+#result .rw-line { display: flex; align-items: center; gap: 6px; }
+#result .rw-bar { flex: 1 1 auto; }
+#result .rw-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 1.05rem !important; line-height: 1.25; }
+#result .result-rank { font-size: .92rem; }
+#result .share-card-box { margin: 0; text-align: center; }
+#result .share-card-box img { max-height: 58px; width: auto; max-width: 100%; }
+#result .result-share { display: flex; gap: 6px; }
+#result .result-share .btn { flex: 1 1 0; padding: 8px 2px; white-space: nowrap; }
+#result .panel-foot { padding-top: 8px; flex-wrap: nowrap; }
+#result .panel-foot .btn { flex: 1 1 0; padding: 10px 2px; }
+@media (max-height: 760px) {
+  #result .panel-result { gap: 5px; padding: 8px 14px; }
+  #result .panel-head h2 { font-size: 1.3rem; }
+  /* 縦が短い画面ではプレビューを畳む。保存・共有ボタンは残る */
+  #result .share-card-box { display: none; }
+  #result .rs-row { padding: 3px 9px; }
+  #result .rs-row b { font-size: 1rem; }
+  #result .rs-row.big b { font-size: 1.1rem; }
+  #result .ux-verdict { padding: 7px 10px; }
+  #result .ux-verdict p { font-size: .86rem; }
+  #result .ux-verdict .result-next .btn { padding: 4px; }
+  #result .result-share .btn { padding: 6px 2px; }
+  #result .panel-foot .btn { padding: 7px 2px; }
+  #result .ux-verdict .result-next .btn, #result .result-share .btn, #result .panel-foot .btn { min-height: 38px; }
+  #result .result-stats, #result .result-weapons { gap: 5px; }
+  #result .rw-row { padding: 3px 8px; }
+  #result .result-rank { font-size: .85rem; }
+  #result .panel-head { padding-bottom: 3px; }
+}
+/* 3.04: 武器別与ダメージは1行 (名前・バー・数値) */
+#result .rw-row { display: flex; flex-direction: row; align-items: center; gap: 8px; }
+#result .rw-name { flex: 0 1 auto; max-width: 52%; }
+#result .rw-line { flex: 1 1 auto; min-width: 0; }

@@ -12,14 +12,14 @@ import { ENEMIES } from '../data/enemies.js';
 import {
   makeWord, drawWord, drawSimple, drawWeaponWord, ELEMENTS, CONNECTOR_SET, CONNECTOR_LIST,
   WORDS, isWeaponWord, weaponHeadKind,
-} from '../data/words.js?v=3.03';
+} from '../data/words.js?v=3.04';
 import { isConnector } from '../data/words.connect.js';
-import { WEAPONS, startingWeaponsFor, WEAPON_MAX, defForForm, canCraftFrom } from '../data/weapons.js?v=3.03';
+import { WEAPONS, startingWeaponsFor, WEAPON_MAX, defForForm, canCraftFrom } from '../data/weapons.js?v=3.04';
 import { resolvePlayerStats, BASE_PLAYER } from './stats.js';
 import { normPartEntries } from './parts.js';
-import { WeaponInst } from './weapon.js?v=3.03';
-import { startWeaponMotion, motionLead, advanceWeaponMotion, motionPose, isImpactFrame } from './motions.js?v=3.03';
-import { fireWeapon, fireSubAction, damage as damageEnemy, attackShape } from './combat.js?v=3.03';
+import { WeaponInst } from './weapon.js?v=3.04';
+import { startWeaponMotion, motionLead, advanceWeaponMotion, motionPose, isImpactFrame } from './motions.js?v=3.04';
+import { fireWeapon, fireSubAction, damage as damageEnemy, attackShape } from './combat.js?v=3.04';
 import {
   makeEnemy, makeBullet, makePickup, makeField,
   updateEnemy, updateBullet, hitsEnemy, ensureHitSet, applyKnock,
@@ -367,12 +367,15 @@ export class Run {
   offerWordChoices() {
     const pool = [];
     const seen = new Set();
+    // 5 の倍数レベルでは 2 回連続で選ぶ。2 回目に同じ候補が並ぶと
+    // 「選んだのに同じ3択が戻った」ように見えるので、待ち行列にある語は出さない。
+    for (const c of this.pendingChoices) for (const w of c.words) seen.add(w.text);
     // 実ゲームでは候補の母集団を編成済みデッキに限定する。
     // テスト等でデッキ未指定の場合だけ従来の全語プールへフォールバック。
     const deckWords = [...(this.deckPool || [])].filter((t) => WORDS[t] && !CONNECTOR_SET.has(t));
     const candidateTexts = deckWords.length ? deckWords : null;
     if (this.rand() < FORM_CHOICE_CHANCE) {
-      const weapons = (candidateTexts || Object.keys(WORDS)).filter((t) => isWeaponWord(t) && !this.ownedWeaponWords().has(t));
+      const weapons = (candidateTexts || Object.keys(WORDS)).filter((t) => isWeaponWord(t) && !this.ownedWeaponWords().has(t) && !seen.has(t));
       if (weapons.length) {
         const text = weapons[Math.floor(this.rand() * weapons.length)];
         pool.push(makeWord(text)); seen.add(text);

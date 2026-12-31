@@ -6,16 +6,16 @@ import { $, el, clear, fmtNum } from '../core/util.js';
 import { STAGES } from '../data/stages.js';
 import { storyFor, chapterFor, EPILOGUE } from '../data/story.js';
 import { ENEMIES } from '../data/enemies.js';
-import { WEAPONS, BASIC_WEAPONS, startingWeaponsFor, KIND_LABEL, WEAPON_MAX } from '../data/weapons.js?v=3.23';
-import { WORDS, CATEGORIES, CONNECTOR_SET, PHRASE_BONUS } from '../data/words.js?v=3.23';
+import { WEAPONS, BASIC_WEAPONS, startingWeaponsFor, KIND_LABEL, WEAPON_MAX } from '../data/weapons.js?v=3.24';
+import { WORDS, CATEGORIES, CONNECTOR_SET, PHRASE_BONUS } from '../data/words.js?v=3.24';
 import { evaluatePart, partConnChoices } from '../game/parts.js';
 import { partEffectRows, partTotalRows } from '../game/stats.js';
 import { GrowPad } from './growpad.js';
-import { Tips } from './tips.js?v=3.23';
+import { Tips } from './tips.js?v=3.24';
 import { fetchLeaderboard } from '../core/net.js';
 import { FX_LABEL, PS_LABEL } from './labels.js';
-import { todayJST, dailyStageId, dailyLabel } from '../core/daily.js?v=3.23';
-import { buildShareCardData, buildShareText, drawShareCard } from './sharecard.js?v=3.23';
+import { todayJST, dailyStageId, dailyLabel } from '../core/daily.js?v=3.24';
+import { buildShareCardData, buildShareText, drawShareCard } from './sharecard.js?v=3.24';
 import {
   PARTS, DECK_MIN, DECK_MAX, GACHA_COST, GACHA_REFUND,
 } from '../core/save.js';
@@ -1092,17 +1092,22 @@ export class Menus {
     this.renderStages();
     this.hideAll();
     this.stages.hidden = false;
-    // 長い一覧でも、次に進む 1 枚が最初から見えるところまで送る。
-    // 章の見出し (固定) のぶんだけ上を空けて、カードの頭を隠さない。
+    // 前回のスクロール位置を持ち越さない。次に進む 1 枚が見える位置へ送るが、
+    // 一覧の先頭に張り付けると第 1 戦が画面外へ消えて現在地が分からなくなる。
+    // 前の戦も見えるよう、次カードを画面の少し下寄りに置く。
+    this.stageList.scrollTop = 0;
     const card = this._nextCard;
     if (card && this.stageList.scrollHeight > this.stageList.clientHeight + 4) {
       const go = () => {
         const list = this.stageList;
         const lr = list.getBoundingClientRect();
         const cr = card.getBoundingClientRect();
-        const header = list.querySelector('.stage-chapter');
-        const headH = header ? header.getBoundingClientRect().height + 8 : 0;
-        list.scrollTop = Math.max(0, list.scrollTop + (cr.top - lr.top) - headH);
+        // 先頭から全部見えているなら動かさない。
+        if (cr.top >= lr.top && cr.bottom <= lr.bottom) return;
+        // 次カード全体が見える最小限だけ送る。前の戦が最大限残り、
+        // 第 4 戦が次のときも第 1 戦が画面内に残る。
+        list.scrollTop = Math.max(0,
+          list.scrollTop + (cr.bottom - lr.bottom) + 8);
       };
       if (typeof requestAnimationFrame === 'function') requestAnimationFrame(go);
       else go();

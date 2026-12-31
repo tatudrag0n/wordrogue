@@ -1072,3 +1072,19 @@ input[type="range"] { min-height: var(--tap); }
   border: 2px dashed #999; color: #666;
   font-size: .85rem; font-weight: 700; white-space: nowrap;
 }
+
+/* 3.24 プレイ確認03:20修正 (武器選択 390x844)
+   選べる5枚のうち下段 (杖) が途中で切れ、槌の説明は1文字だけ
+   次行へ落ちていた。見出しとカードを圧縮して5枚を1画面に収め、
+   説明文は行の長さを均して孤行を作らない。 */
+#loadout .lo-desc { text-wrap: balance; }
+@media (max-width: 640px) {
+  #loadout .panel-head { padding-bottom: 8px; margin-bottom: 8px; }
+  #loadout .panel-head h2 { font-size: 1.9rem; }
+  #loadout .panel-sub { font-size: .88rem !important; line-height: 1.45; }
+  #loadout .loadout-list { gap: 8px; }
+  #loadout .lo-card { padding: 8px 10px; }
+  #loadout .lo-name > span:first-child { font-size: 1.55rem; }
+  #loadout .lo-desc { font-size: .85rem !important; line-height: 1.4; margin-top: 2px; }
+  #loadout .lo-card.locked { padding: 6px 10px; }
+}

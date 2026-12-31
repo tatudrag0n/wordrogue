@@ -18,12 +18,12 @@
 import { $, el, clear } from '../core/util.js';
 import {
   WORDS, CATEGORIES, CONNECTOR_LIST, possibleCompounds, evaluate, makeWord, BASIC_WEAPONS,
-} from '../data/words.js?v=3.23';
+} from '../data/words.js?v=3.24';
 import { rankIndex } from '../data/ranks.js';
 import { CONNECTORS, CONNECT_ORDER } from '../data/words.connect.js';
-import { KIND_LABEL, WEAPON_MAX } from '../data/weapons.js?v=3.23';
+import { KIND_LABEL, WEAPON_MAX } from '../data/weapons.js?v=3.24';
 import { FX_LABEL, PS_LABEL, weaponTags } from './labels.js';
-import { SenPad } from './senpad.js?v=3.23';
+import { SenPad } from './senpad.js?v=3.24';
 
 const round = (v) => (Number.isInteger(v) ? v : Math.round(v * 100) / 100);
 
@@ -550,8 +550,13 @@ export class Forge extends SenPad {
         if (r.ok) { this.opt.audio?.tap?.(); this.render(); }
       });
       row.append(btn);
+      // 語彙が空でも作れる (文の語を移して分ける使い方がある) が、
+      // 空のままでは撃てないことをその場で伝える。
+      const lexEmpty = !this.run.lexicon.some(Boolean);
       row.append(el('span', { class: 'muted' },
-        '作った文は空。語彙の語を並べて文を組み立てると攻撃できる。'));
+        lexEmpty
+          ? '語彙は空。レベルアップで語を得るか、文の語を移して組む。空のままでは撃てない。'
+          : '作った文は空。語彙の語を並べて文を組み立てると攻撃できる。'));
       list.append(row);
     }
 

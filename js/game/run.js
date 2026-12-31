@@ -12,14 +12,14 @@ import { ENEMIES } from '../data/enemies.js';
 import {
   makeWord, drawWord, drawSimple, drawWeaponWord, ELEMENTS, CONNECTOR_SET, CONNECTOR_LIST,
   WORDS, isWeaponWord, weaponHeadKind,
-} from '../data/words.js?v=2.94';
+} from '../data/words.js?v=2.96';
 import { isConnector } from '../data/words.connect.js';
-import { WEAPONS, startingWeaponsFor, WEAPON_MAX, defForForm, canCraftFrom } from '../data/weapons.js?v=2.94';
+import { WEAPONS, startingWeaponsFor, WEAPON_MAX, defForForm, canCraftFrom } from '../data/weapons.js?v=2.96';
 import { resolvePlayerStats, BASE_PLAYER } from './stats.js';
 import { normPartEntries } from './parts.js';
-import { WeaponInst } from './weapon.js?v=2.94';
-import { startWeaponMotion, motionLead, advanceWeaponMotion, motionPose, isImpactFrame } from './motions.js?v=2.94';
-import { fireWeapon, fireSubAction, damage as damageEnemy, attackShape } from './combat.js?v=2.94';
+import { WeaponInst } from './weapon.js?v=2.96';
+import { startWeaponMotion, motionLead, advanceWeaponMotion, motionPose, isImpactFrame } from './motions.js?v=2.96';
+import { fireWeapon, fireSubAction, damage as damageEnemy, attackShape } from './combat.js?v=2.96';
 import {
   makeEnemy, makeBullet, makePickup, makeField,
   updateEnemy, updateBullet, hitsEnemy, ensureHitSet, applyKnock,
@@ -259,6 +259,29 @@ export class Run {
       if (p.hp <= 0 && ratio > 0) p.hp = 1;
     }
     p.r = 13 * s.size;
+  }
+
+  /**
+   * 武器の文が持つ「体に効く効果」の合計。
+   * 装甲・盾・反射・吸引・経験値・回復は武器ステータスに入るだけでは
+   * どこでも使われず、文に入れても無効だった (意味監査で発見)。
+   * 成立している武器の文の fx から集計してプレイヤー側で使う。
+   * 装甲は語データの「点」を割合へ直す (1点=3%、部位と同じ換算)。
+   */
+  weaponBonus() {
+    const b = { armor: 0, shield: 0, reflect: 0, magnet: 0, xpMul: 0, regen: 0 };
+    for (const wi of this.weapons || []) {
+      const res = wi.resolve(this.player.stats);
+      if (!res.active) continue;
+      const fx = res.evalResult?.fx || {};
+      b.armor += (fx.armor || 0) * 0.03;
+      b.shield += fx.shield || 0;
+      b.reflect += fx.reflect || 0;
+      b.magnet += fx.magnet || 0;
+      b.xpMul += fx.xpMul || 0;
+      b.regen += fx.regen || 0;
+    }
+    return b;
   }
 
   /**
@@ -1541,8 +1564,18 @@ export class Run {
   hurtPlayer(amount) {
     const p = this.player;
     if (p.invuln > 0 || !p.alive || this.state !== 'playing') return;
-    const armor = p.stats.armor || 0;
-    const dmg = Math.max(1, Math.round(amount * (1 - armor)));
+    const wb = this.weaponBonus();
+    const armor = Math.min(0.75, (p.stats.armor || 0) + wb.armor);
+    let dmg = Math.max(1, Math.round(amount * (1 - armor)));
+    // 盾は被弾を吸収する。部位の盾 (p.shield) と武器文の盾の合計が使える。
+    const shieldPool = (p.shield || 0) + Math.max(0, wb.shield - (this._wShieldUsed || 0));
+    if (shieldPool > 0) {
+      const absorbed = Math.min(shieldPool, dmg);
+      const fromWeapon = Math.min(absorbed, Math.max(0, wb.shield - (this._wShieldUsed || 0)));
+      this._wShieldUsed = (this._wShieldUsed || 0) + fromWeapon;
+      p.shield = Math.max(0, (p.shield || 0) - (absorbed - fromWeapon));
+      dmg -= absorbed;
+    }
     p.hp -= dmg;
     p.invuln = 0.6;
     p.flash = 1;
@@ -1562,8 +1595,8 @@ export class Run {
       color: '#b8332b', hit: new Set(),
     });
 
-    // 反射。
-    const rf = p.stats.reflect || 0;
+    // 反射 (部位 + 武器文)。
+    const rf = (p.stats.reflect || 0) + wb.reflect;
     if (rf > 0) {
       const near = this.nearestEnemy(p.x, p.y, null, 96);
       if (near) {
@@ -1824,7 +1857,8 @@ export class Run {
       if (e.dashHitCd > 0) e.dashHitCd -= dt;
     }
 
-    if (p.stats.regen > 0 && p.hp < p.maxHp) p.hp = Math.min(p.maxHp, p.hp + p.stats.regen * dt);
+    const regenTotal = (p.stats.regen || 0) + this.weaponBonus().regen;
+    if (regenTotal > 0 && p.hp < p.maxHp) p.hp = Math.min(p.maxHp, p.hp + regenTotal * dt);
   }
 
   /**
@@ -2600,7 +2634,7 @@ export class Run {
 
   pickupTick(dt) {
     const p = this.player;
-    const magnet = PICKUP_MAGNET * (p.stats.magnet || 1) * (1 + this.magnetPulse);
+    const magnet = PICKUP_MAGNET * ((p.stats.magnet || 1) + this.weaponBonus().magnet) * (1 + this.magnetPulse);
     for (let i = this.pickups.length - 1; i >= 0; i--) {
       const q = this.pickups[i];
       q.t += dt;
@@ -2643,7 +2677,7 @@ export class Run {
   collect(q) {
     const p = this.player;
     if (q.type === 'xp') {
-      p.xp += q.value * (p.stats.xpMul || 1);
+      p.xp += q.value * ((p.stats.xpMul || 1) + this.weaponBonus().xpMul);
       this._xpStreak = Math.min(8, this._xpStreak + 1);
       this._xpStreakT = 0.55;
       this.audio.xp?.(this._xpStreak);

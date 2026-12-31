@@ -18,10 +18,10 @@
 import { $, el, clear } from '../core/util.js';
 import {
   WORDS, CATEGORIES, CONNECTOR_LIST, possibleCompounds, evaluate, makeWord,
-} from '../data/words.js?v=2.95';
+} from '../data/words.js?v=2.96';
 import { rankIndex } from '../data/ranks.js';
 import { CONNECTORS, CONNECT_ORDER } from '../data/words.connect.js';
-import { KIND_LABEL, WEAPON_MAX } from '../data/weapons.js?v=2.95';
+import { KIND_LABEL, WEAPON_MAX } from '../data/weapons.js?v=2.96';
 import { FX_LABEL, PS_LABEL } from './labels.js';
 import { SenPad } from './senpad.js';
 
@@ -622,6 +622,18 @@ export class Forge extends SenPad {
     else if (st.chill > 0 && !tags.has('凍結')) tags.add('減速');
     if (st.shock > 0) tags.add('感電');
     if (st.chain > 0) tags.add('連鎖');
+    // 性質は全部タグに出す。付いているのに見えないと意味が伝わらない。
+    if (st.bounce > 0) tags.add('跳弾');
+    if (st.split > 0) tags.add('分裂');
+    if (st.orbit > 0) tags.add('周回');
+    if (st.homing > 0.05) tags.add('追尾');
+    if (st.explode > 0) tags.add('爆発');
+    if (st.lifesteal > 0) tags.add('吸血');
+    if (st.regen > 0) tags.add('回復');
+    if (st.shield > 0) tags.add('盾');
+    if ((res.evalResult?.fx?.armor || 0) > 0) tags.add('装甲');
+    if ((res.evalResult?.fx?.magnet || 0) > 0) tags.add('吸引');
+    if (st.knock >= 30) tags.add('撃退');
     // 斬の語は斬撃の性質を持つ。槌斬のように形が地走りでも斬撃タグで示す。
     const wordTexts = (wi?.sentence?.entries || []).map((e) => e.word?.text);
     if (wordTexts.includes('斬') && res.kind !== 'slash') tags.add('斬撃');

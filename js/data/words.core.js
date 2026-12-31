@@ -310,7 +310,7 @@ const RAW_FORM = `
 環     modifier  -  orbit+1  count+2  dmg+5
 輪     modifier  -  orbit+1  dmg+7  size+0.15
 鞭     weapon  -  dmg+7  area+12  range+40
-鎖     weapon  -  dmg+6  area+14  bounce+3
+鎖     weapon  -  dmg+6  area+14  magnet+0.40  chill+0.15
 壁     modifier  -  dmg+6  shield+18  area+10
 網     modifier  -  dmg+5  area+14  chill+0.15
 盾     modifier  -  dmg+4  shield+22  armor+2
@@ -373,14 +373,14 @@ const RAW_MODIFIER = `
 厚    modifier  -  armor+4  size+0.15  speed-10
 軽    modifier  -  speed+45  size-0.15  rate+0.3
 鈍    modifier  -  rate-0.5  dmg+5  area+10
-冷    modifier  -  chill+0.30  speed-8
+冷    modifier  -  chill+0.30  freeze+0.10  speed-8
 
 # ── な形容詞 (な・に) ──
 #   見出しは「名詞を修飾する効果語」の意味。敵・精・端・霊 はプールが
 #   名詞 (の・を・に・へ) だけで、な形容詞の形は持たない (名詞として使う)。
 静    modifier  -  chill+0.25
 穏    modifier  -  speed+10  armor+1
-無    modifier  -  dmg+7  crit+0.06  rate+0.3
+無    modifier  -  dmg+7  crit+0.06  rate+0.3  pierce+3
 厳    modifier  -  armor+3  size+0.10
 敵    modifier  -  crit+0.06  dmg+5  pierce+1
 奇    modifier  -  crit+0.10  homing+0.3  speed+10
@@ -430,7 +430,7 @@ const RAW_MODIFIER = `
 衰    modifier  -  dmg+3  area+10  chill+0.15
 合    modifier  -  count+2  split+2
 再    modifier  -  regen+1.4
-回    modifier  -  regen+0.9
+回    modifier  -  orbit+1  area+6
 続    modifier  -  duration+1.2  area+8
 減    modifier  -  chill+0.20
 特    modifier  -  atkMul+0.10  crit+0.05  pierce+2
@@ -504,11 +504,11 @@ const RAW_VERB = `
 射      verb  -  dmg+3  speed+60
 斬      verb  -  dmg+8  crit+0.08
 砕      verb  -  dmg+6  knock+40
-殴      verb  -  dmg+6  rate+0.3
+殴      verb  -  dmg+6  rate+0.3  knock+35
 散      verb  -  dmg+2  count+3  spread+0.4
 伸      verb  -  dmg+2  size+0.30
 縮      verb  -  dmg+1  speed+50  size-0.15
-跳      verb  -  dmg+2  homing+0.35
+跳      verb  -  dmg+2  bounce+2  homing+0.15
 響      verb  -  dmg+4  chain+3
 裂      verb  -  dmg+3  split+3
 舞      verb  -  dmg+4  orbit+1  bounce+3
@@ -871,7 +871,7 @@ const RAW_EXT_VERB = `
 戯     verb  -  dmg+3  count+1
 拘     verb  -  dmg+2  chill+0.20
 捕     verb  -  dmg+3  chill+0.20
-揺     verb  -  dmg+3  area+6
+揺     verb  -  dmg+3  area+6  knock+30
 損     verb  -  dmg+3
 操     verb  -  dmg+3  orbit+1
 攻     verb  -  dmg+4  rate+0.2

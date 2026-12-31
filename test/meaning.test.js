@@ -59,34 +59,41 @@ const fxKeys = (r) => Object.keys(r.evalResult?.fx || {}).filter((k) => k !== 'p
 const bare = resolve([['刃']]);
 
 // ─────────────────────────────────────────────────────────────────────────────
-sec('動詞の意味が攻撃の型になる');
+sec('動詞の意味が性質になる (形は武器語が決める)');
 {
+  // 本人コンセプト「文の意味がそのまま武器の性質になる」:
+  // 武器語がある文では形は武器語、動詞は性質 (fx) として付く。
+  // 貫く槌は矢にならず貫通性質の槌、燃える鞭は鞭のまま燃える。
   const verbs = Object.keys(WORDS).filter((t) => WORDS[t].cat === 'verb');
   const noPred = [];
-  const mismatched = [];
   const inert = [];
+  const SIGN = {
+    blaze: (s) => s.burn > 0, nova: (s) => s.chill > 0 || s.freeze > 0,
+    venom: (s) => s.poison > 0, smash: (s) => s.knock > 0 || s.explode > 0,
+    sweep: (s) => s.arc > bare.stats.arc || s.area > 0,
+    thrust: (s) => s.pierce > 0, pierce: (s) => s.pierce > 0,
+    bomb: (s) => s.explode > 0, chain: (s) => s.chain > 0,
+    orbit: (s) => s.orbit > 0 || s.bounce > 0,
+    vortex: (s) => s.magnet > bare.stats.magnet || s.lifesteal > 0 || s.orbit > 0,
+    gale: (s) => s.knock > 0, tide: (s) => s.knock > 0 || s.chill > 0,
+    quake: (s) => s.knock > 0 || s.area > 0, reap: (s) => s.lifesteal > 0,
+  };
+  const noSign = [];
   for (const t of verbs) {
     const k = predicateOf(t);
     if (!k) { noPred.push(t); continue; }
     const r = resolve([[t, k], ['刃']]);
     ok(r.active, `「${t}${k}刃」が武器にならない (${r.reason})`);
-    // 近接武器語 (刃) は射撃系の動詞でも近接の型へ戻る (1.87)。
-    const RANGED = new Set(['shot', 'pierce', 'beam', 'chain', 'bomb', 'arrow', 'bolt', 'rain']);
-    const expected = RANGED.has(VERB_SHAPE[t]) ? 'slash' : VERB_SHAPE[t];
-    if (expected) {
-      if (r.kind !== expected) mismatched.push(`${t}${k}: ${r.kind} (意味は ${expected})`);
-    } else if (!fxKeys(r).length && r.kind === bare.kind) {
-      inert.push(`${t}${k}`);
-    }
+    if (r.kind !== bare.kind) inert.push(`${t}${k}: 形が ${r.kind} に変わった`);
+    const sign = SIGN[VERB_SHAPE[t]];
+    if (sign && !sign(r.stats)) noSign.push(`${t}${k} (${VERB_SHAPE[t]})`);
+    if (!fxKeys(r).length) inert.push(`${t}${k}: 効果なし`);
   }
-  // 述語になれる形が 1 つも無い動詞は、文の述語として使えない。
   ok(!noPred.length, `述語の形が無い動詞: ${noPred.join(' ')}`);
-  // VERB_SHAPE にある語は、その型になっているはず。
-  ok(!mismatched.length, `意味と型が違う動詞: ${mismatched.join(' / ')}`);
-  // 型を持たない動詞でも、効果 (fx) で意味を表しているはず。
-  ok(!inert.length, `型も効果も変えない動詞: ${inert.join(' ')}`);
-  console.log(`  動詞 ${verbs.length} 語 / 型が食い違う ${mismatched.length}`
-    + ` / 型も効果も無い ${inert.length} / 述語になれない ${noPred.length}`);
+  ok(!inert.length, `形を上書き/効果なしの動詞: ${inert.join(' / ')}`);
+  ok(!noSign.length, `看板性質が付かない動詞: ${noSign.join(' / ')}`);
+  console.log(`  動詞 ${verbs.length} 語 / 看板性質なし ${noSign.length}`
+    + ` / 形上書き・効果なし ${inert.length} / 述語になれない ${noPred.length}`);
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -573,6 +580,103 @@ sec('文レベル: 1.75 の新語でも融合が発動する');
   if (cond.fusion?.id !== 'conduct' || cond.stats.fusion !== 'conduct') bad.push(`霆+水: 融合 ${cond.fusion?.id} (期待 conduct)`);
   ok(!bad.length, `新語の融合: ${bad.join(' / ')}`);
   console.log(`  2 文 (吹雪・感電) を確認 / 不一致 ${bad.length}`);
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 意味監査 (2026-12-31)。speed/range の向き、死んでいた効果キー、
+// 接続詞の意味差、程度・否定の方向を回帰防止する。
+// ─────────────────────────────────────────────────────────────────────────────
+sec('監査: 弾速と間合いの向き');
+{
+  const gun = (spec) => {
+    const w = new WeaponInst('gun', 1);
+    for (const [t, c] of spec) { w.sentence.push(makeWord(t)); if (c) w.sentence.setConnAt(w.sentence.count - 1, c); }
+    return w.resolve(ps);
+  };
+  const bareGun = gun([['銃']]);
+  const bad = [];
+  if (!(gun([['風', 'の'], ['銃']]).stats.speed > bareGun.stats.speed)) bad.push('風の銃が速くない');
+  if (!(gun([['速', 'い'], ['銃']]).stats.speed > bareGun.stats.speed)) bad.push('速い銃が速くない');
+  if (!(gun([['冷', 'たい'], ['銃']]).stats.speed < bareGun.stats.speed)) bad.push('冷たい銃が遅くない');
+  if (!(gun([['長', 'い'], ['銃']]).stats.range > bareGun.stats.range)) bad.push('長い銃の間合いが長くない');
+  if (!(gun([['短', 'い'], ['銃']]).stats.range < bareGun.stats.range)) bad.push('短い銃の間合いが短くない');
+  if (!(gun([['遠', 'い'], ['銃']]).stats.range > bareGun.stats.range)) bad.push('遠い銃の間合いが遠くない');
+  if (!(gun([['近', 'い'], ['銃']]).stats.range < bareGun.stats.range)) bad.push('近い銃の間合いが近くない');
+  ok(!bad.length, `弾速・間合いの向き: ${bad.join(' / ')}`);
+  console.log(`  素の銃 speed ${bareGun.stats.speed.toFixed(0)} range ${bareGun.stats.range} / 不一致 ${bad.length}`);
+}
+
+sec('監査: 回・跳・鎖・無・冷の看板効果');
+{
+  const bad = [];
+  const mawaru = resolve([['回', 'る'], ['刃']]);
+  if (!(mawaru.stats.orbit > 0)) bad.push('回る刃に周回が無い');
+  const haneru = resolve([['跳', 'ねる'], ['刃']]);
+  if (!(haneru.stats.bounce > 0)) bad.push('跳ねる刃に跳弾が無い');
+  const kusari = resolve([['鎖', 'の'], ['刃']]);
+  if (!(kusari.stats.magnet > bare.stats.magnet && kusari.stats.chill > 0)) bad.push('鎖の刃に引き寄せ・束縛が無い');
+  const naki = resolve([['無', 'き'], ['刃']]);
+  if (!(naki.stats.pierce > 0)) bad.push('無き刃に貫通が無い');
+  const tsumetai = resolve([['冷', 'たい'], ['刃']]);
+  if (!(tsumetai.stats.chill > 0 && tsumetai.stats.freeze > 0)) bad.push('冷たい刃に減速・凍結が無い');
+  ok(!bad.length, `看板効果: ${bad.join(' / ')}`);
+  console.log(`  5 文を確認 / 不一致 ${bad.length}`);
+}
+
+sec('監査: 武器文の防御系効果が体に効く');
+{
+  const bad = [];
+  const mk = (spec) => {
+    const r2 = new Run({ stageId: 1, audio, save: { d: {} }, weaponIds: ['gun'], lexiconSize: 12, rng: makeRng(9) });
+    const wi = r2.weapons[0];
+    wi.sentence.clear(); wi._sig = null;
+    for (const [t, c] of spec) { wi.sentence.push(makeWord(t)); if (c) wi.sentence.setConnAt(wi.sentence.count - 1, c); }
+    return r2;
+  };
+  const shieldRun = mk([['盾', 'の'], ['銃']]);
+  if (!(shieldRun.weaponBonus().shield > 0)) bad.push('盾の銃の盾が集計されない');
+  const hp0 = shieldRun.player.hp;
+  shieldRun.player.invuln = 0; shieldRun.hurtPlayer(20);
+  if (!(shieldRun.player.hp >= hp0 - 1)) bad.push(`盾が被弾を吸収しない (${hp0} -> ${shieldRun.player.hp})`);
+  const ironRun = mk([['鉄', 'の'], ['銃']]);
+  if (!(ironRun.weaponBonus().armor > 0)) bad.push('鉄の銃の装甲が集計されない');
+  const mirrorRun = mk([['鏡', 'の'], ['銃']]);
+  if (!(mirrorRun.weaponBonus().reflect > 0)) bad.push('鏡の銃の反射が集計されない');
+  const goldRun = mk([['金', 'の'], ['銃']]);
+  if (!(goldRun.weaponBonus().magnet > 0)) bad.push('金の銃の吸引が集計されない');
+  const healRun = mk([['癒', 'す'], ['銃']]);
+  if (!(healRun.weaponBonus().regen > 0)) bad.push('癒す銃の回復が集計されない');
+  ok(!bad.length, `武器文の防御系効果: ${bad.join(' / ')}`);
+  console.log(`  5 文を確認 / 不一致 ${bad.length}`);
+}
+
+sec('監査: 接続詞の意味差');
+{
+  const gun = (spec) => {
+    const w = new WeaponInst('gun', 1);
+    for (const [t, c] of spec) { w.sentence.push(makeWord(t)); if (c) w.sentence.setConnAt(w.sentence.count - 1, c); }
+    return w.resolve(ps);
+  };
+  const bad = [];
+  const to = gun([['炎', 'と'], ['氷', 'の'], ['銃']]);
+  const no = gun([['炎', 'の'], ['氷', 'の'], ['銃']]);
+  if (!(to.stats.count > no.stats.count)) bad.push('「と」(並列) で数が増えない');
+  const ya = gun([['炎', 'や'], ['氷', 'の'], ['銃']]);
+  if (!(ya.stats.count > to.stats.count)) bad.push('「や」(列挙) が「と」より多くない');
+  const kara = gun([['炎', 'から'], ['斬', 'る'], ['銃']]);
+  const made = gun([['炎', 'まで'], ['斬', 'る'], ['銃']]);
+  if (!(made.stats.range >= kara.stats.range && made.stats.pierce > kara.stats.pierce)) bad.push('「まで」(到達) が「から」(起点) と差が無い');
+  const yori = gun([['炎', 'より'], ['斬', 'る'], ['銃']]);
+  if (!(yori.stats.pierce > kara.stats.pierce)) bad.push('「より」(比較) の貫通が無い');
+  const he = gun([['炎', 'へ'], ['斬', 'る'], ['銃']]);
+  if (!(he.stats.speed > kara.stats.speed)) bad.push('「へ」(方向) の速さが無い');
+  const wo = gun([['敵', 'を'], ['斬', 'る'], ['銃']]);
+  const ni = gun([['敵', 'に'], ['斬', 'る'], ['銃']]);
+  if (!(wo.stats.knock > ni.stats.knock && ni.stats.homing > wo.stats.homing)) bad.push('「を」と「に」の差が無い');
+  const ga = gun([['炎', 'が'], ['燃', 'える'], ['銃']]);
+  if (!ga.valid) bad.push('「炎が燃える銃」が成立しない');
+  ok(!bad.length, `接続詞の意味差: ${bad.join(' / ')}`);
+  console.log(`  7 件を確認 / 不一致 ${bad.length}`);
 }
 
 console.log(`\n---- 合格 ${pass} / 不合格 ${fail} ----`);

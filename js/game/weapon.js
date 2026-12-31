@@ -14,9 +14,9 @@
 // 武器語が文に無いときは、その武器の既定の型を使う。
 // ============================================================================
 
-import { WEAPONS, baseStatsForLevel, lookupDef, ELEMENT_KIND, WORD_KIND, FORM_SHAPE, KIND_SHAPE, BASIC_WEAPONS, SPECIAL_SHAPE, ELEMENT_SHAPE, VERB_SHAPE, VERB_SLASH_STYLE, COMPOUND_WEAPON_KINDS, COMPOSE_KINDS, COMPOSE_PAIRS, SUB_ACTION_MUL } from '../data/weapons.js?v=2.94';
-import { evaluate, makeWord, ELEMENTS, WORDS, GRADES, PHRASE_BONUS, inCompoundSpan, isShapeWord } from '../data/words.js?v=2.94';
-import { fusionOf } from '../data/fusion.js?v=2.94';
+import { WEAPONS, baseStatsForLevel, lookupDef, ELEMENT_KIND, WORD_KIND, FORM_SHAPE, KIND_SHAPE, BASIC_WEAPONS, SPECIAL_SHAPE, ELEMENT_SHAPE, VERB_SHAPE, VERB_SLASH_STYLE, COMPOUND_WEAPON_KINDS, COMPOSE_KINDS, COMPOSE_PAIRS, SUB_ACTION_MUL } from '../data/weapons.js?v=2.96';
+import { evaluate, makeWord, ELEMENTS, WORDS, GRADES, PHRASE_BONUS, inCompoundSpan, isShapeWord } from '../data/words.js?v=2.96';
+import { fusionOf } from '../data/fusion.js?v=2.96';
 import { clamp } from '../core/util.js';
 import { Sentence, MAX_SENTENCE_LEN } from './sentence.js';
 
@@ -511,11 +511,19 @@ export class WeaponInst {
     // 範囲系の下限と上限。
     st.size = clamp(st.size ?? 1, 0.3, 4);
     st.area = Math.max(0, st.area || 0);
-    st.range = st.range || 100;
+    // 間合い: 基礎値の無い武器 (銃など) は既定 100 に文の増減を足す。
+    // 以前は fx の range がそのまま絶対値になり「長い銃」が素の銃より
+    // 短くなっていた (100 -> 25)。意味の向きを守る。
+    st.range = Math.max(30, (base.range ?? 100) + (fx.range || 0));
     // 腕・手の「速さ」の意味は攻撃速度に乗る。
     st.rate = Math.max(0.05, (st.rate || 1) * (ps.rateMul || 1)) / 2.5;
     st.dmg = (st.dmg || 0) * 2.5;
-    st.speed = Math.max(500, st.speed ?? 260) * 1.7;
+    // 弾速: 素の武器の速さは従来どおり (下限 500 × 1.7) に保ち、
+    // 文の speed 増減だけを上乗せする。以前は下限に潰れて
+    // 「風の銃」「速い銃」「走る銃」の speed が全部無効だった。
+    const baseSpeed = base.speed ?? 260;
+    const fxSpeed = (st.speed || 0) - (base.speed || 0);
+    st.speed = Math.max(200, Math.max(500, baseSpeed) * 1.7 + fxSpeed * 1.7);
     st.count = Math.max(0, Math.round(st.count || 0));
     st.pierce = Math.max(0, Math.round(st.pierce || 0));
     st.split = Math.max(0, Math.round(st.split || 0));
@@ -602,7 +610,7 @@ export function keyStats(st) {
   addIf('chill', '減速', (v) => `${(v * 100).toFixed(0)}%`);
   addIf('shock', '感電', (v) => `${(v * 100).toFixed(0)}%`);
   addIf('freeze', '凍結', (v) => `${(v * 100).toFixed(0)}%`);
-  addIf('lifesteal', '吸血', (v) => `${(v * 100).toFixed(0)}%`);
+  addIf('lifesteal', '吸血', (v) => `${(v * 100).toFixed(v * 100 < 1 ? 1 : 0)}%`);
   addIf('regen', '回復', (v) => v.toFixed(1));
   addIf('shield', 'シールド', (v) => v.toFixed(0));
   addIf('area', '範囲', (v) => v.toFixed(0));

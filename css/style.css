@@ -4157,7 +4157,7 @@ html, body {
    巨大漢字は本物の筆文字 (Yuji Syuku サブセット、OFL) */
 @font-face {
   font-family: 'Yuji Syuku';
-  src: url('../assets/fonts/yuji-syuku-subset.woff2?v=2.90') format('woff2');
+  src: url('../assets/fonts/yuji-syuku-subset.woff2?v=2.91') format('woff2');
   font-weight: 400; font-display: swap;
 }
 :root { --brush: 'Yuji Syuku', var(--serif-jp); }
@@ -4608,10 +4608,10 @@ body.touch .hud-choice-title { font-size: 1.9rem; }
 #forge .forge-detail { padding-bottom: 10px; }
 #forge .grow-words-empty { white-space: normal; line-height: 1.5; }
 
-/* 2.90: シェアカードのプレビューは切らずに全体を見せる (高さ上限とレターボックスを外す) */
+/* 2.91: シェアカードのプレビューは切らずに全体を見せる (高さ上限とレターボックスを外す) */
 .share-card-box img { max-width: 100%; height: auto; max-height: none; object-fit: contain; border-radius: 0; }
 
-/* 2.90 プレイ確認12:50修正 */
+/* 2.91 プレイ確認12:50修正 */
 .btn-close svg, .hud-btns .btn-icon svg {
   width: 20px; height: 20px; display: block; margin: auto;
   fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: square;

@@ -3,11 +3,11 @@
 // ============================================================================
 
 import { $, el, clear, clamp, fmtNum, fmtTime } from '../core/util.js';
-import { KIND_LABEL, canCraftFrom } from '../data/weapons.js?v=2.90';
-import { WORDS, CATEGORIES } from '../data/words.js?v=2.90';
+import { KIND_LABEL, canCraftFrom } from '../data/weapons.js?v=2.91';
+import { WORDS, CATEGORIES } from '../data/words.js?v=2.91';
 import { statRows } from '../game/stats.js';
 import { FX_LABEL, fxLine as makeFxLine } from './labels.js';
-import { hudAlert, hudNext, choicePreview } from './ux.js?v=2.90';
+import { hudAlert, hudNext, choicePreview } from './ux.js?v=2.91';
 
 export class Hud {
   constructor() {
@@ -288,15 +288,14 @@ export class Hud {
       node.querySelector('.wchip-lv').textContent = `Lv${wi.level}`;
       // 取り消し線は武器名だけ。理由文まで線が貫通すると読めなくなる。
       node.querySelector('.wchip-name').textContent = wi.title || '';
+      const empty = !wi.sentence?.words?.some(Boolean);
       node.querySelector('.wchip-reason').textContent = res.active
         ? ''
-        : (wi.title ? ` — ${res.reasonText}` : res.reasonText);
+        : (empty ? ' — 語なし' : (wi.title ? ` — ${res.reasonText}` : res.reasonText));
       node.querySelector('.wchip-meta').textContent = res.active
         ? `${KIND_LABEL[res.kind] || res.kind}　威力 ${Math.round(res.stats.dmg)}${wi.cd <= 0 ? '　READY' : ''}`
         // 語が無い武器に「並べ替えて」はできない。案内を分ける。
-        : (wi.sentence?.words?.some(Boolean)
-          ? '不成文 — 語を足すか並べ替える'
-          : '不成文 — 語を置くと使える');
+        : (empty ? '語を置く' : '不成文 — 語を足すか並べ替える');
       node.title = res.active
         ? `${res.fullText} — ${res.gradeInfo.name} / `
           + `${KIND_LABEL[res.kind] || res.kind} / 威力 ${res.stats.dmg.toFixed(0)}`

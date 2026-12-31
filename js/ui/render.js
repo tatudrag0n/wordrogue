@@ -5,12 +5,12 @@
 // ============================================================================
 
 import { TAU, clamp, lerp, dist2 } from '../core/util.js';
-import { ELEMENTS, blendElementPalette } from '../data/words.js?v=3.13';
-import { FUSION_PALETTES } from '../data/fusion.js?v=3.13';
-import { KIND_GLYPH } from '../data/weapons.js?v=3.13';
-import { motionPose, crescentGeom, wrapAngle } from '../game/motions.js?v=3.13';
-import { initialQuality, decideQuality, effectiveDpr, particleCapFor, decorFor, decalCapFor, lightBudgetFor } from '../core/quality.js?v=3.13';
-import { groundMaterialFor, materialDetailFor, materialSeedFor, generateGroundTexture, inkPlan } from './materials.js?v=3.13';
+import { ELEMENTS, blendElementPalette } from '../data/words.js?v=3.14';
+import { FUSION_PALETTES } from '../data/fusion.js?v=3.14';
+import { KIND_GLYPH } from '../data/weapons.js?v=3.14';
+import { motionPose, crescentGeom, wrapAngle } from '../game/motions.js?v=3.14';
+import { initialQuality, decideQuality, effectiveDpr, particleCapFor, decorFor, decalCapFor, lightBudgetFor } from '../core/quality.js?v=3.14';
+import { groundMaterialFor, materialDetailFor, materialSeedFor, generateGroundTexture, inkPlan } from './materials.js?v=3.14';
 
 const NO_GHOSTS = [];
 
@@ -51,34 +51,34 @@ export class Renderer {
     if (typeof Image !== 'undefined') {
       const img = new Image();
       img.onload = () => { this._heroImg = img; };
-      img.src = 'assets/hero.webp?v=3.13';
+      img.src = 'assets/hero.webp?v=3.14';
       const wimg = new Image();
       wimg.onload = () => { this._weaponImg = wimg; };
-      wimg.src = 'assets/weapons.webp?v=3.13';
+      wimg.src = 'assets/weapons.webp?v=3.14';
       const rimg = new Image();
       rimg.onload = () => { this._heroRunImg = rimg; };
-      rimg.src = 'assets/hero-run.webp?v=3.13';
+      rimg.src = 'assets/hero-run.webp?v=3.14';
       const aimg = new Image();
       aimg.onload = () => { this._heroAttackImg = aimg; };
-      aimg.src = 'assets/hero-attack.webp?v=3.13';
+      aimg.src = 'assets/hero-attack.webp?v=3.14';
       const eimg = new Image();
       eimg.onload = () => { this._enemyImg = eimg; };
-      eimg.src = 'assets/enemies.webp?v=3.13';
+      eimg.src = 'assets/enemies.webp?v=3.14';
       const eimg2 = new Image();
       eimg2.onload = () => { this._enemyImg2 = eimg2; };
-      eimg2.src = 'assets/enemies2.webp?v=3.13';
+      eimg2.src = 'assets/enemies2.webp?v=3.14';
       const bimg = new Image();
       bimg.onload = () => { this._bossImg = bimg; };
-      bimg.src = 'assets/bosses.webp?v=3.13';
+      bimg.src = 'assets/bosses.webp?v=3.14';
       const fbimg = new Image();
       fbimg.onload = () => { this._finalBossImg = fbimg; };
-      fbimg.src = 'assets/finalbosses.webp?v=3.13';
+      fbimg.src = 'assets/finalbosses.webp?v=3.14';
       this._heroSheets = {};
       for (const [key, file] of [['back', 'hero-attack-back'], ['side', 'hero-attack-side'],
         ['thrust', 'hero-thrust'], ['ranged', 'hero-ranged'], ['heavy', 'hero-heavy'], ['whip', 'hero-whip'], ['claw', 'hero-claw'], ['tool', 'hero-tool'], ['staff', 'hero-staff']]) {
         const im = new Image();
         im.onload = () => { this._heroSheets[key] = im; };
-        im.src = 'assets/' + file + '.webp?v=3.13';
+        im.src = 'assets/' + file + '.webp?v=3.14';
       }
     }
     this.resize();
@@ -7256,25 +7256,25 @@ export class Renderer {
       };
 
       // 外側の滲み (outer)、体の色 (mid)、芯 (core) の 3 層。
+      // 連鎖は細い線だと混戦で消えるので、太く明るく、芯は白で通す。
       trace();
-      g.globalAlpha = t * 0.26 * fk;
+      g.globalAlpha = t * 0.42 * fk;
       g.strokeStyle = pal.outer;
-      g.lineWidth = 9 * t + 2;
+      g.lineWidth = 16 * t + 5;
       g.stroke();
-      if (this.elLayers() >= 2) {
-        trace();
-        g.globalAlpha = t * 0.95 * fk;
-        g.strokeStyle = pal.mid;
-        g.lineWidth = 3.2 * t + 1;
-        g.stroke();
-      }
-      if (this.elLayers() >= 3) {
-        trace();
-        g.globalAlpha = t * 0.85 * fk;
-        g.strokeStyle = pal.core;
-        g.lineWidth = 1.1;
-        g.stroke();
-      }
+      trace();
+      g.globalAlpha = t * fk;
+      g.strokeStyle = pal.mid;
+      g.lineWidth = 6.5 * t + 2.5;
+      g.shadowColor = pal.mid;
+      g.shadowBlur = 14;
+      g.stroke();
+      g.shadowBlur = 0;
+      trace();
+      g.globalAlpha = Math.min(1, t * 1.1) * fk;
+      g.strokeStyle = '#ffffff';
+      g.lineWidth = 2.6 * t + 1;
+      g.stroke();
 
       // 途中から分かれる枝。毎フレーム同じ形になるよう乱数は使わない。
       if (t > 0.3 && hash01(seed + 2.3) > 0.42) {
@@ -7283,9 +7283,9 @@ export class Renderer {
         const by = l.y1 + (l.y2 - l.y1) * at;
         const side = hash01(seed + 8.7) > 0.5 ? 1 : -1;
         const len = 34 + hash01(seed + 1.9) * 46;
-        g.globalAlpha = t * 0.55 * fk;
+        g.globalAlpha = t * 0.8 * fk;
         g.strokeStyle = pal.mid;
-        g.lineWidth = 1.4;
+        g.lineWidth = 3;
         g.beginPath();
         g.moveTo(bx, by);
         g.lineTo(bx + nx / seg * side * len * 0.55 + dx * 0.25, by + ny / seg * side * len * 0.55 + dy * 0.25);

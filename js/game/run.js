@@ -12,14 +12,14 @@ import { ENEMIES } from '../data/enemies.js';
 import {
   makeWord, drawWord, drawSimple, drawWeaponWord, ELEMENTS, CONNECTOR_SET, CONNECTOR_LIST,
   WORDS, isWeaponWord, weaponHeadKind,
-} from '../data/words.js?v=3.13';
+} from '../data/words.js?v=3.14';
 import { isConnector } from '../data/words.connect.js';
-import { WEAPONS, startingWeaponsFor, WEAPON_MAX, defForForm, canCraftFrom } from '../data/weapons.js?v=3.13';
+import { WEAPONS, startingWeaponsFor, WEAPON_MAX, defForForm, canCraftFrom } from '../data/weapons.js?v=3.14';
 import { resolvePlayerStats, BASE_PLAYER } from './stats.js';
 import { normPartEntries } from './parts.js';
-import { WeaponInst } from './weapon.js?v=3.13';
-import { startWeaponMotion, motionLead, advanceWeaponMotion, motionPose, isImpactFrame } from './motions.js?v=3.13';
-import { fireWeapon, fireSubAction, damage as damageEnemy, attackShape } from './combat.js?v=3.13';
+import { WeaponInst } from './weapon.js?v=3.14';
+import { startWeaponMotion, motionLead, advanceWeaponMotion, motionPose, isImpactFrame } from './motions.js?v=3.14';
+import { fireWeapon, fireSubAction, damage as damageEnemy, attackShape } from './combat.js?v=3.14';
 import {
   makeEnemy, makeBullet, makePickup, makeField,
   updateEnemy, updateBullet, hitsEnemy, ensureHitSet, applyKnock,
@@ -428,6 +428,8 @@ export class Run {
     const word = choice.words[index];
     if (!word) return false;
     this.pendingChoices.splice(qi, 1);
+    // 連続選択の次回は、先頭になった時点から通常どおり20秒。
+    if (this.pendingChoices[0]) this.pendingChoices[0].life = CHOICE_TIME;
 
     if (this.lexiconFull) {
       if (discardIndex === null) {
@@ -1740,15 +1742,19 @@ export class Run {
    */
   choiceTick(dt) {
     if (!this.pendingChoices.length) return;
-    for (let i = this.pendingChoices.length - 1; i >= 0; i--) {
-      const c = this.pendingChoices[i];
-      c.life -= dt;
-      if (c.life > 0) continue;
-      // 時間切れ。1 番目を自動採用する (満杯なら最も古い語を捨てる)。
-      // chooseWord の中で pendingChoices から取り除かれる。
-      this.chooseWord(c.id, 0, null);
-      this.onWordChoiceExpired?.(c);
-    }
+    // 制限時間が進むのは表示中の先頭だけ。連続レベルアップ (あと2回) で
+    // 待ち行列の2回目まで同時に減ると、1回目を選んだ時点で残り数秒しか
+    // 無く自動選択されてしまう。2回目は先頭になった瞬間から20秒数える。
+    const c = this.pendingChoices[0];
+    c.life -= dt;
+    if (c.life > 0) return;
+    // 時間切れ。1 番目を自動採用する (満杯なら最も古い語を捨てる)。
+    // chooseWord の中で pendingChoices から取り除かれる。
+    this.chooseWord(c.id, 0, null);
+    this.onWordChoiceExpired?.(c);
+    // 次が先頭になったら、生成時に減っていた分も含めて満タンに戻す。
+    const next = this.pendingChoices[0];
+    if (next) next.life = CHOICE_TIME;
   }
 
   playerTick(dt, input) {

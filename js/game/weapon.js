@@ -14,9 +14,9 @@
 // 武器語が文に無いときは、その武器の既定の型を使う。
 // ============================================================================
 
-import { WEAPONS, baseStatsForLevel, lookupDef, ELEMENT_KIND, WORD_KIND, FORM_SHAPE, KIND_SHAPE, BASIC_WEAPONS, SPECIAL_SHAPE, ELEMENT_SHAPE, VERB_SHAPE, VERB_SLASH_STYLE, COMPOUND_WEAPON_KINDS, COMPOSE_KINDS, COMPOSE_PAIRS, SUB_ACTION_MUL } from '../data/weapons.js?v=3.13';
-import { evaluate, makeWord, ELEMENTS, WORDS, GRADES, PHRASE_BONUS, inCompoundSpan, isShapeWord } from '../data/words.js?v=3.13';
-import { fusionOf } from '../data/fusion.js?v=3.13';
+import { WEAPONS, baseStatsForLevel, lookupDef, ELEMENT_KIND, WORD_KIND, FORM_SHAPE, KIND_SHAPE, BASIC_WEAPONS, SPECIAL_SHAPE, ELEMENT_SHAPE, VERB_SHAPE, VERB_SLASH_STYLE, COMPOUND_WEAPON_KINDS, COMPOSE_KINDS, COMPOSE_PAIRS, SUB_ACTION_MUL } from '../data/weapons.js?v=3.14';
+import { evaluate, makeWord, ELEMENTS, WORDS, GRADES, PHRASE_BONUS, inCompoundSpan, isShapeWord } from '../data/words.js?v=3.14';
+import { fusionOf } from '../data/fusion.js?v=3.14';
 import { clamp } from '../core/util.js';
 import { Sentence, MAX_SENTENCE_LEN } from './sentence.js';
 
@@ -445,19 +445,35 @@ export class WeaponInst {
     // 既存の成立文の扱い: 貫く風・雷燃える氷 (属性+動詞述語) は特殊武器として
     // そのまま成立。魂水・鉄鉄 (属性だけで動詞なし) は設計どおり動詞待ちになる。
     const hasHead = !!this.tail || special || !!compHit || !this.def.isForm;
+    const sentWords = this.sentence.words;
+    const single = sentWords.length === 1 ? sentWords[0].text : null;
+    // 属性語・現象語が1語だけの文は「特殊武器の頭」。表示どおり特殊武器として
+    // 扱い、動詞待ちにする (単独ではまだ撃てない)。文法上は1語で不成文でも、
+    // 鍛冶の＋表示と判定を食い違わせない。
+    const singleSpecial = !!single && !!this.specialTail && !verb;
     // 属性語を頭にした文は、動詞が無くても不成文ではない。ただ撃てない。
-    const pending = e.valid && !hasHead && !!this.specialTail && !verb;
+    const pending = (e.valid || singleSpecial) && !hasHead && !!this.specialTail && !verb;
     const noWeapon = e.valid && !hasHead && !pending;
     const active = e.valid && hasHead;
 
     // 不成文の理由は「何が足りないか」が読み取れる文面にする。
     // 「斬鉄」のように動詞の語幹がある文に「動詞が無い」と出すと、
     // 実際に必要なもの (述語の形か武器語) が分からない。
-    const sentWords = this.sentence.words;
     const verbStem = sentWords.find((w) => WORDS[w.text]?.cat === 'verb')?.text || null;
-    const single = sentWords.length === 1 ? sentWords[0].text : null;
+    // 文末が動詞の語幹 (静燃・聖燃) は、後ろに名詞語が無いと閉じない。
+    const lastWord = sentWords[sentWords.length - 1]?.text || null;
+    const tailVerbStem = lastWord && WORDS[lastWord]?.cat === 'verb'
+      && !this.sentence.conns[sentWords.length - 1] ? lastWord : null;
     let reasonText = e.reasonText;
-    if (pending && verbStem) {
+    if (!active && tailVerbStem && sentWords.length > 1) {
+      reasonText = `文末の「${tailVerbStem}」は動詞の語幹で、後ろに名詞語が要る。`
+        + '武器語（剣・銃・弓等）か属性語を後ろに置くこと（例：静かに燃える剣、燃える炎）。'
+        + '名詞語なしでは武器にならない。';
+    } else if (pending && singleSpecial) {
+      reasonText = `「${single}」は特殊武器の頭。単独ではまだ撃てないので、`
+        + '前（左）に動詞の述語を置くこと（例：燃える炎、貫く鉄）。'
+        + '武器語（剣・銃・弓等）を足してもよい。';
+    } else if (pending && verbStem) {
       reasonText = `武器語がない。「${verbStem}」は語幹のままでは述語にならないので、`
         + '送り仮名を付けた述語を属性語の前に置く（例：斬る鉄）か、武器語（剣・銃・弓等）を入れること。';
     } else if (pending) {
@@ -469,11 +485,8 @@ export class WeaponInst {
     } else if (!e.valid && single && !hasHead) {
       const cat = WORDS[single]?.cat;
       if (cat === 'verb') {
-        reasonText = `「${single}」だけでは文にならない。武器語を入れるか、`
-          + '「斬る鉄」のように述語にして属性語を付けること。';
-      } else if (cat === 'element' || cat === 'phenom') {
-        reasonText = `「${single}」だけでは文にならない。武器語を入れるか、`
-          + '前に動詞の述語（斬る・燃える等）を置くこと。';
+        reasonText = `「${single}」だけでは文にならない。後ろに名詞語（武器語・属性語等）が要る。`
+          + '「燃える剣」のように述語にして名詞語で閉じること。';
       }
     }
 

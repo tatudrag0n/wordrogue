@@ -3,11 +3,11 @@
 // ============================================================================
 
 import { $, el, clear, clamp, fmtNum, fmtTime } from '../core/util.js';
-import { canCraftFrom } from '../data/weapons.js?v=3.13';
-import { WORDS, CATEGORIES } from '../data/words.js?v=3.13';
+import { canCraftFrom } from '../data/weapons.js?v=3.14';
+import { WORDS, CATEGORIES } from '../data/words.js?v=3.14';
 import { statRows } from '../game/stats.js';
 import { FX_LABEL, fxLine as makeFxLine } from './labels.js';
-import { hudAlert, hudNext, choicePreview } from './ux.js?v=3.13';
+import { hudAlert, hudNext, choicePreview } from './ux.js?v=3.14';
 
 export class Hud {
   constructor() {
@@ -326,7 +326,8 @@ export class Hud {
         ? ''
         : (empty ? '語を置く' : shortReason);
       // ステータスは title にも出さない。鍛冶を開けば全部見られる。
-      node.title = res.active ? res.fullText : `不成文: ${res.reasonText}`;
+      node.title = res.active ? res.fullText
+        : `${res.pending ? '動詞待ち' : '不成文'}: ${res.reasonText}`;
     }
   }
 

@@ -703,11 +703,34 @@ sec('属性語＋の＋武器語と、武器語なし文の理由');
     bad.push(`「聖氷」の理由が具体でない: ${seiKori.reasonText}`);
   }
   const zanOnly = blank([['斬']]);
-  if (!zanOnly.reasonText.includes('武器語を入れる')) {
+  if (!zanOnly.reasonText.includes('後ろに名詞語')) {
     bad.push(`「斬」単独の理由が具体でない: ${zanOnly.reasonText}`);
   }
   ok(!bad.length, `属性＋の＋武器語と理由文: ${bad.join(' / ')}`);
   console.log(`  6 件を確認 / 不一致 ${bad.length}`);
+}
+
+sec('文末の動詞語幹と特殊武器単独の理由');
+{
+  const blank = (spec) => {
+    const w = new WeaponInst('blank', 1);
+    for (const [t, c] of spec) { w.sentence.push(makeWord(t)); if (c) w.sentence.setConnAt(w.sentence.count - 1, c); }
+    return w.resolve(ps);
+  };
+  const bad = [];
+  for (const spec of [[['静'], ['燃']], [['聖'], ['燃']]]) {
+    const r = blank(spec);
+    if (r.active) bad.push(`${r.text} が武器になっている`);
+    if (!r.reasonText.includes('後ろに名詞語が要る')) bad.push(`${r.text} の理由に名詞語が無い: ${r.reasonText}`);
+  }
+  for (const t of ['炎', '水']) {
+    const r = blank([[t]]);
+    if (r.active || !r.pending || r.reason !== 'nov') bad.push(`「${t}」単独が動詞待ちでない`);
+    if (!r.reasonText.includes('特殊武器の頭')) bad.push(`「${t}」単独の理由が表示と合わない: ${r.reasonText}`);
+  }
+  if (!blank([['燃', 'える'], ['炎']]).active) bad.push('「燃える炎」が成立しない');
+  ok(!bad.length, `文末語幹・特殊武器単独: ${bad.join(' / ')}`);
+  console.log(`  5 件を確認 / 不一致 ${bad.length}`);
 }
 
 console.log(`\n---- 合格 ${pass} / 不合格 ${fail} ----`);

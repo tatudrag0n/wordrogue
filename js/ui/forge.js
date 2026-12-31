@@ -18,12 +18,12 @@
 import { $, el, clear } from '../core/util.js';
 import {
   WORDS, CATEGORIES, CONNECTOR_LIST, possibleCompounds, evaluate, makeWord, BASIC_WEAPONS,
-} from '../data/words.js?v=3.13';
+} from '../data/words.js?v=3.14';
 import { rankIndex } from '../data/ranks.js';
 import { CONNECTORS, CONNECT_ORDER } from '../data/words.connect.js';
-import { KIND_LABEL, WEAPON_MAX } from '../data/weapons.js?v=3.13';
+import { KIND_LABEL, WEAPON_MAX } from '../data/weapons.js?v=3.14';
 import { FX_LABEL, PS_LABEL, weaponTags } from './labels.js';
-import { SenPad } from './senpad.js?v=3.13';
+import { SenPad } from './senpad.js?v=3.14';
 
 const round = (v) => (Number.isInteger(v) ? v : Math.round(v * 100) / 100);
 
@@ -248,8 +248,9 @@ export class Forge extends SenPad {
       return;
     }
     const ok = broken.length === 0 && !!res.active;
+    const pendingOnly = !ok && broken.length > 0 && broken.every((r) => r.res?.pending);
     box.textContent = '';
-    box.append(el('b', {}, ok ? '成立' : '不成文'));
+    box.append(el('b', {}, ok ? '成立' : pendingOnly ? '動詞待ち' : '不成文'));
     // 見出しは判定の対象だけ。成立時は成立した武器、不成文時は崩れた武器のみを並べる。
     const shown = ok ? active : (broken.length ? broken : report);
     const title = shown.map((r) => (r.res?.title || (r.res?.text || '').trim() || '（空の文）')).join(' ／ ');
@@ -280,7 +281,7 @@ export class Forge extends SenPad {
         why + (broken.length > 1 ? `（不成文の武器が ${broken.length} 本）` : '')));
     }
     box.dataset.state = ok ? 'ok' : 'ng';
-    box.setAttribute('aria-label', `${ok ? '成立' : '不成文'}: ${title}`);
+    box.setAttribute('aria-label', `${ok ? '成立' : pendingOnly ? '動詞待ち' : '不成文'}: ${title}`);
   }
 
   /** 置き場が属する文 (武器の文)。 */
@@ -572,11 +573,11 @@ export class Forge extends SenPad {
         el('span', { class: 'wrow-lv' }, `${wi.sentence.len} / ${wi.sentence.maxLen} 文字`),
         res.tail
           ? el('span', { class: 'wrow-kind wrow-tail' }, res.special ? `特殊武器 ${res.tail}` : `武器語 ${res.tail}`)
-          : wi.def.special
+          : (res.pending || wi.def.special)
             ? el('span', { class: 'wrow-kind dim wrow-tail' }, '特殊武器 動詞待ち')
             : el('span', { class: 'wrow-kind dim wrow-tail' }, '武器語なし'),
         el('span', { class: `wrow-grade grade-${res.grade}` },
-          res.active ? res.gradeInfo.name : '不成文'),
+          res.active ? res.gradeInfo.name : res.pending ? '動詞待ち' : '不成文'),
       );
       // 武器語から作った文は、ここで行ごと外せる。外すと語は語彙へ戻る。
       // (3 本が埋まったまま空いた文だけ残して新しい武器語が取れない、を防ぐ)
@@ -734,7 +735,10 @@ export class Forge extends SenPad {
       // 武器語 (基本武器) と属性語・現象語は、この語から新しい文を作れる。
       // 弾・環・玉 のような物の語はただの語なので + が出ない。
       const canCraft = !this.forgetMode && this.run.canCraftFromWord(w);
-      if (canCraft) node.append(this.renderCraftButton(w, info));
+      if (canCraft) {
+        node.classList.add('has-craft');
+        node.append(this.renderCraftButton(w, info));
+      }
       box.append(node);
     };
 

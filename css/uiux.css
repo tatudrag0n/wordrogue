@@ -887,3 +887,21 @@ input[type="range"] { min-height: var(--tap); }
   font-size: .72rem; line-height: 1.25; margin-top: 1px;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
+
+/* 3.14 プレイ確認22:50修正
+   結果の順位 (世界41位) が見切れないよう折り返しを許可し幅を守る。
+   語彙タイルと＋ボタンの当たり判定を離す: ＋は大きく、タイル本文は
+   右に余白を取って＋と重ならない。語彙の間隔も広げる。 */
+#result .result-rank {
+  max-width: 100%; box-sizing: border-box;
+  white-space: normal; overflow-wrap: anywhere; line-height: 1.35;
+}
+#forge .lexicon { gap: 10px; }
+#forge .pword.has-craft { padding-right: 34px; }
+#forge .pword-craft {
+  right: 4px; top: 4px;
+  width: 26px; height: 26px;
+  font-size: .95rem; border-radius: 0;
+  border: 2px solid var(--sumi, #111);
+  background: #fff; opacity: 1; z-index: 2;
+}

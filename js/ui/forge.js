@@ -18,12 +18,12 @@
 import { $, el, clear } from '../core/util.js';
 import {
   WORDS, CATEGORIES, CONNECTOR_LIST, possibleCompounds, evaluate, makeWord, BASIC_WEAPONS,
-} from '../data/words.js?v=3.11';
+} from '../data/words.js?v=3.12';
 import { rankIndex } from '../data/ranks.js';
 import { CONNECTORS, CONNECT_ORDER } from '../data/words.connect.js';
-import { KIND_LABEL, WEAPON_MAX } from '../data/weapons.js?v=3.11';
+import { KIND_LABEL, WEAPON_MAX } from '../data/weapons.js?v=3.12';
 import { FX_LABEL, PS_LABEL, weaponTags } from './labels.js';
-import { SenPad } from './senpad.js?v=3.11';
+import { SenPad } from './senpad.js?v=3.12';
 
 const round = (v) => (Number.isInteger(v) ? v : Math.round(v * 100) / 100);
 
@@ -627,11 +627,13 @@ export class Forge extends SenPad {
   }
 
   renderStats(res, wi) {
-    // 詳細は1行に圧縮する。格は見出しとスタンプ、特性は見出しチップにあるので
-    // ここは威力と攻撃間隔だけ。自然さの内訳や0の値は出さない。
+    // 詳細は1行に圧縮する。格は見出しとスタンプ、特性は見出しチップにある。
+    // 戦闘中の武器カードは文とゲージだけにしたので、Lv・威力・性質タグ・
+    // 攻撃間隔はここで全部見られるようにする。自然さの内訳や0の値は出さない。
     const wrap = el('div', { class: 'wrow-stats' });
     if (!res.active) return wrap;
     const st = res.stats || {};
+    wrap.append(el('span', { class: 'stat' }, `Lv${wi.level}`));
     if (st.dmg) wrap.append(el('span', { class: 'stat up' }, `威力 ${Math.round(st.dmg)}`));
     for (const t of weaponTags(res, wi, KIND_LABEL)) wrap.append(el('span', { class: 'stat prop' }, t));
     if (st.rate) wrap.append(el('span', { class: 'stat' }, `攻撃間隔 ${(1 / st.rate).toFixed(1)}秒`));

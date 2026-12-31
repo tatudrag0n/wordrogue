@@ -3,11 +3,11 @@
 // ============================================================================
 
 import { $, el, clear, clamp, fmtNum, fmtTime } from '../core/util.js';
-import { KIND_LABEL, canCraftFrom } from '../data/weapons.js?v=3.11';
-import { WORDS, CATEGORIES } from '../data/words.js?v=3.11';
+import { canCraftFrom } from '../data/weapons.js?v=3.12';
+import { WORDS, CATEGORIES } from '../data/words.js?v=3.12';
 import { statRows } from '../game/stats.js';
-import { FX_LABEL, fxLine as makeFxLine, weaponTags } from './labels.js';
-import { hudAlert, hudNext, choicePreview } from './ux.js?v=3.11';
+import { FX_LABEL, fxLine as makeFxLine } from './labels.js';
+import { hudAlert, hudNext, choicePreview } from './ux.js?v=3.12';
 
 export class Hud {
   constructor() {
@@ -266,18 +266,14 @@ export class Hud {
       this._chipSig = sig;
       this.hudWeapons.textContent = '';
       this._chipNodes = report.map(({ wi }) => {
-        // Lvバッジを横に置くと文の幅が潰れて縦に巨大化する (実機指摘)。
-        // Lvは威力の行へ移し、文はカード全幅で最大2行に収める。
+        // 戦闘中は文とクールダウンゲージだけ (本人指摘「武器のステータス
+        // なんて普段は隠しときゃいい」)。威力・性質タグ・Lvは鍛冶で見る。
+        // 不成文のときだけ短い警告を文の下に残す。
         const node = el('button', { class: 'wchip', type: 'button' },
           el('span', { class: 'wchip-body' },
             el('span', { class: 'wchip-txt' },
               el('span', { class: 'wchip-name' }, ''),
               el('span', { class: 'wchip-reason' }, ''),
-            ),
-            el('span', { class: 'wchip-meta' }, ''),
-            el('span', { class: 'wchip-pow' },
-              el('span', { class: 'wchip-lv' }, `Lv${wi.level}`),
-              el('span', { class: 'wchip-pow-txt' }, ''),
             ),
           ),
         );
@@ -306,7 +302,6 @@ export class Hud {
       this._chipNodes[i].cd = wi.cd;
       node.classList.toggle('ready', res.active && wi.cd <= 0);
       this._gradeFlash(wi, res);
-      node.querySelector('.wchip-lv').textContent = `Lv${wi.level}`;
       // 取り消し線は武器名だけ。理由文まで線が貫通すると読めなくなる。
       node.querySelector('.wchip-name').textContent = wi.title || '';
       // 文が長いほど字を縮める。3本並ぶと1枚約120pxしかないので、
@@ -319,47 +314,19 @@ export class Hud {
           : (nameLen <= 6 ? '1.45rem' : '1.2rem');
       node.style.setProperty('--name-fs', nameFs);
       const empty = !wi.sentence?.words?.some(Boolean);
-      // カード内は短い理由だけ。全文は鍛冶と title に出す (長いとカードが巨大化して自機を隠す)。
-      const shortReason = { noweapon: '武器語なし', nov: '動詞待ち' }[res.reason]
-        || (res.reasonText || '').split('。')[0];
+      // カード内は短い警告だけ。理由の全文は鍛冶と title に出す。
+      const shortReason = {
+        noweapon: '武器語なし', nov: '動詞待ち', empty: '語なし',
+        unseg: '文にならない', tailconn: '文末が接続詞',
+        tailparticle: '文末が助詞', tailverb: '文末が動詞', tailform: '形の語が隣り合う',
+      }[res.reason] || '文が通らない';
+      // 「不成文 — 理由」まで書くとカード幅で切れる。灰色＋取り消し線で
+      // 不成文なのは分かるので、理由だけを短く出す。
       node.querySelector('.wchip-reason').textContent = res.active
         ? ''
-        : (empty ? ' — 語なし' : ` — ${shortReason}`);
-      // 鍛冶と同じ性質タグを出す (凍結・炎上等)。ただし全部並べると
-      // カードが縦に伸びて戦場を隠すので、2行ぶんだけ出して残りは「他N」。
-      // 全タグは鍛冶と title で見られる。
-      const kindLabel = KIND_LABEL[res.kind] || res.kind;
-      const tags = res.active ? weaponTags(res, wi, KIND_LABEL)
-        .filter((t) => t !== wi.def.trait && t !== kindLabel) : [];
-      const allTags = res.active
-        ? [kindLabel, ...(wi.def.trait && wi.def.trait !== kindLabel ? [wi.def.trait] : []), ...tags]
-        : [];
-      // 予算は「・他N」の分も含める。含めないと2行目から溢れて…になる。
-      const tagBudget = report.length >= 3 ? 15 : report.length === 2 ? 26 : 34;
-      const shownTags = [];
-      let tagChars = 0;
-      for (let ti = 0; ti < allTags.length; ti++) {
-        const t = allTags[ti];
-        const add = t.length + (shownTags.length ? 1 : 0);
-        const restAfter = allTags.length - ti - 1;
-        if (shownTags.length && tagChars + add + (restAfter > 0 ? 4 : 0) > tagBudget) break;
-        shownTags.push(t);
-        tagChars += add;
-      }
-      const restTags = allTags.length - shownTags.length;
-      node.querySelector('.wchip-meta').textContent = res.active
-        ? shownTags.join('・') + (restTags > 0 ? `・他${restTags}` : '')
-        // 語が無い武器に「並べ替えて」はできない。案内を分ける。
-        : (empty ? '語を置く' : '不成文');
-      node.querySelector('.wchip-pow-txt').textContent = res.active
-        ? `威力 ${Math.round(res.stats.dmg)}${wi.cd <= 0 ? ' READY' : ''}`
-        : '';
-      node.title = res.active
-        ? `${res.fullText} — ${res.gradeInfo.name} / `
-          + `${allTags.join('・')} / 威力 ${res.stats.dmg.toFixed(0)}`
-          + (res.fusion ? ` / 融合 ${res.fusion.name}` : '')
-          + (res.compose ? ` / 合成 →${KIND_LABEL[res.compose.sub] || res.compose.sub}` : '')
-        : `不成文: ${res.reasonText}`;
+        : (empty ? '語を置く' : shortReason);
+      // ステータスは title にも出さない。鍛冶を開けば全部見られる。
+      node.title = res.active ? res.fullText : `不成文: ${res.reasonText}`;
     }
   }
 

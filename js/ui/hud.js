@@ -3,11 +3,11 @@
 // ============================================================================
 
 import { $, el, clear, clamp, fmtNum, fmtTime } from '../core/util.js';
-import { canCraftFrom } from '../data/weapons.js?v=3.14';
-import { WORDS, CATEGORIES } from '../data/words.js?v=3.14';
+import { canCraftFrom } from '../data/weapons.js?v=3.15';
+import { WORDS, CATEGORIES } from '../data/words.js?v=3.15';
 import { statRows } from '../game/stats.js';
 import { FX_LABEL, fxLine as makeFxLine } from './labels.js';
-import { hudAlert, hudNext, choicePreview } from './ux.js?v=3.14';
+import { hudAlert, hudNext, choicePreview } from './ux.js?v=3.15';
 
 export class Hud {
   constructor() {
@@ -232,7 +232,7 @@ export class Hud {
     const prev = this._gradeSeen.get(wi.uid);
     this._gradeSeen.set(wi.uid, rank);
     if (prev == null || rank <= prev || rank < 2 || !this.gradeFlash) return;
-    this.gradeFlashKanji.textContent = rank === 3 ? '名文' : '熟語';
+    this.gradeFlashKanji.textContent = res.gradeInfo?.name || (rank === 3 ? '絶句' : '名文');
     this.gradeFlashSen.textContent = wi.title || '';
     this.gradeFlash.hidden = false;
     this.gradeFlash.classList.remove('show', 'great');

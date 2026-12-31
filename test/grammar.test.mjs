@@ -541,7 +541,7 @@ sec('全 2 語パターンの列挙');
   }
   ok(unreachableForm === 0, `文を作れない接続詞形が ${unreachableForm} 件ある`);
 
-  // 自然さの指標 (natural × 0.38 + 熟語) が高い文のほうが、必ず強い。
+  // 自然さの指標 (natural × 0.55 + 熟語) が高い文のほうが、必ず強い。
   // 2 語の列挙を先頭 4000 組だけ確かめる (全件は同じ式なので標本でよい)。
   let inversions = 0;
   let checked = 0;
@@ -553,8 +553,8 @@ sec('全 2 語パターンの列挙');
       for (const k of connectorFor({ text: a })) {
         const r = evaluate([makeWord(a), makeWord(k), makeWord(b)]);
         if (!r.valid) continue;
-        const ea = bare.natural * 0.38 + bare.phraseBonus;
-        const eb = r.natural * 0.38 + r.phraseBonus;
+        const ea = bare.natural * 0.55 + bare.phraseBonus;
+        const eb = r.natural * 0.55 + r.phraseBonus;
         if (ea > eb + 1e-9 && bare.fx.power < r.fx.power - 1e-9) inversions++;
         checked++;
         if (checked >= 4000) break;

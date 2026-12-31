@@ -733,5 +733,33 @@ sec('文末の動詞語幹と特殊武器単独の理由');
   console.log(`  5 件を確認 / 不一致 ${bad.length}`);
 }
 
+sec('漢字を積んだ文より自然な文が明確に強い');
+{
+  const blank = (spec) => {
+    const w = new WeaponInst('blank', 1);
+    for (const [t, c] of spec) { w.sentence.push(makeWord(t)); if (c) w.sentence.setConnAt(w.sentence.count - 1, c); }
+    return w.resolve(ps);
+  };
+  const pairs = [
+    [[['癒'], ['静'], ['速'], ['風'], ['槌']], [['静', 'かに'], ['癒', 'す'], ['風', 'の'], ['槌']]],
+    [[['雷'], ['静'], ['硬'], ['癒'], ['杖']], [['静', 'かに'], ['雷', 'の'], ['硬', 'い'], ['杖']]],
+    [[['斬'], ['速'], ['鎖']], [['速', 'く'], ['斬', 'る'], ['鎖']]],
+    [[['聖'], ['光'], ['弓']], [['聖', 'なる'], ['光', 'の'], ['弓']]],
+  ];
+  const bad = [];
+  for (const [stacked, natural] of pairs) {
+    const a = blank(stacked); const b = blank(natural);
+    // 積んだ文も成立はする (不成文にしない)。
+    if (!a.active) bad.push(`${a.text} が成立しない`);
+    if (!b.active) bad.push(`${b.text} が成立しない`);
+    if (!(b.stats.dmg > a.stats.dmg * 1.25)) {
+      bad.push(`${b.text} (${b.stats.dmg.toFixed(1)}) が ${a.text} (${a.stats.dmg.toFixed(1)}) より明確に強くない`);
+    }
+    if (b.grade === 'plain') bad.push(`${b.text} の格が上がっていない`);
+  }
+  ok(!bad.length, `自然な文の優位: ${bad.join(' / ')}`);
+  console.log(`  ${pairs.length} 組を確認 / 不一致 ${bad.length}`);
+}
+
 console.log(`\n---- 合格 ${pass} / 不合格 ${fail} ----`);
 process.exit(fail ? 1 : 0);

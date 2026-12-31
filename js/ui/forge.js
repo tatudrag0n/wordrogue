@@ -18,12 +18,12 @@
 import { $, el, clear } from '../core/util.js';
 import {
   WORDS, CATEGORIES, CONNECTOR_LIST, possibleCompounds, evaluate, makeWord, BASIC_WEAPONS,
-} from '../data/words.js?v=3.14';
+} from '../data/words.js?v=3.15';
 import { rankIndex } from '../data/ranks.js';
 import { CONNECTORS, CONNECT_ORDER } from '../data/words.connect.js';
-import { KIND_LABEL, WEAPON_MAX } from '../data/weapons.js?v=3.14';
+import { KIND_LABEL, WEAPON_MAX } from '../data/weapons.js?v=3.15';
 import { FX_LABEL, PS_LABEL, weaponTags } from './labels.js';
-import { SenPad } from './senpad.js?v=3.14';
+import { SenPad } from './senpad.js?v=3.15';
 
 const round = (v) => (Number.isInteger(v) ? v : Math.round(v * 100) / 100);
 
@@ -604,16 +604,26 @@ export class Forge extends SenPad {
 
       if (!res.active) {
         row.append(el('div', { class: 'wrow-why' }, res.reasonText));
-      } else if (res.evalResult.idiom) {
-        row.append(el('div', { class: 'wrow-why', style: { color: 'var(--idiom)' } },
-          `熟語「${res.evalResult.idiom.name}」成立 — ${res.evalResult.idiom.desc}`));
+      } else {
+        // 文の力を出す。漢字を積んだだけの文も成立するが、送り仮名・助詞で
+        // 文らしく組むと文の力が上がって明確に強くなることをここで示す。
+        const power = res.evalResult.fx?.power || 1;
+        const powerMul = res.stats?.powerMul || (0.8 + 0.2 * power);
+        const natural = res.evalResult.natural || 0;
+        const hint = natural >= 1.5
+          ? `文の力 ×${power.toFixed(2)}（威力補正 ×${powerMul.toFixed(2)}）— 文らしく組めている`
+          : `文の力 ×${power.toFixed(2)}（威力補正 ×${powerMul.toFixed(2)}）— 送り仮名や助詞（〜く・〜える・〜の）で文らしくすると強くなる`;
+        row.append(el('div', { class: 'wrow-why wrow-power' },
+          (res.evalResult.idiom
+            ? `熟語「${res.evalResult.idiom.name}」成立。${hint}`
+            : hint)));
       }
 
       if (res.active) {
         row.append(el('span', {
           class: 'wrow-stamp' + (stampIn ? ' stamp-in' : '') + (gradeRank >= 3 ? ' great' : ''),
           'aria-hidden': 'true',
-        }, gradeRank >= 3 ? '名文' : gradeRank === 2 ? '熟語' : '成立'));
+        }, res.gradeInfo?.name || '成立'));
       }
       row.append(this.renderSentenceRow(wi.sentence, {
         wi, wIdx: n,
@@ -869,7 +879,9 @@ export class Forge extends SenPad {
     for (const w of this.run.lexicon) if (w) have.add(w.text);
     for (const wi of this.run.weapons) for (const w of wi.sentence.words) have.add(w.text);
 
-    h.append(el('p', {}, '接続詞 (送り仮名) は語ごとに決まっていて、直前の語にだけ付きます。'
+    h.append(el('p', {}, '漢字を積んだだけの文も成立しますが、送り仮名・助詞・接続詞で'
+      + '文らしく組む（速く燃える剣、静かに癒す杖、聖なる光の弓）と文の力が大きく上がり、明確に強くなります。'
+      + '接続詞 (送り仮名) は語ごとに決まっていて、直前の語にだけ付きます。'
       + '語をタップすると、その語の接続詞だけが順に切り替わり、一周したら無しになります。'
       + '連体 (〜る・〜い・〜な) は名詞を修飾し、連用 (〜く・〜に・〜り) は動詞・形容を修飾します。'
       + '「〜を」のあとには動作が要ります。'));

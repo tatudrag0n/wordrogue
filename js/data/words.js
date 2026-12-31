@@ -17,15 +17,15 @@
 import {
   RAW_TABLES, TAIL_UNMODIFIABLE, WEAPON_WORDS, WEAPON_WORD_SET, isWeaponWord,
   SHAPE_WORDS, isShapeWord,
-} from './words.core.js?v=3.14';
-import { CATEGORIES, ELEMENTS, elementPalette, blendElementPalette } from './words.core.js?v=3.14';
+} from './words.core.js?v=3.15';
+import { CATEGORIES, ELEMENTS, elementPalette, blendElementPalette } from './words.core.js?v=3.15';
 import { PHRASE_BONUS } from './words.phrase.js';
 import {
   checkConnectors, checkTailModifier, CONNECTORS, CONNECT_ORDER, POS,
   PREDICATE_CONNECTORS, isAdnominal, isConnector, formAfter,
 } from './words.connect.js';
 import { poolOfText, posOfText } from './words.pool.js';
-import { rankMul } from './ranks.js?v=3.14';
+import { rankMul } from './ranks.js?v=3.15';
 
 export {
   CATEGORIES, ELEMENTS, elementPalette, blendElementPalette, PHRASE_BONUS, CONNECTORS, CONNECT_ORDER, POS,
@@ -763,7 +763,30 @@ export function evaluate(words, opt = {}) {
     if (runChars > worstRun) worstRun = runChars;
   }
   if (worstRun >= 4) {
-    parts.push({ key: 'enumeration', label: `${worstRun} 字が連接`, v: -0.3 * (worstRun - 3) });
+    parts.push({ key: 'enumeration', label: `${worstRun} 字が連接`, v: -0.5 * (worstRun - 3) });
+  }
+  // 送り仮名・助詞なしで実質語が並ぶ組。1組は複合名詞として読める
+  // (炎剣) が、2組以上は漢字の積み重ね (斬速鎖・癒静速風槌) で、
+  // 文として読めない。成立はするが、文らしく組んだ形より明確に弱くする。
+  // 熟語の内部の並びは数えない。
+  {
+    const segOff = [];
+    let off = 0;
+    for (const t of segs) { segOff.push(off); off += t.length; }
+    let barePairs = 0;
+    for (let i = 0; i + 1 < segs.length; i++) {
+      if (CONNECTOR_SET.has(segs[i]) || CONNECTOR_SET.has(segs[i + 1])) continue;
+      if (!WORDS[segs[i]] || !WORDS[segs[i + 1]]) continue;
+      if (inCompoundSpan(joined, segOff[i], segOff[i] + segs[i].length + segs[i + 1].length)) continue;
+      barePairs++;
+    }
+    if (barePairs >= 2) {
+      parts.push({
+        key: 'barestack',
+        label: `送り仮名・助詞なしで語が ${barePairs + 1} つ並ぶ`,
+        v: -0.45 * (barePairs - 1),
+      });
+    }
   }
   // 同じ接続詞の 2 回目以降。不成立にはしないが、くどいので減点。
   //   「風の潮の銃」… 読めるが「の」の連続は少し重い。
@@ -982,10 +1005,11 @@ export function evaluate(words, opt = {}) {
   const bonusWords = Math.max(0, content - 1);
   const predicated = hasPredicate;
   // 自然さが本命。ボーナスは自然さに勝たないよう小さくする。
-  // 要求: 自然な文が不自然な文より弱くならない（bonus 0.05→0.006 で長さの影響を抑え、
-  // 自然 0.30→0.38 で重み付け）。長さの加点が自然さの差を追い越すと、語を並べただけの
-  // 文が自然な文より強くなるので、1 語あたりは自然さの 1 段 (0.38 × 0.05) より小さくする。
-  fx.power = 1 + bonusWords * 0.006 + natural * 0.38 + phraseBonus;
+  // 本人指示 (2026-12-31): 漢字を積んだ文も成立はするが、送り仮名・助詞・
+  // 接続詞で文らしく組んだ形の方が明確に強いこと。自然さの重みを
+  // 0.38→0.55 に上げ、積み重ね側は barestack / enumeration で下げる。
+  // 長さの加点が自然さの差を追い越さないよう、1語あたりは小さく保つ。
+  fx.power = 1 + bonusWords * 0.006 + natural * 0.55 + phraseBonus;
 
   // 評価。自然さと完成度で決まる。
   //   連用修飾と連体の重なりを評価するようになったので、しきい値も

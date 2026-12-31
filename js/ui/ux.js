@@ -69,7 +69,11 @@ export function choicePreview(run, w, fxLine) {
   if (!active.length) return '文がまだ無い。語を並べて文にする';
   const shortest = active.slice().sort((a, b) => (a.text || '').length - (b.text || '').length)[0];
   if ((shortest.text || '').length >= 10) return 'いまの文は 10 文字。1 語外してから足す';
-  return `${shortest.text}に足せる`;
+  // 漢字を積んだだけの文は、送り仮名・助詞で文らしくすると強くなる。
+  const natural = shortest.evalResult?.natural || 0;
+  return natural < 1.5
+    ? `${shortest.text}に足せる\n文らしく組むと強くなる`
+    : `${shortest.text}に足せる`;
 }
 
 // ── モーダル ────────────────────────────────────────────────────────────────

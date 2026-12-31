@@ -14,9 +14,9 @@
 // 武器語が文に無いときは、その武器の既定の型を使う。
 // ============================================================================
 
-import { WEAPONS, baseStatsForLevel, lookupDef, ELEMENT_KIND, WORD_KIND, FORM_SHAPE, KIND_SHAPE, BASIC_WEAPONS, SPECIAL_SHAPE, ELEMENT_SHAPE, VERB_SHAPE, VERB_SLASH_STYLE, COMPOUND_WEAPON_KINDS, COMPOSE_KINDS, COMPOSE_PAIRS, SUB_ACTION_MUL } from '../data/weapons.js?v=3.14';
-import { evaluate, makeWord, ELEMENTS, WORDS, GRADES, PHRASE_BONUS, inCompoundSpan, isShapeWord } from '../data/words.js?v=3.14';
-import { fusionOf } from '../data/fusion.js?v=3.14';
+import { WEAPONS, baseStatsForLevel, lookupDef, ELEMENT_KIND, WORD_KIND, FORM_SHAPE, KIND_SHAPE, BASIC_WEAPONS, SPECIAL_SHAPE, ELEMENT_SHAPE, VERB_SHAPE, VERB_SLASH_STYLE, COMPOUND_WEAPON_KINDS, COMPOSE_KINDS, COMPOSE_PAIRS, SUB_ACTION_MUL } from '../data/weapons.js?v=3.15';
+import { evaluate, makeWord, ELEMENTS, WORDS, GRADES, PHRASE_BONUS, inCompoundSpan, isShapeWord } from '../data/words.js?v=3.15';
+import { fusionOf } from '../data/fusion.js?v=3.15';
 import { clamp } from '../core/util.js';
 import { Sentence, MAX_SENTENCE_LEN } from './sentence.js';
 
@@ -554,7 +554,12 @@ export class WeaponInst {
     st.lifesteal = clamp((st.lifesteal || 0) + ps.lifesteal, 0, 0.2);
     st.magnet = (st.magnet || 0) + ps.magnet;
     st.xpMul = (fx.xpMul || 0) + ps.xpMul;
-    st.power = 1;
+    // 文の力 (自然さ) を実際の威力に反映する。以前は fx.power が
+    // どこにも乗っておらず、文らしく組んでも表示だけだった。
+    // 積んだだけの文 (power≈1) は等倍、自然な文 (power≈2) は約1.2倍。
+    st.power = fx.power || 1;
+    st.powerMul = 0.8 + 0.2 * st.power;
+    st.dmg *= st.powerMul;
 
     // 文の新闻中心。敵の文を斬る量と確率に使う。
     st.grade = e.grade;

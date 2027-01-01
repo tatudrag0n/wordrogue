@@ -22,6 +22,7 @@ import { makeRng } from '../js/core/util.js';
 import { PHRASE_BONUS } from '../js/data/words.phrase.js';
 import { makeEnemy } from '../js/game/entities.js';
 import { fireWeapon } from '../js/game/combat.js';
+import { fxText, fxLine, FX_LABEL, PS_LABEL } from '../js/ui/labels.js';
 
 let pass = 0, fail = 0;
 const ok = (c, m) => { if (c) pass++; else { fail++; console.log('  FAIL:', m); } };
@@ -789,6 +790,23 @@ sec('監査: 速さの語で攻撃間隔が短くなる');
   ok(!bad.length, `攻撃間隔の向き: ${bad.join(' / ')}`);
   const fast = hammer([['速'], ['槌']]);
   console.log(`  素の槌 ${bareInterval.toFixed(2)}秒 → 速槌 ${(1 / fast.stats.rate).toFixed(2)}秒 / 不一致 ${bad.length}`);
+}
+
+sec('監査: 効果の表示が 0 にならない');
+{
+  // 魂の吸血 +0.003 が「吸血 +0」と出て、タグだけ付いて効果が無いように
+  // 見えていた (プレイ確認14:20)。全語の効果表示で、0 でない値が
+  // 0 と表示されないことを見る。
+  const bad = [];
+  for (const [t, info] of Object.entries(WORDS)) {
+    const txt = fxText(info.fx, FX_LABEL) + ' ' + fxText(info.player, PS_LABEL)
+      + ' ' + fxLine(info.fx, FX_LABEL, 99);
+    if (/[+-]0(%|\s|$)/.test(txt)) bad.push(`${t}: ${txt}`);
+  }
+  ok(!bad.length, `表示が0になる語: ${bad.slice(0, 5).join(' / ')}`);
+  ok(fxText(WORDS['魂'].fx, FX_LABEL).includes('吸血 +0.3%'),
+    `魂の詳細が吸血 +0.3% でない: ${fxText(WORDS['魂'].fx, FX_LABEL)}`);
+  console.log(`  全語の効果表示を確認 / 0表示 ${bad.length} / 魂「${fxText(WORDS['魂'].fx, FX_LABEL)}」`);
 }
 
 console.log(`\n---- 合格 ${pass} / 不合格 ${fail} ----`);

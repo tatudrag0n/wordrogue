@@ -14,9 +14,9 @@
 // 武器語が文に無いときは、その武器の既定の型を使う。
 // ============================================================================
 
-import { WEAPONS, baseStatsForLevel, lookupDef, ELEMENT_KIND, WORD_KIND, FORM_SHAPE, KIND_SHAPE, BASIC_WEAPONS, SPECIAL_SHAPE, ELEMENT_SHAPE, VERB_SHAPE, VERB_SLASH_STYLE, COMPOUND_WEAPON_KINDS, COMPOSE_KINDS, COMPOSE_PAIRS, SUB_ACTION_MUL } from '../data/weapons.js?v=3.43';
-import { evaluate, makeWord, ELEMENTS, WORDS, GRADES, PHRASE_BONUS, inCompoundSpan, isShapeWord } from '../data/words.js?v=3.43';
-import { fusionOf } from '../data/fusion.js?v=3.43';
+import { WEAPONS, baseStatsForLevel, lookupDef, ELEMENT_KIND, WORD_KIND, FORM_SHAPE, KIND_SHAPE, BASIC_WEAPONS, SPECIAL_SHAPE, ELEMENT_SHAPE, VERB_SHAPE, VERB_SLASH_STYLE, COMPOUND_WEAPON_KINDS, COMPOSE_KINDS, COMPOSE_PAIRS, SUB_ACTION_MUL } from '../data/weapons.js?v=3.44';
+import { evaluate, makeWord, ELEMENTS, WORDS, GRADES, PHRASE_BONUS, inCompoundSpan, isShapeWord } from '../data/words.js?v=3.44';
+import { fusionOf } from '../data/fusion.js?v=3.44';
 import { clamp } from '../core/util.js';
 import { Sentence, MAX_SENTENCE_LEN } from './sentence.js';
 
@@ -663,14 +663,18 @@ export function keyStats(st) {
   addIf('chain', '連鎖', (v) => String(Math.round(v)));
   addIf('split', '分裂', (v) => String(Math.round(v)));
   addIf('bounce', '反射', (v) => String(Math.round(v)));
-  addIf('crit', '会心', (v) => `${(v * 100).toFixed(0)}%`);
+  const pct1 = (v) => {
+    const p = v * 100;
+    return `${Math.abs(p) < 10 ? p.toFixed(1).replace(/\.0$/, '') : Math.round(p)}%`;
+  };
+  addIf('crit', '会心', pct1);
   if (st.critDmg > 1.55) add('critDmg', '会心威力', (v) => `${v.toFixed(2)}倍`);
   addIf('burn', '炎上', (v) => v.toFixed(1));
   addIf('poison', '毒', (v) => v.toFixed(1));
-  addIf('chill', '減速', (v) => `${(v * 100).toFixed(0)}%`);
-  addIf('shock', '感電', (v) => `${(v * 100).toFixed(0)}%`);
-  addIf('freeze', '凍結', (v) => `${(v * 100).toFixed(0)}%`);
-  addIf('lifesteal', '吸血', (v) => `${(v * 100).toFixed(v * 100 < 1 ? 1 : 0)}%`);
+  addIf('chill', '減速', pct1);
+  addIf('shock', '感電', pct1);
+  addIf('freeze', '凍結', pct1);
+  addIf('lifesteal', '吸血', pct1);
   addIf('regen', '回復', (v) => v.toFixed(1));
   addIf('shield', 'シールド', (v) => v.toFixed(0));
   addIf('area', '範囲', (v) => v.toFixed(0));
@@ -682,7 +686,7 @@ export function keyStats(st) {
   if (SPEED_KINDS.includes(st.kind) || SPEED_KINDS.includes(st.subKind)) {
     addIf('speed', '速さ', (v) => v.toFixed(0));
   }
-  addIf('homing', '追尾', (v) => `${(v * 100).toFixed(0)}%`);
+  addIf('homing', '追尾', pct1);
   addIf('knock', '撃退', (v) => v.toFixed(0));
   if (st.magnet > 1.05) add('magnet', '吸引', (v) => v.toFixed(1));
 

@@ -6,29 +6,19 @@ import { $, el, clear, fmtNum } from '../core/util.js';
 import { STAGES } from '../data/stages.js';
 import { storyFor, chapterFor, EPILOGUE } from '../data/story.js';
 import { ENEMIES } from '../data/enemies.js';
-import { WEAPONS, BASIC_WEAPONS, startingWeaponsFor, KIND_LABEL, WEAPON_MAX } from '../data/weapons.js?v=3.43';
-import { WORDS, CATEGORIES, CONNECTOR_SET, PHRASE_BONUS } from '../data/words.js?v=3.43';
+import { WEAPONS, BASIC_WEAPONS, startingWeaponsFor, KIND_LABEL, WEAPON_MAX } from '../data/weapons.js?v=3.44';
+import { WORDS, CATEGORIES, CONNECTOR_SET, PHRASE_BONUS } from '../data/words.js?v=3.44';
 import { evaluatePart, partConnChoices } from '../game/parts.js';
 import { partEffectRows, partTotalRows } from '../game/stats.js';
 import { GrowPad } from './growpad.js';
-import { Tips } from './tips.js?v=3.43';
+import { Tips } from './tips.js?v=3.44';
 import { fetchLeaderboard } from '../core/net.js';
-import { FX_LABEL, PS_LABEL } from './labels.js';
-import { todayJST, dailyStageId, dailyLabel } from '../core/daily.js?v=3.43';
-import { buildShareCardData, buildShareText, drawShareCard } from './sharecard.js?v=3.43';
+import { FX_LABEL, PS_LABEL, fxText } from './labels.js';
+import { todayJST, dailyStageId, dailyLabel } from '../core/daily.js?v=3.44';
+import { buildShareCardData, buildShareText, drawShareCard } from './sharecard.js?v=3.44';
 import {
   PARTS, DECK_MIN, DECK_MAX, GACHA_COST, GACHA_REFUND,
 } from '../core/save.js';
-
-/** 語の効果を 1 行にまとめる (ツールチップ用)。 */
-function fxText(src, label) {
-  const parts = [];
-  for (const [k, v] of Object.entries(src || {})) {
-    if (typeof v !== 'number' || Math.abs(v) < 0.01) continue;
-    parts.push(`${label[k] || k}${v > 0 ? '+' : ''}${Math.round(v * 100) / 100}`);
-  }
-  return parts.length ? parts.join(' ') : '効果なし';
-}
 
 export class Menus {
   /** @param {{save:object, audio:object}} opt */

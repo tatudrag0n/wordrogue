@@ -27,10 +27,10 @@
 
 import {
   WORDS, ELEMENTS, CONNECTOR_SET, CONNECTORS,
-} from '../data/words.js?v=3.43';
+} from '../data/words.js?v=3.44';
 import { clamp } from '../core/util.js';
 import { evaluatePart, normPartEntries } from './parts.js';
-import { rankMul } from '../data/ranks.js?v=3.43';
+import { rankMul } from '../data/ranks.js?v=3.44';
 
 /** 素の能力。 */
 export const BASE_PLAYER = {
@@ -365,22 +365,28 @@ export function resolvePlayerStats(parts, opt = {}) {
  * key は resolvePlayerStats の戻り値、label は画面の名前、
  * fmt は増加分の見せ方 (d = 増減量、v = その能力の絶対値)。
  */
+const pctText = (d) => {
+  const p = d * 100;
+  const t = Math.abs(p) < 10 ? p.toFixed(1).replace(/\.0$/, '') : String(Math.round(p));
+  return `${d > 0 ? '+' : ''}${t}%`;
+};
+
 const EFFECT_ROWS = [
   { key: 'maxHp', label: '体力', fmt: (d) => `${d > 0 ? '+' : ''}${Math.round(d)}` },
-  { key: 'atk', label: '攻撃', fmt: (d) => `${d > 0 ? '+' : ''}${(d * 100).toFixed(0)}%` },
-  { key: 'atkMul', label: '攻撃', fmt: (d) => `${d > 0 ? '+' : ''}${(d * 100).toFixed(0)}%` },
-  { key: 'armor', label: '装甲', fmt: (d) => `${d > 0 ? '+' : ''}${(d * 100).toFixed(0)}%` },
-  { key: 'crit', label: '会心', fmt: (d) => `${d > 0 ? '+' : ''}${(d * 100).toFixed(0)}%` },
+  { key: 'atk', label: '攻撃', fmt: pctText },
+  { key: 'atkMul', label: '攻撃', fmt: pctText },
+  { key: 'armor', label: '装甲', fmt: pctText },
+  { key: 'crit', label: '会心', fmt: pctText },
   { key: 'spd', label: '移動', fmt: (d) => `${d > 0 ? '+' : ''}${Math.round(d)}` },
-  { key: 'rateMul', label: '攻撃速度', fmt: (d) => `${d > 0 ? '+' : ''}${(d * 100).toFixed(0)}%` },
+  { key: 'rateMul', label: '攻撃速度', fmt: pctText },
   { key: 'regen', label: '回復', fmt: (d) => `${d > 0 ? '+' : ''}${d.toFixed(1)}/s` },
-  { key: 'lifesteal', label: '吸血', fmt: (d) => `${d > 0 ? '+' : ''}${(d * 100).toFixed(0)}%` },
+  { key: 'lifesteal', label: '吸血', fmt: pctText },
   { key: 'shield', label: '盾', fmt: (d) => `${d > 0 ? '+' : ''}${Math.round(d)}` },
-  { key: 'magnet', label: '吸引', fmt: (d) => `${d > 0 ? '+' : ''}${(d * 100).toFixed(0)}%` },
-  { key: 'xpMul', label: '経験値', fmt: (d) => `${d > 0 ? '+' : ''}${(d * 100).toFixed(0)}%` },
+  { key: 'magnet', label: '吸引', fmt: pctText },
+  { key: 'xpMul', label: '経験値', fmt: pctText },
   { key: 'critDmg', label: '会心威力', fmt: (d) => `${d > 0 ? '+' : ''}${d.toFixed(2)}倍` },
   { key: 'lexicon', label: '語彙', fmt: (d) => `${d > 0 ? '+' : ''}${Math.round(d)} 枠` },
-  { key: 'size', label: '大きさ', fmt: (d) => `${d > 0 ? '+' : ''}${(d * 100).toFixed(0)}%` },
+  { key: 'size', label: '大きさ', fmt: pctText },
   { key: 'luck', label: '幸運', fmt: (d) => `${d > 0 ? '+' : ''}${d.toFixed(2)}` },
 ];
 
@@ -390,6 +396,7 @@ function diffShown(key, d) {
   if (a < 1e-9) return false;
   if (key === 'maxHp' || key === 'spd' || key === 'shield' || key === 'lexicon') return Math.round(a) > 0;
   if (key === 'regen') return Math.round(a * 10) > 0;
+  if (key === 'lifesteal' || key === 'crit' || key === 'armor') return a >= 0.0005;
   if (key === 'luck') return Math.round(a * 100) > 0;
   return Math.round(a * 100) > 0;   // % と倍で見せるもの
 }
@@ -511,7 +518,10 @@ export function lexiconContentCount(lexicon) {
  * @returns {Array<{key:string,label:string,value:string,kind:string}>}
  */
 export function statRows(s) {
-  const pct = (v) => `${Math.round(v * 100)}%`;
+  const pct = (v) => {
+    const p = v * 100;
+    return `${Math.abs(p) < 10 && p % 1 ? p.toFixed(1) : Math.round(p)}%`;
+  };
   const rows = [];
 
   rows.push({ key: 'atk', label: '攻撃', value: pct(s.atk * s.atkMul), kind: 'up' });

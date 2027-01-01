@@ -67,13 +67,42 @@ export function weaponTags(res, wi, kindLabel) {
   return [...tags];
 }
 
-/** 1 行にまとめる。0 近い項目は捨てる。 */
+/**
+ * 割合で効く効果。0.003 のような小さい値でも 0 に丸めず % で見せる。
+ * (魂の吸血 +0.003 が「吸血 +0」と出て、タグだけ付いて効果が無いように
+ *  見えていた。実効果は与ダメージの 0.3% ぶんの吸血で、表示もそれに合わせる。)
+ */
+const PCT_KEYS = new Set(['lifesteal', 'crit', 'armor', 'chill', 'shock', 'freeze', 'homing']);
+
+/** 効果 1 件の数値表示。0 でない値は決して 0 と表示しない。 */
+export function fxValueText(key, v) {
+  const sign = v > 0 ? '+' : '';
+  if (PCT_KEYS.has(key)) {
+    const p = v * 100;
+    const s = Math.abs(p) < 10 ? p.toFixed(1).replace(/\.0$/, '') : String(Math.round(p));
+    return `${sign}${s}%`;
+  }
+  // 小数第 3 位まで残し、末尾の 0 は落とす (2.50 → 2.5、0.125 → 0.125)。
+  const n = Math.round(v * 1000) / 1000;
+  return `${sign}${n}`;
+}
+
+/** 語の効果を 1 行にまとめる。0 の項目だけ捨てる。 */
+export function fxText(src, label) {
+  const parts = [];
+  for (const [k, v] of Object.entries(src || {})) {
+    if (typeof v !== 'number' || v === 0) continue;
+    parts.push(`${label[k] || k} ${fxValueText(k, v)}`);
+  }
+  return parts.length ? parts.join('  ') : '効果なし';
+}
+
+/** 1 行にまとめる (上限つき)。 */
 export function fxLine(fx, label, limit = 3) {
   const parts = [];
   for (const [k, v] of Object.entries(fx || {})) {
-    if (Math.abs(v) < 0.01) continue;
-    const n = Math.round(v * 100) / 100;
-    parts.push(`${label[k] || k}${v > 0 ? '+' : ''}${n}`);
+    if (typeof v !== 'number' || v === 0) continue;
+    parts.push(`${label[k] || k}${fxValueText(k, v)}`);
   }
   return parts.slice(0, limit).join(' ');
 }

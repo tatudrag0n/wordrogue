@@ -12,24 +12,14 @@
 // ============================================================================
 
 import { el, clear } from '../core/util.js';
-import { WORDS, CATEGORIES } from '../data/words.js?v=3.43';
+import { WORDS, CATEGORIES } from '../data/words.js?v=3.44';
 import { PART_MAX_LEN, PARTS } from '../core/save.js';
 import { makePartSentence, evaluatePart } from '../game/parts.js';
 import {
   wordEffectRows, wordDirectEffectRows, wordMeaningParts, PART_KIND_LABELS,
 } from '../game/stats.js';
-import { FX_LABEL, PS_LABEL } from './labels.js';
-import { SenPad } from './senpad.js?v=3.43';
-
-/** 語の効果を 1 行にまとめる (ツールチップ用)。 */
-function fxText(src, label) {
-  const parts = [];
-  for (const [k, v] of Object.entries(src || {})) {
-    if (typeof v !== 'number' || Math.abs(v) < 0.01) continue;
-    parts.push(`${label[k] || k}${v > 0 ? '+' : ''}${Math.round(v * 100) / 100}`);
-  }
-  return parts.length ? parts.join(' ') : '効果なし';
-}
+import { FX_LABEL, PS_LABEL, fxText } from './labels.js';
+import { SenPad } from './senpad.js?v=3.44';
 
 export class GrowPad extends SenPad {
   /** @param {object} menu Menus (effectChips / renderGrowPartNote / rankTip を使う) */

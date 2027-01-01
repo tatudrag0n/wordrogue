@@ -1358,3 +1358,49 @@ input[type="range"] { min-height: var(--tap); }
 .hud-num { min-width: 0; }
 .hud-num b { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .hud-num span { white-space: nowrap; padding-right: 2px; }
+
+/* 3.44 プレイ確認14:20修正 (鍛冶で語を選ぶと詳細が隠れる)
+   語を選ぶと詳細欄が3行になるのに高さが足りず、下の行が切れていた
+   (PC 1680x824 で詳細の中身58pxに対し欄48px、390x700 では武器カードも
+   語彙見出しに食い込んで切れ、詳細は題名しか見えなかった)。
+   詳細欄は中身の高さを必ず確保し、不足ぶんは語彙欄と武器リストの
+   スクロールが吸う。縦700pxでは行・札・操作列を詰めて
+   武器2本+作成行+語彙2段+詳細3行を1画面に収める。 */
+#forge .forge-detail {
+  flex: none; max-height: none; overflow: visible;
+}
+#forge .forge-side { min-height: 0; }
+#forge .lexicon { min-height: 0; overflow-y: auto; }
+@media (max-width: 1000px) {
+  #forge:not(.forge-many) .forge-detail {
+    flex: none; min-height: 0; max-height: none; overflow: visible;
+  }
+  #forge:not(.forge-many) .forge-weapons {
+    flex: 0 1 auto; min-height: 0; overflow-y: auto;
+  }
+}
+@media (max-width: 1000px) and (max-height: 760px) {
+  #forge:not(.forge-many) .wrow-empty { padding: 4px 8px 5px; gap: 3px; }
+  #forge:not(.forge-many) .wrow-empty .btn { padding: 4px 8px; font-size: .92rem; }
+  #forge:not(.forge-many) .wrow { padding: 3px 7px; gap: 1px; }
+  #forge:not(.forge-many) .sen-row { padding: 2px; }
+  #forge:not(.forge-many) .sen-word { height: 30px; font-size: .98rem; }
+  #forge:not(.forge-many) .sen-conn { height: 30px; }
+  #forge:not(.forge-many) .wrow-stats .stat { font-size: .7rem; padding: 0 4px; }
+  #forge:not(.forge-many) .lexicon {
+    grid-auto-rows: 40px; gap: 6px; height: 94px; min-height: 94px;
+  }
+  #forge:not(.forge-many) .forge-actions .btn { min-height: 30px; padding: 2px; }
+  #forge:not(.forge-many) .forge-detail { padding: 5px 9px 6px; }
+  #forge:not(.forge-many) .forge-detail .dt { font-size: .95rem; margin-bottom: 0; }
+  #forge:not(.forge-many) .forge-detail .dl { font-size: .85rem; line-height: 1.35; margin-top: 1px; }
+  #forge:not(.forge-many) .forge-back { padding: 6px 12px; font-size: 1.15rem; }
+}
+@media (max-width: 1000px) and (max-height: 760px) {
+  /* 武器3本・縦700pxでも詳細2行が切れないよう語彙と操作列を詰める */
+  #forge.forge-many .lexicon { grid-auto-rows: 36px; gap: 6px; height: 86px; min-height: 86px; }
+  #forge.forge-many .forge-actions .btn { min-height: 30px; padding: 2px; }
+  #forge.forge-many .forge-detail { padding: 5px 9px 6px; min-height: 0; }
+  #forge.forge-many .forge-detail .dt { font-size: .95rem; margin-bottom: 0; }
+  #forge.forge-many .forge-detail .dl { font-size: .85rem; line-height: 1.35; margin-top: 1px; }
+}

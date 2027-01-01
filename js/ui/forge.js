@@ -18,24 +18,13 @@
 import { $, el, clear } from '../core/util.js';
 import {
   WORDS, CATEGORIES, CONNECTOR_LIST, possibleCompounds, evaluate, makeWord, BASIC_WEAPONS,
-} from '../data/words.js?v=3.43';
+} from '../data/words.js?v=3.44';
 import { rankIndex } from '../data/ranks.js';
 import { CONNECTORS, CONNECT_ORDER } from '../data/words.connect.js';
-import { KIND_LABEL, WEAPON_MAX } from '../data/weapons.js?v=3.43';
-import { FX_LABEL, PS_LABEL, weaponTags } from './labels.js';
-import { SenPad } from './senpad.js?v=3.43';
+import { KIND_LABEL, WEAPON_MAX } from '../data/weapons.js?v=3.44';
+import { FX_LABEL, PS_LABEL, weaponTags, fxText } from './labels.js';
+import { SenPad } from './senpad.js?v=3.44';
 
-const round = (v) => (Number.isInteger(v) ? v : Math.round(v * 100) / 100);
-
-/** 語の体側の効果 (p.) を一行に。部位強化でだけ効く分。 */
-function selfLine(player) {
-  const out = [];
-  for (const [k, v] of Object.entries(player || {})) {
-    if (!v) continue;
-    out.push(`${PS_LABEL[k] || k} ${v > 0 ? '+' : ''}${round(v)}`);
-  }
-  return out.join(' ');
-}
 
 /**
  * 語に付く接続詞のチップ。語チップのすぐ右に並べて「語の直後」を表す。
@@ -876,13 +865,10 @@ export class Forge extends SenPad {
     const canCraft = !this.held && this.run.canCraftFromWord(sel);
     if (canCraft) d.append(this.renderCraftButton(sel, info));
 
-    const fx = info?.fx || {};
-    const parts = [];
-    for (const [k, v] of Object.entries(fx)) {
-      parts.push(`${FX_LABEL[k] || k} ${v > 0 ? '+' : ''}${round(v)}`);
-    }
-    if (info?.player) parts.push(`体 ${selfLine(info.player)}`);
-    d.append(el('span', { class: 'dl' }, parts.length ? parts.join('  ') : '効果なし'));
+    const parts = [fxText(info?.fx, FX_LABEL)];
+    if (info?.player) parts.push(`体 ${fxText(info.player, PS_LABEL)}`);
+    d.append(el('span', { class: 'dl' },
+      parts.filter((x) => x && x !== '効果なし').join('  ') || '効果なし'));
     // 文の中にあるときだけ、その語に使える接続詞を全部見せる。
     // （語をタップすると一周する。どれが使えるかを毎回覚える必要をなくす。）
     const loc = this.run.findWordAnywhere(sel);

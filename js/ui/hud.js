@@ -3,11 +3,11 @@
 // ============================================================================
 
 import { $, el, clear, clamp, fmtNum, fmtTime } from '../core/util.js';
-import { canCraftFrom } from '../data/weapons.js?v=3.60';
-import { WORDS, CATEGORIES } from '../data/words.js?v=3.60';
+import { canCraftFrom } from '../data/weapons.js?v=3.61';
+import { WORDS, CATEGORIES } from '../data/words.js?v=3.61';
 import { statRows } from '../game/stats.js';
 import { FX_LABEL, fxLine as makeFxLine } from './labels.js';
-import { hudAlert, hudNext, choicePreview } from './ux.js?v=3.60';
+import { hudAlert, hudNext, choicePreview } from './ux.js?v=3.61';
 
 export class Hud {
   constructor() {
@@ -357,11 +357,11 @@ export class Hud {
       this._gradeFlash(wi, res);
       // 取り消し線は武器名だけ。理由文まで線が貫通すると読めなくなる。
       node.querySelector('.wchip-name').textContent = wi.title || '';
-      // 文が長いほど字を縮める。3本並ぶと1枚約120pxしかないので、
+      // 文が長いほど字を縮める。3本並ぶと1枚約120pxしかなく、16文字は.85remだと2行14文字で切れるので、
       // 長い文を大きい字のまま折り返すと画面上半分を占有してしまう。
       const nameLen = (wi.title || '').length;
       const nameFs = report.length >= 3
-        ? (nameLen <= 3 ? '1.3rem' : nameLen <= 5 ? '1.12rem' : nameLen <= 7 ? '1rem' : nameLen <= 9 ? '.92rem' : '.85rem')
+        ? (nameLen <= 3 ? '1.3rem' : nameLen <= 5 ? '1.12rem' : nameLen <= 7 ? '1rem' : nameLen <= 9 ? '.92rem' : nameLen <= 12 ? '.8rem' : '.72rem')
         : report.length === 2
           ? (nameLen <= 5 ? '1.35rem' : nameLen <= 8 ? '1.15rem' : '1rem')
           : (nameLen <= 6 ? '1.45rem' : '1.2rem');

@@ -18,12 +18,12 @@
 import { $, el, clear } from '../core/util.js';
 import {
   WORDS, CATEGORIES, CONNECTOR_LIST, possibleCompounds, evaluate, makeWord, BASIC_WEAPONS,
-} from '../data/words.js?v=3.48';
+} from '../data/words.js?v=3.49';
 import { rankIndex } from '../data/ranks.js';
 import { CONNECTORS, CONNECT_ORDER } from '../data/words.connect.js';
-import { KIND_LABEL, WEAPON_MAX } from '../data/weapons.js?v=3.48';
+import { KIND_LABEL, WEAPON_MAX } from '../data/weapons.js?v=3.49';
 import { FX_LABEL, PS_LABEL, weaponTags, fxText } from './labels.js';
-import { SenPad } from './senpad.js?v=3.48';
+import { SenPad } from './senpad.js?v=3.49';
 
 
 /**
@@ -780,21 +780,24 @@ export class Forge extends SenPad {
       box.append(node);
     };
 
+    // 語が1段に収まるときは2段ぶんの高さを取らない (下に空白の段が残る)
+    box.classList.toggle('lexicon-one-row', filled.length >= 1 && filled.length <= 3);
     if (this.lexSort === 'slot' && !q) {
       // 語のあるマスだけ描く。空きは「戻す先」として1マスだけ残す
       // (空の点線箱を12個並べると、語が無い画面に見える)。
-      let emptyShown = false;
+      // 空きは語の後ろに置く。穴の位置に出すと先頭の語が欠けて見える。
+      let emptyIndex = -1;
       for (const [i, w] of this.run.lexicon.entries()) {
         if (!w) {
-          if (!emptyShown) {
-            const slot = el('div', { class: 'pword empty' }, el('span', { class: 'pword-empty-label' }, '空き'));
-            this.makeDropTarget(slot, { kind: 'lexicon', index: i });
-            box.append(slot);
-            emptyShown = true;
-          }
+          if (emptyIndex < 0) emptyIndex = i;
           continue;
         }
         renderChip(w, i);
+      }
+      if (emptyIndex >= 0) {
+        const slot = el('div', { class: 'pword empty' }, el('span', { class: 'pword-empty-label' }, '空き'));
+        this.makeDropTarget(slot, { kind: 'lexicon', index: emptyIndex });
+        box.append(slot);
       }
       if (!filled.length) {
         box.append(el('div', { class: 'grow-words-empty' },

@@ -2109,5 +2109,39 @@ sec('槌は足元から間合いまで途切れず当たる');
   ok(hammerDps >= axeDps, `槌の実効単体 DPS (${hammerDps.toFixed(1)}) が斧 (${axeDps.toFixed(1)}) 未満`);
 }
 
+// レベルアップ3択の表示中は世界が完全に止まる (プレイ確認22:50)。
+// 進むのは制限時間だけで、時間切れの自動選択は残る。
+{
+  const r = newRun(5, ['whip']);
+  r.player.hp = 5;
+  r.spawnEnemy('slime', { x: r.player.x + 10, y: r.player.y });
+  r.spawnEnemyShot(r.player.x + 30, r.player.y, Math.PI, 300, 50, '#f00');
+  r.grantLevelWords(2);
+  r.banner = { life: 5 };
+  r.bossBursts = [{ life: 0.5 }];
+  r.bossVictoryPending = true;
+  r.paused = true;          // メインループが3択中に立てる
+  r._choiceHeld = true;
+  const before = JSON.stringify({
+    t: r.time, hp: r.player.hp,
+    e: r.enemies.map((e) => [e.x, e.y, e.hp]),
+    b: r.bullets.map((b) => [b.x, b.y]),
+    banner: r.banner.life, bursts: r.bossBursts[0].life,
+  });
+  for (let i = 0; i < 600; i++) r.update(1 / 60, null);
+  const after = JSON.stringify({
+    t: r.time, hp: r.player.hp,
+    e: r.enemies.map((e) => [e.x, e.y, e.hp]),
+    b: r.bullets.map((b) => [b.x, b.y]),
+    banner: r.banner.life, bursts: r.bossBursts[0].life,
+  });
+  ok(before === after, '3択中に敵・弾・HP・時間・後処理が進んでいる');
+  ok(r.state === 'playing', '3択中にボス撃破の finish が発火した');
+  ok(r.pendingChoices[0].life < 11 && r.pendingChoices[0].life > 9,
+    `3択の制限時間が進んでいない: ${r.pendingChoices[0].life}`);
+  for (let i = 0; i < 60 * 25 && r.pendingChoices.length; i++) r.update(1 / 60, null);
+  ok(r.pendingChoices.length === 0, '3択の時間切れ自動選択が働かない');
+}
+
 console.log(`\n---- 合格 ${pass} / 不合格 ${fail} ----`);
 process.exit(fail ? 1 : 0);

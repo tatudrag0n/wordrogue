@@ -12,14 +12,14 @@ import { ENEMIES } from '../data/enemies.js';
 import {
   makeWord, drawWord, drawSimple, drawWeaponWord, ELEMENTS, CONNECTOR_SET, CONNECTOR_LIST,
   WORDS, isWeaponWord, weaponHeadKind,
-} from '../data/words.js?v=3.58';
+} from '../data/words.js?v=3.59';
 import { isConnector } from '../data/words.connect.js';
-import { WEAPONS, startingWeaponsFor, WEAPON_MAX, defForForm, canCraftFrom } from '../data/weapons.js?v=3.58';
+import { WEAPONS, startingWeaponsFor, WEAPON_MAX, defForForm, canCraftFrom } from '../data/weapons.js?v=3.59';
 import { resolvePlayerStats, BASE_PLAYER } from './stats.js';
 import { normPartEntries } from './parts.js';
-import { WeaponInst } from './weapon.js?v=3.58';
-import { startWeaponMotion, motionLead, advanceWeaponMotion, motionPose, isImpactFrame } from './motions.js?v=3.58';
-import { fireWeapon, fireSubAction, damage as damageEnemy, attackShape } from './combat.js?v=3.58';
+import { WeaponInst } from './weapon.js?v=3.59';
+import { startWeaponMotion, motionLead, advanceWeaponMotion, motionPose, isImpactFrame } from './motions.js?v=3.59';
+import { fireWeapon, fireSubAction, damage as damageEnemy, attackShape } from './combat.js?v=3.59';
 import {
   makeEnemy, makeBullet, makePickup, makeField,
   updateEnemy, updateBullet, hitsEnemy, ensureHitSet, applyKnock,
@@ -1656,23 +1656,27 @@ export class Run {
   // ───────────────────────────────────────────────────────────────────────────
   update(dt, input) {
     for (const wi of this.weapons) wi.wantFire = true; // 自動攻撃
+    // レベルアップの選択中は世界を完全に止める。進むのは選択 UI の
+    // 制限時間だけ。敵・弾・プレイヤー・ステージ時間はもちろん、
+    // バナーやボス撃破の後処理 (fxTick) も進めない。fxTick を回すと
+    // 選択中にボス撃破の finish が発火して、取得語を使えないまま
+    // クリアになった (プレイ確認22:50)。メインループが paused を
+    // 立てるので、paused の判定より先にここで受ける。
+    if (this.state === 'playing' && this.pendingChoices.length) {
+      // ドラッグ移動中に3択が出ると、指を離すまでカードを押せない。
+      // その間も制限時間が減ると「20秒のはずが15秒で自動確定した」ように
+      // 見えるので、スティックを掴んでいる間はタイマーを止める。
+      if ((!this.paused || this._choiceHeld) && !input?.stickState?.().active) {
+        this.choiceTick(dt);
+      }
+      return;
+    }
+
     if (this.paused || this.state !== 'playing') {
       // 通知の寿命は止めない。鍛冶で作った武器の通知が、戻ったあとも
       // 残り続けて見えるのを防ぐ。
       if (this.hintT > 0) this.hintT -= dt;
       this.fxTick(dt); return;
-    }
-
-    // レベルアップの選択中はゲームを止める。選択 UI の制限時間だけ進める。
-    // 敵・弾・プレイヤー・ステージ時間は動かさない。
-    if (this.pendingChoices.length) {
-      if (this.hintT > 0) this.hintT -= dt;
-      // ドラッグ移動中に3択が出ると、指を離すまでカードを押せない。
-      // その間も制限時間が減ると「20秒のはずが15秒で自動確定した」ように
-      // 見えるので、スティックを掴んでいる間はタイマーを止める。
-      if (!input?.stickState?.().active) this.choiceTick(dt);
-      this.fxTick(dt);
-      return;
     }
 
     if (this.slowmo > 0) this.slowmo = Math.max(0, this.slowmo - dt);

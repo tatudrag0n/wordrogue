@@ -12,14 +12,14 @@ import { ENEMIES } from '../data/enemies.js';
 import {
   makeWord, drawWord, drawSimple, drawWeaponWord, ELEMENTS, CONNECTOR_SET, CONNECTOR_LIST,
   WORDS, isWeaponWord, weaponHeadKind,
-} from '../data/words.js?v=3.49';
+} from '../data/words.js?v=3.50';
 import { isConnector } from '../data/words.connect.js';
-import { WEAPONS, startingWeaponsFor, WEAPON_MAX, defForForm, canCraftFrom } from '../data/weapons.js?v=3.49';
+import { WEAPONS, startingWeaponsFor, WEAPON_MAX, defForForm, canCraftFrom } from '../data/weapons.js?v=3.50';
 import { resolvePlayerStats, BASE_PLAYER } from './stats.js';
 import { normPartEntries } from './parts.js';
-import { WeaponInst } from './weapon.js?v=3.49';
-import { startWeaponMotion, motionLead, advanceWeaponMotion, motionPose, isImpactFrame } from './motions.js?v=3.49';
-import { fireWeapon, fireSubAction, damage as damageEnemy, attackShape } from './combat.js?v=3.49';
+import { WeaponInst } from './weapon.js?v=3.50';
+import { startWeaponMotion, motionLead, advanceWeaponMotion, motionPose, isImpactFrame } from './motions.js?v=3.50';
+import { fireWeapon, fireSubAction, damage as damageEnemy, attackShape } from './combat.js?v=3.50';
 import {
   makeEnemy, makeBullet, makePickup, makeField,
   updateEnemy, updateBullet, hitsEnemy, ensureHitSet, applyKnock,
@@ -85,7 +85,7 @@ export class Run {
     this.save = opt.save;
     this.audio = opt.audio;
     // 語彙の容量の土台。増えた分は部位強化の語 (頭の賢い語) から来る。
-    this.lexiconBase = opt.lexiconSize ?? 12;
+    this.lexiconBase = opt.lexiconSize ?? 16;
     this.rand = opt.rng || rng;
     // デイリーチャレンジの日付 ('YYYY-MM-DD')。通常ランは null。
     // 結果画面とシェアカードで「その日の挑戦」と分かるように保持する。
@@ -780,7 +780,7 @@ export class Run {
 
   /**
    * 文の index の位置に語を差し込む。
-   * 語彙や他の文から取り除き、10 文字に収まるときだけ置く。
+   * 語彙や他の文から取り除き、16 文字に収まるときだけ置く。
    * @param {Sentence} sen
    * @param {number} index
    * @param {object} word

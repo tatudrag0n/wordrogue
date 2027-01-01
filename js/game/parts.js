@@ -2,7 +2,7 @@
 // ワードローグ — 部位強化の文
 //
 // 部位にも武器と同じ「文」の仕組みをそのまま使う。語の数に上限はなく、
-// **10 文字まで**並べられる。語の直後には接続詞 (送り仮名) が付く。
+// **16 文字まで**並べられる。語の直後には接続詞 (送り仮名) が付く。
 //
 // **戦闘中の言葉鍛冶と同じ仕組み・同じルール** で作る。
 //   ・語の直後に付く接続詞 (送り仮名) は **その語のプールと熟語の形** だけ。
@@ -18,7 +18,7 @@
 //   2. 文が完成するほど強くなる … 部位の文の力 (power) が効果と体に乗る
 // ============================================================================
 
-import { makeWord, WORDS, CONNECTOR_SET } from '../data/words.js?v=3.49';
+import { makeWord, WORDS, CONNECTOR_SET } from '../data/words.js?v=3.50';
 import {
   canConnect, connectorFor, CONNECTORS, CONNECT_ORDER, ROLE_LABEL,
 } from '../data/words.connect.js';

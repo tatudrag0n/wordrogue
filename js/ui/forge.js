@@ -12,18 +12,18 @@
 //   語をタップするたびに、その語に付く接続詞が切り替わる。
 //   候補はその語のプール (words.pool.js) だけ。一周すると「接続詞なし」になる。
 //   例 「斬」→ る → られた → り → 無し
-// 文は 10 文字まで。
+// 文は 16 文字まで。
 // ============================================================================
 
 import { $, el, clear } from '../core/util.js';
 import {
   WORDS, CATEGORIES, CONNECTOR_LIST, possibleCompounds, evaluate, makeWord, BASIC_WEAPONS,
-} from '../data/words.js?v=3.49';
+} from '../data/words.js?v=3.50';
 import { rankIndex } from '../data/ranks.js';
 import { CONNECTORS, CONNECT_ORDER } from '../data/words.connect.js';
-import { KIND_LABEL, WEAPON_MAX } from '../data/weapons.js?v=3.49';
+import { KIND_LABEL, WEAPON_MAX } from '../data/weapons.js?v=3.50';
 import { FX_LABEL, PS_LABEL, weaponTags, fxText } from './labels.js';
-import { SenPad } from './senpad.js?v=3.49';
+import { SenPad } from './senpad.js?v=3.50';
 
 
 /**

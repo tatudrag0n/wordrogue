@@ -7,7 +7,7 @@
 //   接続詞は「その語の直後」に付く。語の横にあるだけなので、
 //   並べ替えても文の長さは変わらない。
 //
-// 長さの上限は 10 文字。末尾語 (武器語) があれば、そのぶんも数える。
+// 長さの上限は 16 文字。末尾語 (武器語) があれば、そのぶんも数える。
 // 語をタップすると直後の接続詞が切り替わり、使える接続詞を
 // 一周すると「接続詞なし」になり、また先頭から回す:
 //
@@ -22,16 +22,16 @@
 // 熟語の判定は、接続詞を挟まずに続いた語だけで見る (「発の電」は熟語ではない)。
 // ============================================================================
 
-import { evaluate, makeWord, WORDS } from '../data/words.js?v=3.49';
+import { evaluate, makeWord, WORDS } from '../data/words.js?v=3.50';
 import { connectorsAfter, formAfter, CONNECTORS } from '../data/words.connect.js';
 
 /** 文の文字数の上限。接続詞も末尾語も数える。 */
-export const MAX_SENTENCE_LEN = 10;
+export const MAX_SENTENCE_LEN = 16;
 
 export class Sentence {
   /**
    * @param {{maxLen?:number, tail?:string}} [opt]
-   *   maxLen … 上限の文字数。省略時は 10。
+   *   maxLen … 上限の文字数。省略時は 16。
    *   tail   … 文の末尾に固定で付く語。
    */
   constructor(opt = {}) {

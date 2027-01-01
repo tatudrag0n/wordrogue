@@ -7,16 +7,16 @@
 // 武器は「自由に並べた文」です。枠に嵌めない。
 //   語彙から語をドラッグして文の中に落とす。並べ替えてもよい。
 //   語の横 (直後) には接続詞が付く。語をタップすると切り替わる。
-//   文は 10 文字まで。
+//   文は 16 文字まで。
 //
 // 攻撃の型は「文の中の武器語 (剣・弾・環…)」が決める。
 // 武器語は自動で付かない。戦闘中のレベルアップで語として得る。
 // 武器語が文に無いときは、その武器の既定の型を使う。
 // ============================================================================
 
-import { WEAPONS, baseStatsForLevel, lookupDef, ELEMENT_KIND, WORD_KIND, FORM_SHAPE, KIND_SHAPE, BASIC_WEAPONS, SPECIAL_SHAPE, ELEMENT_SHAPE, VERB_SHAPE, VERB_SLASH_STYLE, COMPOUND_WEAPON_KINDS, COMPOSE_KINDS, COMPOSE_PAIRS, SUB_ACTION_MUL } from '../data/weapons.js?v=3.49';
-import { evaluate, makeWord, ELEMENTS, WORDS, GRADES, PHRASE_BONUS, inCompoundSpan, isShapeWord } from '../data/words.js?v=3.49';
-import { fusionOf } from '../data/fusion.js?v=3.49';
+import { WEAPONS, baseStatsForLevel, lookupDef, ELEMENT_KIND, WORD_KIND, FORM_SHAPE, KIND_SHAPE, BASIC_WEAPONS, SPECIAL_SHAPE, ELEMENT_SHAPE, VERB_SHAPE, VERB_SLASH_STYLE, COMPOUND_WEAPON_KINDS, COMPOSE_KINDS, COMPOSE_PAIRS, SUB_ACTION_MUL } from '../data/weapons.js?v=3.50';
+import { evaluate, makeWord, ELEMENTS, WORDS, GRADES, PHRASE_BONUS, inCompoundSpan, isShapeWord } from '../data/words.js?v=3.50';
+import { fusionOf } from '../data/fusion.js?v=3.50';
 import { clamp } from '../core/util.js';
 import { Sentence, MAX_SENTENCE_LEN } from './sentence.js';
 

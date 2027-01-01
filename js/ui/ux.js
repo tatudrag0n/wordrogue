@@ -74,7 +74,7 @@ export function choicePreview(run, w, fxLine) {
     .filter((r) => r && r.active);
   if (!active.length) return '文がまだ無い。語を並べて文にする';
   const shortest = active.slice().sort((a, b) => (a.text || '').length - (b.text || '').length)[0];
-  if ((shortest.text || '').length >= 10) return 'いまの文は 10 文字。1 語外してから足す';
+  if ((shortest.text || '').length >= 16) return 'いまの文は 16 文字。1 語外してから足す';
   // 漢字を積んだだけの文は、送り仮名・助詞で文らしくすると強くなる。
   const natural = shortest.evalResult?.natural || 0;
   return natural < 1.5

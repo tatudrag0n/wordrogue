@@ -5,11 +5,11 @@
 // ============================================================================
 
 import { STAGES } from '../data/stages.js';
-import { WORDS, drawWord, DRAWABLE_ALL } from '../data/words.js?v=3.49';
+import { WORDS, drawWord, DRAWABLE_ALL } from '../data/words.js?v=3.50';
 import { CONNECTORS, canConnect } from '../data/words.connect.js';
 import {
   RANKS, RANK_MAX, setRanks, rankIndex, rankOf, nextRankName,
-} from '../data/ranks.js?v=3.49';
+} from '../data/ranks.js?v=3.50';
 
 const KEY = 'wordrogue.save.v1';
 
@@ -68,9 +68,9 @@ export const PARTS = [
 ];
 /**
  * 部位の文の長さの上限 (接続詞込み)。
- * **戦闘中の言葉鍛冶と同じ 10 文字**。語の数は文字数で決まるので上限を置かない。
+ * **戦闘中の言葉鍛冶と同じ 16 文字**。語の数は文字数で決まるので上限を置かない。
  */
-export const PART_MAX_LEN = 10;
+export const PART_MAX_LEN = 16;
 export const DECK_MIN = 10;     // デッキの最低語数 (戦闘開始時に満たなければ補充)
 export const DECK_MAX = Infinity;     // デッキの最大語数 (上限撤廃)
 export const GACHA_COST = 25;   // 言葉くじ 1 回の言玉
@@ -446,7 +446,7 @@ export class Save {
 
   /**
    * 部位の語を index の位置に差し込む。鍛冶の Sentence.insertAt と同じ規則で、
-   * 文字数 (PART_MAX_LEN = 10) に収まるときだけ入る。既存の語は動かさない。
+   * 文字数 (PART_MAX_LEN = 16) に収まるときだけ入る。既存の語は動かさない。
    *
    * 同じ語は部位に何度でも置ける (所持語は減らない)。
    * @returns {{ok:boolean, reason:string}}
@@ -533,7 +533,7 @@ export class Save {
     if (!partCanConnect(this.partRaw(partId), slot, conn)) {
       return { ok: false, reason: 'nomatch' };
     }
-    // 接続詞を足して 10 文字を超えるなら付かない。
+    // 接続詞を足して 16 文字を超えるなら付かない。
     const len = partTextLen(this.partRaw(partId)) - (e.c ? e.c.length : 0) + conn.length;
     if (len > PART_MAX_LEN) return { ok: false, reason: 'len' };
     e.c = conn;

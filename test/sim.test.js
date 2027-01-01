@@ -123,8 +123,8 @@ function newRun(stageId, weaponIds, sv, extra = {}) {
   const save = sv || freshSave();
   return new Run({
     stageId, audio, save, weaponIds,
-    // 本番 (main.js) と同じく 12 枠から。増える分は部位の賢い語 (頭) から来る。
-    lexiconSize: 12,
+    // 本番 (main.js) と同じく 16 枠から。増える分は部位の賢い語 (頭) から来る。
+    lexiconSize: 16,
     rng: makeRng(stageId * 7919 + 13),
     ...extra,
   });
@@ -158,14 +158,14 @@ sec('武器の初期文');
   ok(!('core' in wi.def), '核語がまだ定義されている');
 }
 
-sec('文は 10 文字まで / 武器語は自分で置く');
+sec('文は 16 文字まで / 武器語は自分で置く');
 {
   const wi = run.weapons[0];
   const x = wi.resolve(run.player.stats);
   // 文面 = 並べた語 + その直後の接続詞。固定の末尾語は無い。
   const joined = wi.sentence.words.map((w) => w.text).join('');
   ok(x.fullText === joined, `文面が文と一致しない: ${x.fullText} != ${joined}`);
-  ok(wi.sentence.maxLen === 10, `文の上限 ${wi.sentence.maxLen}`);
+  ok(wi.sentence.maxLen === 16, `文の上限 ${wi.sentence.maxLen}`);
 
   // 語 1 つ (武器名) では素振りで有効になる。武器名以外の 1 語は不成文。
   setWords(wi, ['剛']);
@@ -178,9 +178,9 @@ sec('文は 10 文字まで / 武器語は自分で置く');
   ok(wi.resolve(run.player.stats).valid, '2 語でも不成文');
   ok(wi.tail === '刃', `文の後方から最初に見つかる武器語が ${wi.tail}`);
 
-  // 10 文字を超える語は置けない。
+  // 16 文字を超える語は置けない。
   const over = setWords(wi, ['焔', '剛', '速', 'い', 'を']);
-  ok(wi.sentence.len <= 10, `文が 10 文字を超えた: ${wi.sentence.len}`);
+  ok(wi.sentence.len <= 16, `文が 16 文字を超えた: ${wi.sentence.len}`);
   console.log(`  1 語 ${one.reasonText} / 2 語で成立 / 上限 ${wi.sentence.maxLen} 文字`);
 }
 
@@ -771,13 +771,13 @@ sec('レベルアップは 3 択 1 択');
   console.log(`  Lv${r5.player.level} で ${r5.pendingChoices.length} 件の 3 択 / 語彙 ${n0} -> ${r4.lexicon.filter(Boolean).length}`);
 }
 
-sec('語彙の枠は 12 から。広げても上限を守る');
+sec('語彙の枠は 16 から。広げても上限を守る');
 {
   const { LEXICON_MAX } = await import('../js/game/run.js');
   const sv = freshSave();
   const r = newRun(1, undefined, sv);
   const size0 = r.lexicon.length;
-  ok(size0 === 12, `初期サイズが変わった: ${size0}`);
+  ok(size0 === 16, `初期サイズが変わった: ${size0}`);
   r.growLexicon(3);
   ok(r.lexicon.length === size0 + 3, `枠が広がらない: ${size0} -> ${r.lexicon.length}`);
   // 上限がある。
@@ -1217,13 +1217,13 @@ sec('形と攻撃は文の中の武器語が決める');
   ok(res('氷', '剛').element === 'ice', '「氷剛」→ ice');
   ok(res('電', '剛').element === 'thunder', '「電剛」→ thunder');
 
-  // 3 語 + 接続詞も 10 文字に収まる。
+  // 3 語 + 接続詞も 16 文字に収まる。
   const s3 = res('焔', 'の', '焔', '銃');
   ok(s3.active, `「焔の焔銃」が不成立: ${s3.reasonText}`);
   ok(s3.shape === 'shot', `武器語「銃」で形が ${s3.shape}`);
   ok(s3.element === 'fire', '「焔の焔銃」→ fire');
   ok(s3.stats.burn > 0, '「焔の焔銃」→ 炎上あり');
-  ok(wi.sentence.len <= 10, `文が 10 文字を超えた: ${wi.sentence.len}`);
+  ok(wi.sentence.len <= 16, `文が 16 文字を超えた: ${wi.sentence.len}`);
   console.log(`  4 要素 → 「${s3.fullText}」 ${s3.kind} / ${s3.shape} / ${s3.element} (${wi.sentence.len} 文字)`);
 }
 
@@ -1279,12 +1279,12 @@ sec('武器 1 つにつき複数語を並べられる');
 {
   const r = newRun(1, ['longsword']);
   const wi = r.weapons[0];
-  // 枠は無い。上限は 10 文字だけ。
-  ok(wi.sentence.maxLen === 10, `文の上限が ${wi.sentence.maxLen} 文字`);
+  // 枠は無い。上限は 16 文字だけ。
+  ok(wi.sentence.maxLen === 16, `文の上限が ${wi.sentence.maxLen} 文字`);
   ok(wi.sentence.count >= 1, `初期文が足りない: ${wi.sentence.count}`);
   ok(wi.sentence.text === '刃', `初期文が「${wi.sentence.text}」`);
 
-  // 語は 何個でも足せる (10 文字まで)。
+  // 語は 何個でも足せる (16 文字まで)。
   setFlat(wi, ['焔', '火', '球', '剛']);
   const res = wi.resolve(r.player.stats);
   const ev = res.evalResult;
@@ -1293,13 +1293,13 @@ sec('武器 1 つにつき複数語を並べられる');
   ok(ev.content === 4, `実質語数 ${ev.content}`);
   console.log(`  4 語 → 「${res.fullText}」${res.gradeInfo.name}`);
 
-  // 10 文字を超える語は入らない。1 文字 × 10 で Mack した、あと 1 語ぶんは空かない。
-  const over = setFlat(wi, ['焔', '剛', '電', '貫', '弾', '剛', '速', '必', '会', '裂']);
-  ok(wi.sentence.len === 10, `文が 10 文字ではない: ${wi.sentence.len} (${wi.sentence.text})`);
+  // 16 文字を超える語は入らない。1 文字 × 16 で満杯にし、あと 1 語ぶんは空かない。
+  const over = setFlat(wi, ['焔', '剛', '電', '貫', '弾', '剛', '速', '必', '会', '裂', '毒', '氷', '炎', '風', '雷', '剣']);
+  ok(wi.sentence.len === 16, `文が 16 文字ではない: ${wi.sentence.len} (${wi.sentence.text})`);
   ok(wi.sentence.words.some((w) => w.text === '焔'), '語が入っていない');
-  setFlat(wi, ['焔', '剛', '電', '貫', '弾', '剛', '速', '必', '会', '裂', '毒']);
-  ok(wi.sentence.len === 10, `11 語目が収まった: ${wi.sentence.len}`);
-  ok(!wi.sentence.words.some((w) => w.text === '毒'), '収まらない語が入った');
+  setFlat(wi, ['焔', '剛', '電', '貫', '弾', '剛', '速', '必', '会', '裂', '毒', '氷', '炎', '風', '雷', '剣', '骨']);
+  ok(wi.sentence.len === 16, `17 語目が収まった: ${wi.sentence.len}`);
+  ok(!wi.sentence.words.some((w) => w.text === '骨'), '収まらない語が入った');
   console.log(`  上限 → ${wi.sentence.count} 語 ${wi.sentence.len} 文字「${wi.sentence.text}」`);
 
   // 熟語は 1 文字 3 語。毒 + 蝕 + 弾 のように乗る。

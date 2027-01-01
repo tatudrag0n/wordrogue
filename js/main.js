@@ -2,24 +2,24 @@
 // ワードローグ — 起動とメインループ
 // ============================================================================
 
-import { $, clamp } from './core/util.js?v=3.49';
-import { Input } from './core/input.js?v=3.49';
-import { Audio } from './core/audio.js?v=3.49';
-import { Save } from './core/save.js?v=3.49';
-import { submitScore } from './core/net.js?v=3.49';
-import { Run } from './game/run.js?v=3.49';
-import { Renderer } from './ui/render.js?v=3.49';
-import { GLPresenter } from './ui/glpresenter.js?v=3.49';
-import { normalizeRenderMode, decideRenderMode } from './core/rendermode.js?v=3.49';
-import { Hud } from './ui/hud.js?v=3.49';
-import { Forge } from './ui/forge.js?v=3.49';
-import { Menus } from './ui/menus.js?v=3.49';
-import { installUx, applyDisplaySettings, hudAlert, hudNext, announce } from './ui/ux.js?v=3.49';
+import { $, clamp } from './core/util.js?v=3.50';
+import { Input } from './core/input.js?v=3.50';
+import { Audio } from './core/audio.js?v=3.50';
+import { Save } from './core/save.js?v=3.50';
+import { submitScore } from './core/net.js?v=3.50';
+import { Run } from './game/run.js?v=3.50';
+import { Renderer } from './ui/render.js?v=3.50';
+import { GLPresenter } from './ui/glpresenter.js?v=3.50';
+import { normalizeRenderMode, decideRenderMode } from './core/rendermode.js?v=3.50';
+import { Hud } from './ui/hud.js?v=3.50';
+import { Forge } from './ui/forge.js?v=3.50';
+import { Menus } from './ui/menus.js?v=3.50';
+import { installUx, applyDisplaySettings, hudAlert, hudNext, announce } from './ui/ux.js?v=3.50';
 
-import { STAGES } from './data/stages.js?v=3.49';
-import { dailyRng } from './core/daily.js?v=3.49';
-import { WORDS, makeWord, CONNECTOR_SET, segment } from './data/words.js?v=3.49';
-import { startingWeaponsFor } from './data/weapons.js?v=3.49';
+import { STAGES } from './data/stages.js?v=3.50';
+import { dailyRng } from './core/daily.js?v=3.50';
+import { WORDS, makeWord, CONNECTOR_SET, segment } from './data/words.js?v=3.50';
+import { startingWeaponsFor } from './data/weapons.js?v=3.50';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // 状態
@@ -384,7 +384,7 @@ function startRun(weaponIds) {
     save: app.save,
     audio: app.audio,
     weaponIds: app.lastLoadout,
-    lexiconSize: 12,
+    lexiconSize: 16,
     deckWords: app.save.deck,
     partEntries: app.save.partEntries(),
     ...(daily ? { rng: dailyRng(daily), daily } : {}),

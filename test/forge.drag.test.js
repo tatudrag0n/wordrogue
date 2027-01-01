@@ -245,7 +245,7 @@ sec('文の中の語をドラッグで並べ替えられる');
   ok(wi.sentence.text.endsWith(first), `末尾に移っていない: ${after}`);
   const now = wi.sentence.words.map((w) => w.text);
   ok(before.every((t) => now.includes(t)), `語が置き換わった: ${before.join('')} -> ${now.join('')}`);
-  ok(wi.sentence.len <= wi.sentence.maxLen, `10 文字を超えた: ${wi.sentence.len}`);
+  ok(wi.sentence.len <= wi.sentence.maxLen, `16 文字を超えた: ${wi.sentence.len}`);
   console.log(`  「${text0}」-> 「${after}」`);
 }
 
@@ -337,12 +337,12 @@ sec('語彙の語をタップすると Arm & 行の余白タップで末尾に�
   console.log(`  Arm「${text}」-> 行の余白タップ -> 「${wi.sentence.text}」`);
 }
 
-sec('10 文字を超える語はドラッグでも入らない');
+sec('16 文字を超える語はドラッグでも入らない');
 {
   const { run, forge } = openForge();
   const wi = run.weapons[0];
   let guard = 0;
-  while (wi.sentence.free > 0 && guard++ < 10) {
+  while (wi.sentence.free > 0 && guard++ < 20) {
     const lex = lexWords().find((n) => {
       const t = n.querySelector('span').textContent;
       return t.length <= wi.sentence.free;
@@ -352,12 +352,12 @@ sec('10 文字を超える語はドラッグでも入らない');
     dragToPoint(lex, end.x, end.y);
   }
   const full = wi.sentence.len;
-  // 残った語をすべて試しても 10 文字を超えない。
+  // 残った語をすべて試しても 16 文字を超えない。
   for (const lex of lexWords().slice(0, 6)) {
     const end = rowEnd(forge);
     dragToPoint(lex, end.x, end.y);
   }
-  ok(wi.sentence.len <= 10, `10 文字を超えた: ${wi.sentence.len}`);
+  ok(wi.sentence.len <= 16, `16 文字を超えた: ${wi.sentence.len}`);
   ok(wi.sentence.len >= full, `語が逆に減った: ${wi.sentence.len}`);
   console.log(`  満杯 ${wi.sentence.len} / ${wi.sentence.maxLen} 文字「${wi.sentence.text}」`);
 }
@@ -512,16 +512,14 @@ sec('「空にする」で文をまとめて戻せる / 入れた理由が見え
   console.log('    「空にする」→ 文が空になり、詳細欄に結果が出る');
 }
 
-sec('10 文字を超える語は入れない。理由が見える');
+sec('16 文字を超える語は入れない。理由が見える');
 {
   const { run, forge } = openForge();
   const wi = run.weapons[0];
-  // 10 文字いっぱいまで埋める。
-  const pool = run.lexicon.filter(Boolean);
-  let n = 0;
-  for (const w of pool) {
-    if (n >= 10) break;
-    if (run.insertInto(wi.sentence, wi.sentence.count, w, wi).ok) n++;
+  // 16 文字いっぱいまで埋める。語彙の語だけでは足りないので直接足す。
+  for (const t of ['炎', '剛', '速', '火', '電', '氷', '雷', '毒', '土', '風', '水', '聖', '闇']) {
+    if (wi.sentence.free <= 0) break;
+    wi.sentence.push(makeWord(t));
   }
   const len = wi.sentence.len;
   const left = run.lexicon.find(Boolean);

@@ -832,6 +832,7 @@ sec('長くて意味の通る文が強い');
     [['敵'], ['深'], ['斬'], ['聖'], ['雷'], ['剣']]);
   ok(natural.stats.dmg > stacked.stats.dmg * 1.5,
     `意味の通る文が積んだ文より明確に強くない: ${natural.stats.dmg} / ${stacked.stats.dmg}`);
+  ok(longer.text === '敵を深く斬る聖なる雷の剣', `12 文字の文が途中で切れている: ${longer.text}`);
   ok(longer.valid && longer.stats.dmg > stackedSword.stats.dmg * 1.4,
     `長い文が同じ語数の積んだ文より明確に強くない: ${longer.stats.dmg} / ${stackedSword.stats.dmg}`);
   ok(stacked.stats.power <= 1.01,
@@ -839,6 +840,27 @@ sec('長くて意味の通る文が強い');
   ok(natural.stats.power > 2 && natural.stats.powerMul > 1.4,
     `文の力が威力に届いていない: power=${natural.stats.power} mul=${natural.stats.powerMul}`);
   ok(short.stats.powerMul === 1, `素の武器の補正が等倍でない: ${short.stats.powerMul}`);
+  // 本人指摘 (2027-01-01)「もっと長い文はつくれないのか？」。
+  // 上限 10 文字では 12 文字の「敵を深く斬る聖なる雷の剣」自体が
+  // 鍛冶で組めなかった (雷の「の」と剣が入らない)。上限は 16 文字。
+  // 長い文が途中で切れず全部入り、短い文より強く、17 文字目は入らない。
+  const long15 = mk('longsword',
+    [['静', 'かに'], ['敵', 'を'], ['深', 'く'], ['斬', 'る'], ['聖', 'なる'], ['雷', 'の'], ['剣']]);
+  ok(long15.text === '静かに敵を深く斬る聖なる雷の剣' && long15.text.length === 15,
+    `15 文字の文が途中で切れている: ${long15.text}`);
+  ok(long15.valid && long15.stats.dmg > longer.stats.dmg,
+    `15 文字の文が 12 文字より強くない: ${long15.stats.dmg} / ${longer.stats.dmg}`);
+  const cap = new WeaponInst('longsword', 1);
+  for (const [t, c] of [['静', 'かに'], ['敵', 'を'], ['深', 'く'], ['斬', 'る'], ['聖', 'なる'], ['雷', 'の'], ['剣']]) {
+    cap.sentence.push(makeWord(t));
+    if (c) cap.sentence.setConnAt(cap.sentence.count - 1, c);
+  }
+  ok(cap.sentence.maxLen === 16 && cap.sentence.len === 15,
+    `上限が 16 文字でない: ${cap.sentence.len} / ${cap.sentence.maxLen}`);
+  ok(cap.sentence.push(makeWord('刃')).ok && cap.sentence.len === 16,
+    `16 文字目が入らない: ${cap.sentence.text}`);
+  ok(!cap.sentence.push(makeWord('刃')).ok && cap.sentence.len === 16,
+    `17 文字目が入った: ${cap.sentence.text}`);
   console.log(`  槌 威力${short.stats.dmg.toFixed(0)} / 癒静速風槌 ${stacked.stats.dmg.toFixed(0)}`
     + ` / 静かに癒す風の槌 ${natural.stats.dmg.toFixed(0)} (文の力×${natural.stats.power.toFixed(2)})`
     + ` / 敵深斬聖雷剣 ${stackedSword.stats.dmg.toFixed(0)}`

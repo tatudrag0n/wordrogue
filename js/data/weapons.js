@@ -10,11 +10,11 @@
 // 置いた武器語が攻撃を決める。置かなければこの武器の既定の型になる。
 //   例 「業火」「を」「斬」「刃」-> 斬撃
 //
-// level を上げるほど基礎値が伸びる。文の長さは武器レベルとは無関係で 10 文字まで。
+// level を上げるほど基礎値が伸びる。文の長さは武器レベルとは無関係で 16 文字まで。
 // ============================================================================
 
-import { WEAPON_WORD_SET } from './words.core.js?v=3.49';
-import { WORDS, weaponHeadKind } from './words.js?v=3.49';
+import { WEAPON_WORD_SET } from './words.core.js?v=3.50';
+import { WORDS, weaponHeadKind } from './words.js?v=3.50';
 
 /**
  * kind の種類と挙動:
@@ -446,7 +446,7 @@ export function defForForm(text) {
     glyph: text,
     desc: head === 'special'
       ? `${text} の文。攻撃できる動詞を述べると「${text}」が武器になる。`
-      : `${text} の文。語を並べて 10 文字までの文にする。`,
+      : `${text} の文。語を並べて 16 文字までの文にする。`,
     base: { dmg: 5, rate: 1.2, speed: 260, size: 1, count: 1, range: 100, area: 0 },
     grow: { dmg: 1.9, rate: 0.08 },
     startWord: null,

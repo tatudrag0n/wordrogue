@@ -191,7 +191,7 @@ sec('恒久強化は廃止。体を強くするのは部位の語だけ');
   ok(st.wiseXp > st.plainXp, `賢い頭で経験値が上がらない: ${st.plainXp} -> ${st.wiseXp}`);
   ok(st.wiseArmor > st.plainArmor, `硬い胴で装甲が上がらない: ${st.plainArmor} -> ${st.wiseArmor}`);
   ok(st.slots === 1, `頭の語が 1 つでない: ${st.slots}`);
-  ok(/\/ 10 文字/.test(st.limit), `部位の上限が 10 文字でない: ${st.limit}`);
+  ok(/\/ 16 文字/.test(st.limit), `部位の上限が 16 文字でない: ${st.limit}`);
   ok(/語彙/.test(st.total), `部位の合計に語彙が出ない: ${st.total}`);
   console.log(`    頭「賢」で語彙 +${st.wiseLex} / 胴「硬」で装甲 +${(st.wiseArmor * 100).toFixed(0)}%`);
 
@@ -510,7 +510,7 @@ sec('語をタップすると直後の接続詞が切り替わる');
   console.log(`    「${conn.title}」— ${conn.count} 語 / ${conn.len} 文字 / 接続詞 ${conn.opts.join('→')}→なし`);
 }
 
-sec('文は 10 文字まで。武器語は自分で置く');
+sec('文は 16 文字まで。武器語は自分で置く');
 {
   const tails = await evalJs(`(() => {
     const app = window.__wordrogue;
@@ -1649,7 +1649,7 @@ sec('部位強化はメニューで設定し、戦闘に効く');
     app.menus.renderGrow();
     const gachaBefore = save.collection.length;
     const g = save.drawGacha();
-    // 部位は 10 文字まで。文末は語で閉じるので、接続詞は前の語に付ける
+    // 部位は 16 文字まで。文末は語で閉じるので、接続詞は前の語に付ける
     // (癒す骨)。1 語 + 接続詞は文末が接続詞になり、不成文になる。
     save.setPart('head', 0, '癒');
     save.setPart('head', 1, '骨');
@@ -1678,7 +1678,7 @@ sec('部位強化はメニューで設定し、戦闘に効く');
     app.menus.hide('grow');
     const run = new m.Run({
       stageId: 1, save: app.save, audio: app.audio, weaponIds: ['longsword'],
-      lexiconSize: 12, deckWords: app.save.deck, partWords: app.save.partWordList(),
+      lexiconSize: 16, deckWords: app.save.deck, partWords: app.save.partWordList(),
     });
     return {
       partCount: run.player.stats.partCount,
@@ -1733,7 +1733,7 @@ sec('部位強化はメニューで設定し、戦闘に効く');
     `癒 に付かない形が出ている: ${JSON.stringify(conn.labels)}`);
   ok(conn.conn === 'す', `接続詞がセーブに入らない: ${conn.conn}`);
   ok(!/不成文/.test(conn.note), `癒す が不成文になっている: ${conn.note}`);
-  ok(/10 文字/.test(conn.limit), `文字数の表示が無い: ${conn.limit}`);
+  ok(/16 文字/.test(conn.limit), `文字数の表示が無い: ${conn.limit}`);
   ok(conn.undoDisabled === false, '「戻す」が押せない');
   ok(conn.totalRows > 0, '部位の合計に効果が出ていない');
   ok(conn.wordEff > 0, '所持語に効きの表示が無い');
@@ -2111,13 +2111,13 @@ sec('遊び方の説明が実装と矛盾していないこと');
   for (const [needle, why] of banned) {
     ok(!doc.includes(needle), `玩法説明に古い記述「${needle}」が残っている (${why})`);
   }
-  // 例の文は現在の形 (10 文字まで自由に並べた文) であるべき。
+  // 例の文は現在の形 (16 文字まで自由に並べた文) であるべき。
   // test/all.mjs が「index.html の例は辞書の語だけで作れるもの」と照合するので同じ語を使う。
   for (const t of ['焔必刃', '焔を斬られた硬刃']) {
     ok(doc.includes(t), `玩法説明に例「${t}」が無い`);
   }
   // 文の長さ・武器語・接続詞の記述があるはず。
-  for (const t of ['10 文字', '武器語', '接続詞']) {
+  for (const t of ['16 文字', '武器語', '接続詞']) {
     ok(doc.includes(t), `遊び方に「${t}」の記述が無い`);
   }
 

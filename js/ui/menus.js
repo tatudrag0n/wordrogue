@@ -6,16 +6,16 @@ import { $, el, clear, fmtNum } from '../core/util.js';
 import { STAGES } from '../data/stages.js';
 import { storyFor, chapterFor, EPILOGUE } from '../data/story.js';
 import { ENEMIES } from '../data/enemies.js';
-import { WEAPONS, BASIC_WEAPONS, startingWeaponsFor, KIND_LABEL, WEAPON_MAX } from '../data/weapons.js?v=3.49';
-import { WORDS, CATEGORIES, CONNECTOR_SET, PHRASE_BONUS } from '../data/words.js?v=3.49';
+import { WEAPONS, BASIC_WEAPONS, startingWeaponsFor, KIND_LABEL, WEAPON_MAX } from '../data/weapons.js?v=3.50';
+import { WORDS, CATEGORIES, CONNECTOR_SET, PHRASE_BONUS } from '../data/words.js?v=3.50';
 import { evaluatePart, partConnChoices } from '../game/parts.js';
 import { partEffectRows, partTotalRows } from '../game/stats.js';
 import { GrowPad } from './growpad.js';
-import { Tips } from './tips.js?v=3.49';
+import { Tips } from './tips.js?v=3.50';
 import { fetchLeaderboard } from '../core/net.js';
 import { FX_LABEL, PS_LABEL, fxText } from './labels.js';
-import { todayJST, dailyStageId, dailyLabel } from '../core/daily.js?v=3.49';
-import { buildShareCardData, buildShareText, drawShareCard } from './sharecard.js?v=3.49';
+import { todayJST, dailyStageId, dailyLabel } from '../core/daily.js?v=3.50';
+import { buildShareCardData, buildShareText, drawShareCard } from './sharecard.js?v=3.50';
 import {
   PARTS, DECK_MIN, DECK_MAX, GACHA_COST, GACHA_REFUND,
 } from '../core/save.js';
@@ -397,7 +397,7 @@ export class Menus {
 
   // ── 部位強化 (言葉くじ・部位・言葉デッキ) ──────────────────────────────
   //
-  // 部位は 1 文として数える (武器と同じ仕組み)。**10 文字まで**、語の数は自由。
+  // 部位は 1 文として数える (武器と同じ仕組み)。**16 文字まで**、語の数は自由。
   // 語の直後に **接続詞** が選べる。接続詞はその語のプール (送り仮名) だけ。
   // 組む操作は GrowPad (senpad.js) — 戦闘中の言葉鍛冶と同じ実装。
 
@@ -1201,7 +1201,7 @@ export class Menus {
     this.loadoutSub.textContent = (dailyLocked
       ? `警告：未解放の高難度です（通常は第 ${this.save.maxStage} 戦まで解放）。敵が強く、数秒で倒れることがあります。`
       : opt.daily ? '今日は全員が同じステージ・同じ単語で挑む。' : '')
-      + '開始時の文は武器名だけ（10 文字まで）。戦闘中に語を足して、文を伸ばす。';
+      + '開始時の文は武器名だけ（16 文字まで）。戦闘中に語を足して、文を伸ばす。';
     this.loadoutSub.classList.toggle('loadout-warn', !!dailyLocked);
 
     this.renderLoadout();

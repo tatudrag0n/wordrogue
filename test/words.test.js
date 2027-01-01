@@ -372,12 +372,12 @@ sec('二字熟語 (発電・電熱 …) と熟語の接続詞');
   sen2.setConnAt(0, 'の');
   ok(!sen2.connOptions(1).includes('する'), '発の電 に する が出る');
   ok(!sen2.setConnAt(1, 'する').ok, '発の電 に する が置けてしまう');
-  // 10 文字の上限は熟語の形にも効く。
+  // 16 文字の上限は熟語の形にも効く。
   const sen3 = new Sentence();
-  for (const w of ['炎', '氷', '毒', '霧', '風', '砂', '発', '電']) sen3.push(makeWord(w));
+  for (const w of ['炎', '氷', '毒', '霧', '風', '砂', '発', '電', '炎', '氷', '毒', '霧', '風', '砂']) sen3.push(makeWord(w));
   sen3.push(makeWord('鉄'));
-  ok(sen3.len === 9, `長さ ${sen3.len}`);
-  ok(!sen3.connOptions(7).includes('する'), '10 文字を超えるのに する が出る');
+  ok(sen3.len === 15, `長さ ${sen3.len}`);
+  ok(!sen3.connOptions(7).includes('する'), '16 文字を超えるのに する が出る');
 }
 
 sec('接続詞は語彙から引けない (鍛冶のプールで無限)');
@@ -1038,7 +1038,7 @@ sec('連用修飾語が目的語句を越えて述語に係ること');
   const blade = evaluate(['刃', '剣'].map(makeWord), { minContent: 2, tail: '剣' });
   ok(!blade.valid && blade.reason === 'tailform', `「刃剣」の理由 ${blade.reason}`);
 
-  // 10 文字の上限は Sentence が守る。11 文字目は入らない。
+  // 16 文字の上限は Sentence が守る。17 文字目は入らない。
   const { Sentence } = await import('../js/game/sentence.js');
   const sen = new Sentence();
   for (const w of ['敵', '深', '静', '斬', '剣']) {
@@ -1050,9 +1050,12 @@ sec('連用修飾語が目的語句を越えて述語に係ること');
   ok(sen.text === '敵を深く静かに斬る剣', `文面 ${sen.text}`);
   ok(sen.len === 10, `文字数 ${sen.len} (期待 10)`);
   ok(sen.evaluate({ minContent: 2 }).valid, '10 文字の文が不成立');
-  const over = sen.insertAt(5, makeWord('刃'));
-  ok(!over.ok && over.reason === 'len', `10 文字を超えて入った: ${JSON.stringify(over)} / ${sen.text}`);
-  ok(sen.len === 10, `上限を超えた: ${sen.len}`);
+  // 16 文字まで伸ばせる。17 文字目は入らない。
+  for (const w of ['聖', '雷', '風', '氷', '炎', '毒']) sen.insertAt(sen.count, makeWord(w));
+  ok(sen.len === 16, `16 文字まで伸ばせない: ${sen.len} / ${sen.text}`);
+  const over = sen.insertAt(sen.count, makeWord('刃'));
+  ok(!over.ok && over.reason === 'len', `16 文字を超えて入った: ${JSON.stringify(over)} / ${sen.text}`);
+  ok(sen.len === 16, `上限を超えた: ${sen.len}`);
 }
 
 sec('接続詞の順序 (両方向を許す)');

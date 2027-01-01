@@ -156,7 +156,7 @@ export class SenPad {
       this.popEdit();
       const sen = this.padSenOf(place);
       this.msg = r.reason === 'len'
-        ? `文は ${sen ? sen.maxLen : 10} 文字まで。「${this.padTextOf(item)}」は ${this.padTextOf(item).length} 文字なので入らない。`
+        ? `文は ${sen ? sen.maxLen : 16} 文字まで。「${this.padTextOf(item)}」は ${this.padTextOf(item).length} 文字なので入らない。`
         : `「${this.padTextOf(item)}」は置けなかった (${r.reason})。`;
       this.opt.audio?.broken?.();
     }
@@ -185,7 +185,7 @@ export class SenPad {
       else this.opt.audio?.worn?.({ active: true });
     } else {
       this.popEdit();
-      this.msg = r.reason === 'len' ? `文は ${this.padSenOf(place)?.maxLen ?? 10} 文字まで。` : '語を移せなかった。';
+      this.msg = r.reason === 'len' ? `文は ${this.padSenOf(place)?.maxLen ?? 16} 文字まで。` : '語を移せなかった。';
       this.opt.audio?.broken?.();
     }
     this.padChanged();
@@ -679,7 +679,7 @@ export class SenPad {
       this.popEdit();
       this.opt.audio?.broken?.();
       this.msg = r?.reason === 'len'
-        ? `文は ${this.padSenOf(to)?.maxLen ?? 10} 文字まで。その位置には入らない。`
+        ? `文は ${this.padSenOf(to)?.maxLen ?? 16} 文字まで。その位置には入らない。`
         : '語を動かせなかった。';
     }
     this.padChanged();

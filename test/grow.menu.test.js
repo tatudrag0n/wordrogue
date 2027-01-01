@@ -1,10 +1,10 @@
 // 部位強化メニューのテスト。      node test/grow.menu.test.js
 //
-// 部位は **言葉鍛冶と同じ 1 文**。10 文字まで、語の数に上限はない。
+// 部位は **言葉鍛冶と同じ 1 文**。16 文字まで、語の数に上限はない。
 // 操作も鍛冶と同じ土台 (senpad.js) なので、タップで選ぶ・行をタップで置く・
 // ドラッグで並べ替える・接続詞の一覧から選ぶ・戻す、をここで通す。
 // ブラウザ実機 (browser.test.js) が無い環境でも「取り外せない」「接続詞が選べない」
-// 「10 文字を超える」に戻らないための守衛。
+// 「16 文字を超える」に戻らないための守衛。
 import { installMiniDom, pointer, centerOf } from './minidom.mjs';
 
 // Menus は import 時に document を触るので、グローバルを先に差し替える。
@@ -153,16 +153,16 @@ sec('十連ボタンで10件を抽選し、結果一覧を開示する');
   console.log('  クリック → 10回抽選 → 10行表示 / 言玉不足は無消費で必要額を表示');
 }
 
-sec('7 部位が縦に並び、どの部位も 10 文字の 1 文');
+sec('7 部位が縦に並び、どの部位も 16 文字の 1 文');
 {
   const parts = partsBox();
   ok(parts.length === 7, `部位のコマが ${parts.length} 個`);
   for (const b of parts) {
     ok(q('.sen-row', b).length === 1, '部位に文の行が無い');
-    ok(/0 \/ 10 文字/.test(b.textContent), `文字数の表示が 10 文字でない: ${b.textContent.slice(0, 40)}`);
+    ok(/0 \/ 16 文字/.test(b.textContent), `文字数の表示が 16 文字でない: ${b.textContent.slice(0, 40)}`);
     ok(!!q('.grow-part-clear', b)[0], '「空にする」が無い');
   }
-  ok(PART_MAX_LEN === 10, `部位の上限が ${PART_MAX_LEN} 文字`);
+  ok(PART_MAX_LEN === 16, `部位の上限が ${PART_MAX_LEN} 文字`);
   // 並びは縦 1 列 (人型配置ではない)。
   ok(parts.every((b) => b.parentNode === dom.doc.getElementById('growParts')), '部位が 1 列に並んでいない');
   // 所持語は **制限なし**。持っている語をすべて出す (使う語を絞らない方式)。
@@ -190,7 +190,7 @@ sec('所持語をタップして選び、部位の行をタップで置く。行
   tap(rowOf('head'));
   ok(save.partRaw('head')[0]?.text === '妙', `行のタップで入らない: ${JSON.stringify(save.partRaw('head'))}`);
   ok(chipsOf('head').length === 1, '語のチップが出ない');
-  ok(/1 \/ 10 文字/.test(boxOf('head').textContent), '文字数が増えない');
+  ok(/1 \/ 16 文字/.test(boxOf('head').textContent), '文字数が増えない');
   ok(!boxOf('head').querySelector('.grow-part-head b'), '注記に文面の見出しが残っている');
   ok(!dom.doc.getElementById('btnGrowUndo').disabled, '戻すが押せない');
 
@@ -247,10 +247,10 @@ sec('ドラッグで置く・並べ替える・別の部位へ移す・所持語
   console.log(`  ${beforeText} → 戻す → ${moved} を胸へ → 空にする`);
 }
 
-sec('文は 10 文字まで。語の数に上限はない');
+sec('文は 16 文字まで。語の数に上限はない');
 {
   save.partClear('lfot');
-  // 1 文字の語を 10 個並べる。11 個目 (11 文字目) は入らない。
+  // 1 文字の語を 16 個並べる。17 個目 (17 文字目) は入らない。
   const one = save.collection.filter((t) => t.length === 1);
   ok(one.length > 0, '1 文字の語が 1 つも無い');
   let n = 0;
@@ -259,20 +259,20 @@ sec('文は 10 文字まで。語の数に上限はない');
     n++;
   }
   const len = save.partRaw('lfot').reduce((a, e) => a + e.text.length + (e.conn ? e.conn.length : 0), 0);
-  ok(len === PART_MAX_LEN, `10 文字まで並べられない: ${len}`);
+  ok(len === PART_MAX_LEN, `16 文字まで並べられない: ${len}`);
   const extra = save.partInsert('lfot', 0, one[0]);
-  ok(extra.ok === false && extra.reason === 'len', `11 文字目が入ってしまう: ${JSON.stringify(extra)}`);
+  ok(extra.ok === false && extra.reason === 'len', `17 文字目が入ってしまう: ${JSON.stringify(extra)}`);
   ok(save.partRaw('lfot').length === PART_MAX_LEN, `語の数に上限がある: ${save.partRaw('lfot').length} 語`);
   ok(partConnChoices(save.partRaw('lfot'), 0).length >= 0, '長い並びで接続詞の候補が壊れる');
   // 画面: 文字数が 10 / 10 になり、それ以上は理由つきで断る。
   menu.renderGrow();
-  ok(/10 \/ 10 文字/.test(boxOf('lfot').textContent), '画面の文字数が 10 / 10 でない');
+  ok(/16 \/ 16 文字/.test(boxOf('lfot').textContent), '画面の文字数が 16 / 16 でない');
   tap(wordBtn('癒'));
   tap(rowOf('lfot'));
-  ok(/10 文字まで/.test(dom.doc.getElementById('growSelNote').textContent),
+  ok(/16 文字まで/.test(dom.doc.getElementById('growSelNote').textContent),
     `入らない理由が出ない: ${dom.doc.getElementById('growSelNote').textContent}`);
   save.partClear('lfot');
-  console.log(`  ${n} 語で 10 文字 / 11 語目は理由つきで拒否 / 10 語以上並べられる`);
+  console.log(`  ${n} 語で 16 文字 / 17 語目は理由つきで拒否 / 16 語並べられる`);
 }
 
 sec('接続詞の一覧は、その語の送り仮名だけ (戦闘中の文と同じ)');

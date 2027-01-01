@@ -8,18 +8,18 @@
 //   ・部位の語を所持語の箱へドラッグすると外れる
 //   ・語をタップで接続詞が順に回る。接続詞のマスをタップで一覧から選ぶ
 //   ・「戻す」で直前の操作を 1 つ戻す
-// 文は 1 部位 10 文字まで (武器と同じ)。語の数に上限はない。
+// 文は 1 部位 16 文字まで (武器と同じ)。語の数に上限はない。
 // ============================================================================
 
 import { el, clear } from '../core/util.js';
-import { WORDS, CATEGORIES } from '../data/words.js?v=3.49';
+import { WORDS, CATEGORIES } from '../data/words.js?v=3.50';
 import { PART_MAX_LEN, PARTS } from '../core/save.js';
 import { makePartSentence, evaluatePart } from '../game/parts.js';
 import {
   wordEffectRows, wordDirectEffectRows, wordMeaningParts, PART_KIND_LABELS,
 } from '../game/stats.js';
 import { FX_LABEL, PS_LABEL, fxText } from './labels.js';
-import { SenPad } from './senpad.js?v=3.49';
+import { SenPad } from './senpad.js?v=3.50';
 
 export class GrowPad extends SenPad {
   /** @param {object} menu Menus (effectChips / renderGrowPartNote / rankTip を使う) */
@@ -275,7 +275,7 @@ export class GrowPad extends SenPad {
       note.textContent = `「${this.padTextOf(this.held.word)}」を持ち上げ中 — 部位の行を押すとそこへ移る。`;
       return;
     }
-    note.textContent = '部位は 1 文・10 文字まで。語を選んで行をタップ、またはドラッグで置く。'
+    note.textContent = '部位は 1 文・16 文字まで。語を選んで行をタップ、またはドラッグで置く。'
       + (this.hint ? ` ${this.hint}` : '');
   }
 

@@ -1561,10 +1561,23 @@ body.touch .choice-card.forget { min-height: 48px; }
 }
 .hud-choice:has(.hud-choice-forget:not([hidden])) { padding-top: 14px; }
 
-/* 3.63 プレイ確認02:20修正: 結果画面の言玉「+1255（所持 7280）」が
+/* 3.64 プレイ確認02:20修正: 結果画面の言玉「+1255（所持 7280）」が
    2列の右セルからはみ出して右端で切れていた。列は minmax(0,1fr) で
    画面内に収め、長い数値は字を縮めて全部出す。 */
 #result .result-stats { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 #result .rs-row { min-width: 0; }
 #result .rs-row b { white-space: nowrap; }
 #result .rs-row.big b.long { font-size: .78rem; }
+
+/* 3.64 プレイ確認03:20修正: 鍛冶の状態行が不成文のとき、文も理由も
+   1行で「...」に切れて読めなかった。不成文のときだけ折り返して
+   文と理由を全部出す (成立時は従来通り1行)。 */
+@media (max-width: 1000px) {
+  #forge .ux-forge-status[data-state="ng"] {
+    flex-wrap: wrap; white-space: normal; overflow: visible;
+  }
+  #forge .ux-forge-status[data-state="ng"] > span {
+    overflow: visible; text-overflow: clip; overflow-wrap: anywhere;
+  }
+  #forge .ux-forge-status[data-state="ng"] .ux-fs-reason { flex: 1 1 100%; }
+}

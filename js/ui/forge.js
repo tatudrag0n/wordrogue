@@ -18,12 +18,12 @@
 import { $, el, clear } from '../core/util.js';
 import {
   WORDS, CATEGORIES, CONNECTOR_LIST, possibleCompounds, evaluate, makeWord, BASIC_WEAPONS,
-} from '../data/words.js?v=3.46';
+} from '../data/words.js?v=3.47';
 import { rankIndex } from '../data/ranks.js';
 import { CONNECTORS, CONNECT_ORDER } from '../data/words.connect.js';
-import { KIND_LABEL, WEAPON_MAX } from '../data/weapons.js?v=3.46';
+import { KIND_LABEL, WEAPON_MAX } from '../data/weapons.js?v=3.47';
 import { FX_LABEL, PS_LABEL, weaponTags, fxText } from './labels.js';
-import { SenPad } from './senpad.js?v=3.46';
+import { SenPad } from './senpad.js?v=3.47';
 
 
 /**
@@ -844,8 +844,8 @@ export class Forge extends SenPad {
     if (!sel) {
       d.append(el('span', { class: 'dt' }, '文の中に語を自由に置く'));
       d.append(el('span', { class: 'dl' },
-        '語彙の語をドラッグ、またはタップして文の語か余白をタップで置ける。'
-        + '文の語はドラッグで並べ替え、語彙へ戻すこともできる。'));
+        '語彙の語をタップして文か余白をタップで置ける。'
+        + 'ドラッグで並べ替え、語彙へも戻せる。'));
       d.append(el('span', { class: 'dl' },
         '接続詞は語の右のマスをタップで一覧から選べる。語本体のタップでも順に回る。'));
       return;

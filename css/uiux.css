@@ -1418,3 +1418,35 @@ input[type="range"] { min-height: var(--tap); }
     font-size: .76rem; line-height: 1.3;
   }
 }
+
+/* 3.47 プレイ確認15:50修正 (鍛冶 武器2本・語彙空・詳細に操作結果)
+   速爪+「貫」単独で、2本目のカード下辺と詳細欄の最終行が
+   どちらも半分切れていた (390x844、詳細下端760に対しフッター上端748)。
+   詳細の既定文を2行に短くし、空の語彙欄と操作列・武器行を詰めて
+   武器2本+作成行+空語彙+詳細が1画面に収まるようにする。 */
+@media (max-width: 1000px) {
+  #forge:not(.forge-many) .lexicon:has(.grow-words-empty) {
+    grid-auto-rows: 34px; gap: 6px; padding: 4px;
+  }
+  #forge:not(.forge-many) .grow-words-empty { padding: 3px 4px 4px; }
+  #forge:not(.forge-many) .forge-actions .btn { padding: 6px 2px; }
+  #forge:not(.forge-many) .wrow { padding: 5px 7px; gap: 2px; }
+  #forge:not(.forge-many) .sen-row { padding: 4px; }
+  #forge:not(.forge-many) .forge-detail { padding: 6px 9px 7px; }
+}
+@media (max-width: 1000px) and (max-height: 760px) {
+  /* 縦700pxでも詳細欄がフッターへ重ならないよう、空語彙と操作列をさらに詰める */
+  #forge:not(.forge-many) .wrow { padding: 3px 7px; gap: 1px; }
+  #forge:not(.forge-many) .sen-row { padding: 2px; }
+  #forge:not(.forge-many) .lexicon:has(.grow-words-empty) {
+    grid-auto-rows: 28px; gap: 4px; padding: 3px;
+  }
+  #forge:not(.forge-many) .grow-words-empty { padding: 2px 4px 3px; }
+  #forge:not(.forge-many) .forge-actions .btn { padding: 2px; min-height: 30px; }
+  #forge:not(.forge-many) .forge-detail { padding: 5px 9px 6px; }
+}
+@media (max-width: 1000px) and (max-height: 760px) {
+  #forge:not(.forge-many) .forge-side { gap: 6px; }
+  #forge:not(.forge-many) .lexicon:has(.grow-words-empty) { grid-auto-rows: 24px; }
+  #forge:not(.forge-many) .forge-detail .dl { line-height: 1.3; }
+}

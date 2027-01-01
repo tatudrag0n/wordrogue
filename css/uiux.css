@@ -1359,7 +1359,7 @@ input[type="range"] { min-height: var(--tap); }
 .hud-num b { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .hud-num span { white-space: nowrap; padding-right: 2px; }
 
-/* 3.44 プレイ確認14:20修正 (鍛冶で語を選ぶと詳細が隠れる)
+/* 3.45 プレイ確認14:20修正 (鍛冶で語を選ぶと詳細が隠れる)
    語を選ぶと詳細欄が3行になるのに高さが足りず、下の行が切れていた
    (PC 1680x824 で詳細の中身58pxに対し欄48px、390x700 では武器カードも
    語彙見出しに食い込んで切れ、詳細は題名しか見えなかった)。

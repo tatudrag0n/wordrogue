@@ -18,12 +18,12 @@
 import { $, el, clear } from '../core/util.js';
 import {
   WORDS, CATEGORIES, CONNECTOR_LIST, possibleCompounds, evaluate, makeWord, BASIC_WEAPONS,
-} from '../data/words.js?v=3.44';
+} from '../data/words.js?v=3.45';
 import { rankIndex } from '../data/ranks.js';
 import { CONNECTORS, CONNECT_ORDER } from '../data/words.connect.js';
-import { KIND_LABEL, WEAPON_MAX } from '../data/weapons.js?v=3.44';
+import { KIND_LABEL, WEAPON_MAX } from '../data/weapons.js?v=3.45';
 import { FX_LABEL, PS_LABEL, weaponTags, fxText } from './labels.js';
-import { SenPad } from './senpad.js?v=3.44';
+import { SenPad } from './senpad.js?v=3.45';
 
 
 /**
@@ -627,7 +627,7 @@ export class Forge extends SenPad {
         // 文の力を出す。漢字を積んだだけの文も成立するが、送り仮名・助詞で
         // 文らしく組むと文の力が上がって明確に強くなることをここで示す。
         const power = res.evalResult.fx?.power || 1;
-        const powerMul = res.stats?.powerMul || (0.8 + 0.2 * power);
+        const powerMul = res.stats?.powerMul || (0.65 + 0.35 * power);
         const natural = res.evalResult.natural || 0;
         // この行はスマホ幅で1行省略表示になる。熟語の前置きが付くと
         // 末尾の案内が右端で切れる (聖槍で再現) ので、熟語のときは
@@ -635,7 +635,7 @@ export class Forge extends SenPad {
         const base = `文の力 ×${power.toFixed(2)}（補正 ×${powerMul.toFixed(2)}）`;
         const hint = res.evalResult.idiom
           ? base
-          : base + (natural >= 1.5 ? '文らしく組めている' : '送り仮名・助詞で強くなる');
+          : base + (natural >= 1.5 ? '長く文らしく組むほど強い' : '送り仮名・助詞で強くなる');
         row.append(el('div', { class: 'wrow-why wrow-power' },
           (res.evalResult.idiom
             ? `熟語「${res.evalResult.idiom.name}」成立。${hint}`
@@ -903,7 +903,9 @@ export class Forge extends SenPad {
     for (const wi of this.run.weapons) for (const w of wi.sentence.words) have.add(w.text);
 
     h.append(el('p', {}, '漢字を積んだだけの文も成立しますが、送り仮名・助詞・接続詞で'
-      + '文らしく組む（速く燃える剣、静かに癒す杖、聖なる光の弓）と文の力が大きく上がり、明確に強くなります。'
+      + '意味の通る文にし、長く組むほど文の力が上がって明確に強くなります'
+      + '（速く燃える剣、静かに癒す風の槌、敵を深く斬る聖なる雷の剣）。'
+      + '積んだだけの長さには文の力は付きません。'
       + '接続詞 (送り仮名) は語ごとに決まっていて、直前の語にだけ付きます。'
       + '語をタップすると、その語の接続詞だけが順に切り替わり、一周したら無しになります。'
       + '連体 (〜る・〜い・〜な) は名詞を修飾し、連用 (〜く・〜に・〜り) は動詞・形容を修飾します。'

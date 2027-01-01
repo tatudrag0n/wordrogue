@@ -17,15 +17,15 @@
 import {
   RAW_TABLES, TAIL_UNMODIFIABLE, WEAPON_WORDS, WEAPON_WORD_SET, isWeaponWord,
   SHAPE_WORDS, isShapeWord,
-} from './words.core.js?v=3.44';
-import { CATEGORIES, ELEMENTS, elementPalette, blendElementPalette } from './words.core.js?v=3.44';
+} from './words.core.js?v=3.45';
+import { CATEGORIES, ELEMENTS, elementPalette, blendElementPalette } from './words.core.js?v=3.45';
 import { PHRASE_BONUS } from './words.phrase.js';
 import {
   checkConnectors, checkTailModifier, CONNECTORS, CONNECT_ORDER, POS,
   PREDICATE_CONNECTORS, isAdnominal, isConnector, formAfter,
 } from './words.connect.js';
 import { poolOfText, posOfText } from './words.pool.js';
-import { rankMul } from './ranks.js?v=3.44';
+import { rankMul } from './ranks.js?v=3.45';
 
 export {
   CATEGORIES, ELEMENTS, elementPalette, blendElementPalette, PHRASE_BONUS, CONNECTORS, CONNECT_ORDER, POS,
@@ -927,7 +927,7 @@ export function evaluate(words, opt = {}) {
     }
   }
   // 述語。用言そのものか、「〜する」「〜された」「〜る」。
-  if (verbs) parts.push({ key: 'verb', label: '動作', v: 0.4 * Math.min(verbs, 2) });
+  if (verbs) parts.push({ key: 'verb', label: '動作', v: 0.4 * Math.min(verbs, 3) });
   // 連用修飾。形容の「〜く」「〜に」や副詞、動詞の連用形が、
   // 直後の動作・形容を修飾している関係。日本語の文を組み立てる
   // 中心的な係り方なので、これまで無評価だったのを加点する。
@@ -937,7 +937,7 @@ export function evaluate(words, opt = {}) {
     parts.push({
       key: 'adverbial',
       label: advMods > 1 ? `連用修飾 ${advMods} 個` : '連用修飾',
-      v: 0.5 * Math.min(advMods, 2),
+      v: 0.5 * Math.min(advMods, 3),
     });
   }
   // 述語。名詞を修飾する連体形 (〜る・〜える・〜された) だけを
@@ -1008,8 +1008,13 @@ export function evaluate(words, opt = {}) {
   // 本人指示 (2026-12-31): 漢字を積んだ文も成立はするが、送り仮名・助詞・
   // 接続詞で文らしく組んだ形の方が明確に強いこと。自然さの重みを
   // 0.38→0.55 に上げ、積み重ね側は barestack / enumeration で下げる。
-  // 長さの加点が自然さの差を追い越さないよう、1語あたりは小さく保つ。
-  fx.power = 1 + bonusWords * 0.006 + natural * 0.55 + phraseBonus;
+  // 本人指摘 (2027-01-01): 長くて意味の通る文が強くなる仕様のはず。
+  // 以前は長さの加点が1語0.006でほぼ無く、積んだだけの長い文は
+  // 語の効果の積み重ねだけで勝てた。長さは意味が通っている分だけ
+  // 報いる形にする。自然さが熟語級 (1.5) に届けば1語ごとに満額、
+  // 積んだだけ (自然さ0) の長さには加点しない。
+  const lengthBonus = bonusWords * 0.05 * Math.min(1, natural / 1.5);
+  fx.power = 1 + lengthBonus + natural * 0.55 + phraseBonus;
 
   // 評価。自然さと完成度で決まる。
   //   連用修飾と連体の重なりを評価するようになったので、しきい値も

@@ -809,5 +809,41 @@ sec('監査: 効果の表示が 0 にならない');
   console.log(`  全語の効果表示を確認 / 0表示 ${bad.length} / 魂「${fxText(WORDS['魂'].fx, FX_LABEL)}」`);
 }
 
+sec('長くて意味の通る文が強い');
+{
+  // 本人指摘 (2027-01-01)「長くて意味の通ってる文を作ると強くなる
+  // 仕様なはず」。長さの加点がほぼ無く、文の力も威力へ薄まっていた。
+  // 短い文 < 積んだだけの長い文 < 意味の通る長い文、の順と、
+  // 同じ語数なら積んだ文より文らしい文が明確に強いことを見る。
+  const mk = (id, spec) => {
+    const w = new WeaponInst(id, 1);
+    for (const [t, c] of spec) {
+      w.sentence.push(makeWord(t));
+      if (c) w.sentence.setConnAt(w.sentence.count - 1, c);
+    }
+    return w.resolve(ps);
+  };
+  const short = mk('hammer', [['槌']]);
+  const stacked = mk('hammer', [['癒'], ['静'], ['速'], ['風'], ['槌']]);
+  const natural = mk('hammer', [['静', 'かに'], ['癒', 'す'], ['風', 'の'], ['槌']]);
+  const longer = mk('longsword',
+    [['敵', 'を'], ['深', 'く'], ['斬', 'る'], ['聖', 'なる'], ['雷', 'の'], ['剣']]);
+  const stackedSword = mk('longsword',
+    [['敵'], ['深'], ['斬'], ['聖'], ['雷'], ['剣']]);
+  ok(natural.stats.dmg > stacked.stats.dmg * 1.5,
+    `意味の通る文が積んだ文より明確に強くない: ${natural.stats.dmg} / ${stacked.stats.dmg}`);
+  ok(longer.valid && longer.stats.dmg > stackedSword.stats.dmg * 1.4,
+    `長い文が同じ語数の積んだ文より明確に強くない: ${longer.stats.dmg} / ${stackedSword.stats.dmg}`);
+  ok(stacked.stats.power <= 1.01,
+    `積んだだけの長さに文の力が付いている: ${stacked.stats.power}`);
+  ok(natural.stats.power > 2 && natural.stats.powerMul > 1.4,
+    `文の力が威力に届いていない: power=${natural.stats.power} mul=${natural.stats.powerMul}`);
+  ok(short.stats.powerMul === 1, `素の武器の補正が等倍でない: ${short.stats.powerMul}`);
+  console.log(`  槌 威力${short.stats.dmg.toFixed(0)} / 癒静速風槌 ${stacked.stats.dmg.toFixed(0)}`
+    + ` / 静かに癒す風の槌 ${natural.stats.dmg.toFixed(0)} (文の力×${natural.stats.power.toFixed(2)})`
+    + ` / 敵深斬聖雷剣 ${stackedSword.stats.dmg.toFixed(0)}`
+    + ` / 敵を深く斬る聖なる雷の剣 ${longer.stats.dmg.toFixed(0)}`);
+}
+
 console.log(`\n---- 合格 ${pass} / 不合格 ${fail} ----`);
 process.exit(fail ? 1 : 0);

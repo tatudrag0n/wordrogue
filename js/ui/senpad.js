@@ -332,15 +332,37 @@ export class SenPad {
       const rect = menu.getBoundingClientRect?.() || {};
       const h = rect.height || 0;
       const w = rect.width || 0;
-      const below = (r.bottom ?? 0) + 6;
-      let top = (h && below + h > (window.innerHeight || 0))
-        ? Math.max(4, (r.top ?? 0) - h - 6) : below;
-      // 画面の右端・下端で見切れないよう、最後に画面内へ寄せる。
-      if (h && window.innerHeight) top = Math.min(top, Math.max(4, window.innerHeight - h - 4));
-      let left = Math.max(4, Math.round(r.left ?? 0));
-      if (w && window.innerWidth) left = Math.min(left, Math.max(4, window.innerWidth - w - 4));
-      menu.style.left = `${left}px`;
-      menu.style.top = `${Math.round(top)}px`;
+      const vw = window.innerWidth || 0;
+      const vh = window.innerHeight || 0;
+      // 文の行と手持ち語の上に重なると下の文字が読めない (プレイ確認20:50)。
+      // 下・上・画面下端・画面上端の候補から、文と語彙への重なりが
+      // 最小の置き場所を選ぶ。同点なら今まで通り語の下。
+      const avoid = [...document.querySelectorAll('.sen-row, #forgeLexicon')]
+        .map((e) => e.getBoundingClientRect())
+        .filter((b) => b.width && b.height);
+      const overlapArea = (left, top) => avoid.reduce((sum, b) => {
+        const ox = Math.max(0, Math.min(left + w, b.right) - Math.max(left, b.left));
+        const oy = Math.max(0, Math.min(top + h, b.bottom) - Math.max(top, b.top));
+        return sum + ox * oy;
+      }, 0);
+      const clampTop = (t) => Math.max(4, Math.min(t, Math.max(4, vh - h - 4)));
+      const clampLeft = (l) => Math.max(4, Math.min(l, Math.max(4, vw - w - 4)));
+      const tops = [(r.bottom ?? 0) + 6, (r.top ?? 0) - h - 6, vh - h - 8, 8];
+      const lefts = [r.left ?? 0, vw - w - 8, 8];
+      let best = null;
+      for (const t of tops) {
+        for (const l of lefts) {
+          const top = clampTop(t);
+          const left = clampLeft(l);
+          // 開いた語自体を覆う置き場所は避ける。
+          const coversAnchor = left < r.right && left + w > r.left
+            && top < r.bottom && top + h > r.top;
+          const score = overlapArea(left, top) + (coversAnchor ? w * h : 0);
+          if (!best || score < best.score) best = { left, top, score };
+        }
+      }
+      menu.style.left = `${Math.round(best.left)}px`;
+      menu.style.top = `${Math.round(best.top)}px`;
     } catch { /* 位置が取れなければそのまま */ }
     this.pickerEl = menu;
     return menu;

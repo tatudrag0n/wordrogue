@@ -14,6 +14,7 @@
 // 乱数は最初に固定する。必ず先頭に置くこと。
 import './seed.mjs';
 import { Run } from '../js/game/run.js';
+import { STARTER_WORDS } from '../js/core/save.js';
 import { makeWord, WORDS, ELEMENTS, WEAPON_WORDS } from '../js/data/words.js';
 import { WeaponInst } from '../js/game/weapon.js';
 import { VERB_SHAPE, FORM_SHAPE, defForForm, ELEMENT_KIND, ELEMENT_SHAPE } from '../js/data/weapons.js';
@@ -865,6 +866,25 @@ sec('長くて意味の通る文が強い');
     + ` / 静かに癒す風の槌 ${natural.stats.dmg.toFixed(0)} (文の力×${natural.stats.power.toFixed(2)})`
     + ` / 敵深斬聖雷剣 ${stackedSword.stats.dmg.toFixed(0)}`
     + ` / 敵を深く斬る聖なる雷の剣 ${longer.stats.dmg.toFixed(0)}`);
+}
+
+// 初期配布 (本人指示 2027-01-01)。最初の一文で文の意味が武器の性質に
+// なる楽しさが伝わり、長く意味の通る文へ育てられる配布であること。
+sec('初期配布の語');
+{
+  ok(STARTER_WORDS.length === 20, `初期語が20語でない: ${STARTER_WORDS.length}`);
+  ok(['敵', '深', '静', '聖', '雷', '斬'].every((t) => STARTER_WORDS.includes(t)),
+    '「敵を深く斬る聖なる雷の剣」の材料が初期語にそろっていない');
+  const opening = new Run({
+    stageId: 1, audio, save: { d: {} }, weaponIds: ['longsword'],
+    deckWords: STARTER_WORDS, rng: makeRng(7),
+  });
+  const lex = opening.lexicon.filter(Boolean).map((w) => w.text);
+  ok(lex.join('') === '静燃炎', `開始時の語彙が文の材料3語でない: ${lex.join('')}`);
+  const first = resolve([['静', 'かに'], ['燃', 'える'], ['炎', 'の'], ['剣']]);
+  ok(first.valid && first.stats.dmg > bare.stats.dmg * 2,
+    `最初の一文が素の武器より明確に強くない: ${first.stats.dmg} / ${bare.stats.dmg}`);
+  console.log(`  初期語 ${STARTER_WORDS.join('')} / 開始時 ${lex.join('')} / 静かに燃える炎の剣 威力${first.stats.dmg.toFixed(0)}`);
 }
 
 console.log(`\n---- 合格 ${pass} / 不合格 ${fail} ----`);

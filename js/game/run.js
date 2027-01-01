@@ -12,14 +12,14 @@ import { ENEMIES } from '../data/enemies.js';
 import {
   makeWord, drawWord, drawSimple, drawWeaponWord, ELEMENTS, CONNECTOR_SET, CONNECTOR_LIST,
   WORDS, isWeaponWord, weaponHeadKind,
-} from '../data/words.js?v=3.53';
+} from '../data/words.js?v=3.54';
 import { isConnector } from '../data/words.connect.js';
-import { WEAPONS, startingWeaponsFor, WEAPON_MAX, defForForm, canCraftFrom } from '../data/weapons.js?v=3.53';
+import { WEAPONS, startingWeaponsFor, WEAPON_MAX, defForForm, canCraftFrom } from '../data/weapons.js?v=3.54';
 import { resolvePlayerStats, BASE_PLAYER } from './stats.js';
 import { normPartEntries } from './parts.js';
-import { WeaponInst } from './weapon.js?v=3.53';
-import { startWeaponMotion, motionLead, advanceWeaponMotion, motionPose, isImpactFrame } from './motions.js?v=3.53';
-import { fireWeapon, fireSubAction, damage as damageEnemy, attackShape } from './combat.js?v=3.53';
+import { WeaponInst } from './weapon.js?v=3.54';
+import { startWeaponMotion, motionLead, advanceWeaponMotion, motionPose, isImpactFrame } from './motions.js?v=3.54';
+import { fireWeapon, fireSubAction, damage as damageEnemy, attackShape } from './combat.js?v=3.54';
 import {
   makeEnemy, makeBullet, makePickup, makeField,
   updateEnemy, updateBullet, hitsEnemy, ensureHitSet, applyKnock,
@@ -157,8 +157,21 @@ export class Run {
       if (seed) for (const t of seed) wi.sentence.push(makeWord(t));
     }
 
-    // 開始時の語彙は空。語はレベルアップやくじで得て、自由に組み立てる。
+    // 開始時の語彙には、文の材料を 3 語だけ渡す (修飾・動詞・属性)。
+    // 最初の一文で「静かに燃える炎の剣」のように、文の意味が武器の
+    // 性質になることと、長くすると強くなることを体験できるようにする
+    // (本人指示 2027-01-01)。デッキにある語から優先順で選ぶので、
+    // デッキを組み替えた人の配布もそのデッキに追随する。
     this.deckPool = new Set((opt.deckWords || []).filter((t) => WORDS[t] && !CONNECTOR_SET.has(t)));
+    const openingPrefs = [
+      ['静', '速', '強', '深', '大'],
+      ['燃', '斬', '貫', '凍', '癒', '回'],
+      ['炎', '雷', '聖', '氷', '風', '闇', '毒'],
+    ];
+    for (const prefs of openingPrefs) {
+      const t = prefs.find((x) => this.deckPool.has(x));
+      if (t) this.addWord(makeWord(t), true, true);
+    }
     for (const w of (opt.extraWords || [])) this.addWord(makeWord(w.text), true, true);
 
     // ── ワールド ──

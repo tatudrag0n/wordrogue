@@ -1259,3 +1259,29 @@ input[type="range"] { min-height: var(--tap); }
     grid-auto-rows: 44px; height: 108px; min-height: 108px;
   }
 }
+
+/* 3.39 プレイ確認10:50修正 (鍛冶 武器2本・語彙空)
+   新しい武器作成行の案内文が破線枠の下辺に寄り、打ち消し線のように
+   見えていた。行を縦積みにして案内文を枠の内側へ十分離し、
+   語彙欄の空案内も空き枠の下で背景を敷いて重なりを作らない。 */
+#forge .wrow-empty {
+  display: flex; flex-direction: column; align-items: stretch;
+  gap: 7px; height: auto; min-height: 0; flex: none;
+  padding: 10px 12px 13px; overflow: visible;
+}
+#forge .wrow-empty .btn { flex: none; }
+#forge .wrow-empty .muted {
+  display: block; margin: 0; padding: 1px 2px 2px;
+  line-height: 1.55; white-space: normal; overflow-wrap: anywhere;
+}
+#forge .lexicon { align-content: start; }
+#forge .grow-words-empty {
+  position: relative; z-index: 1; background: #fff;
+  margin-top: 2px; padding: 6px 4px 7px; line-height: 1.5;
+}
+@media (max-width: 1000px) {
+  /* スマホは詳細欄を圧迫するので作成行の案内は従来どおり畳み、
+     語彙欄の空案内だけを枠の内側で読ませる。 */
+  #forge .wrow-empty { padding: 8px 10px 11px; gap: 6px; }
+  #forge .wrow-empty .muted { display: none; }
+}

@@ -5,12 +5,12 @@
 // ============================================================================
 
 import { TAU, clamp, lerp, dist2 } from '../core/util.js';
-import { ELEMENTS, blendElementPalette } from '../data/words.js?v=3.38';
-import { FUSION_PALETTES } from '../data/fusion.js?v=3.38';
-import { KIND_GLYPH } from '../data/weapons.js?v=3.38';
-import { motionPose, crescentGeom, wrapAngle } from '../game/motions.js?v=3.38';
-import { initialQuality, decideQuality, effectiveDpr, particleCapFor, decorFor, decalCapFor, lightBudgetFor } from '../core/quality.js?v=3.38';
-import { groundMaterialFor, materialDetailFor, materialSeedFor, generateGroundTexture, inkPlan } from './materials.js?v=3.38';
+import { ELEMENTS, blendElementPalette } from '../data/words.js?v=3.39';
+import { FUSION_PALETTES } from '../data/fusion.js?v=3.39';
+import { KIND_GLYPH } from '../data/weapons.js?v=3.39';
+import { motionPose, crescentGeom, wrapAngle } from '../game/motions.js?v=3.39';
+import { initialQuality, decideQuality, effectiveDpr, particleCapFor, decorFor, decalCapFor, lightBudgetFor } from '../core/quality.js?v=3.39';
+import { groundMaterialFor, materialDetailFor, materialSeedFor, generateGroundTexture, inkPlan } from './materials.js?v=3.39';
 
 const NO_GHOSTS = [];
 
@@ -51,34 +51,34 @@ export class Renderer {
     if (typeof Image !== 'undefined') {
       const img = new Image();
       img.onload = () => { this._heroImg = img; };
-      img.src = 'assets/hero.webp?v=3.38';
+      img.src = 'assets/hero.webp?v=3.39';
       const wimg = new Image();
       wimg.onload = () => { this._weaponImg = wimg; };
-      wimg.src = 'assets/weapons.webp?v=3.38';
+      wimg.src = 'assets/weapons.webp?v=3.39';
       const rimg = new Image();
       rimg.onload = () => { this._heroRunImg = rimg; };
-      rimg.src = 'assets/hero-run.webp?v=3.38';
+      rimg.src = 'assets/hero-run.webp?v=3.39';
       const aimg = new Image();
       aimg.onload = () => { this._heroAttackImg = aimg; };
-      aimg.src = 'assets/hero-attack.webp?v=3.38';
+      aimg.src = 'assets/hero-attack.webp?v=3.39';
       const eimg = new Image();
       eimg.onload = () => { this._enemyImg = eimg; };
-      eimg.src = 'assets/enemies.webp?v=3.38';
+      eimg.src = 'assets/enemies.webp?v=3.39';
       const eimg2 = new Image();
       eimg2.onload = () => { this._enemyImg2 = eimg2; };
-      eimg2.src = 'assets/enemies2.webp?v=3.38';
+      eimg2.src = 'assets/enemies2.webp?v=3.39';
       const bimg = new Image();
       bimg.onload = () => { this._bossImg = bimg; };
-      bimg.src = 'assets/bosses.webp?v=3.38';
+      bimg.src = 'assets/bosses.webp?v=3.39';
       const fbimg = new Image();
       fbimg.onload = () => { this._finalBossImg = fbimg; };
-      fbimg.src = 'assets/finalbosses.webp?v=3.38';
+      fbimg.src = 'assets/finalbosses.webp?v=3.39';
       this._heroSheets = {};
       for (const [key, file] of [['back', 'hero-attack-back'], ['side', 'hero-attack-side'],
         ['thrust', 'hero-thrust'], ['ranged', 'hero-ranged'], ['heavy', 'hero-heavy'], ['whip', 'hero-whip'], ['claw', 'hero-claw'], ['tool', 'hero-tool'], ['staff', 'hero-staff']]) {
         const im = new Image();
         im.onload = () => { this._heroSheets[key] = im; };
-        im.src = 'assets/' + file + '.webp?v=3.38';
+        im.src = 'assets/' + file + '.webp?v=3.39';
       }
     }
     this.resize();
@@ -2360,25 +2360,45 @@ export class Renderer {
     for (const s of run.slashes) {
       // 新しい攻撃は武器ごとの軌道 (予備動作 → 打撃 → 振り抜け) で描く。
       // 古い形 (モーションを持たないエフェクト) は従来の描画のまま。
-      if (s.motion && s.motion.family !== 'ranged' && s.motion.family !== 'cast') {
+      if (s.motion && s.motion.family !== 'ranged' && s.motion.family !== 'cast' && !(s.thrust && s.sword)) {
         this.drawMotionSlash(s, run);
         continue;
       }
       const t = s.life / s.maxLife;
-      // 突きは扇ではなく、一直線の槍の軌跡。
+      // 突きは扇ではなく、一直線の槍の軌跡。剣は淡い金色の細片にせず、
+      // 当たる扇の境界を墨で示し、軌跡は墨の縁→朱の体→白い芯で太く引く。
       if (s.thrust) {
         g.save();
         g.translate(s.x, s.y);
         g.rotate(s.a);
-        g.globalAlpha = t * 0.7;
-        g.fillStyle = s.color;
-        g.beginPath();
-        g.moveTo(s.r, 0); g.lineTo(0, -s.r * 0.08); g.lineTo(-s.r * 0.2, 0); g.lineTo(0, s.r * 0.08);
-        g.closePath(); g.fill();
-        g.globalAlpha = t * 0.8;
-        g.strokeStyle = 'rgba(255,253,247,.9)';
-        g.lineWidth = 1.4;
-        g.beginPath(); g.moveTo(0, 0); g.lineTo(s.r, 0); g.stroke();
+        const half = (s.arc || 0.5) / 2;
+        if (s.sword) {
+          g.globalAlpha = t * 0.16;
+          g.fillStyle = '#1c2331';
+          g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, s.r, -half, half); g.closePath(); g.fill();
+          g.globalAlpha = t * 0.82;
+          g.strokeStyle = 'rgba(28,35,49,.9)';
+          g.lineWidth = 2.6;
+          for (const aa of [-half, half]) {
+            g.beginPath(); g.moveTo(0, 0);
+            g.lineTo(Math.cos(aa) * s.r, Math.sin(aa) * s.r); g.stroke();
+          }
+          g.strokeStyle = '#b8381f';
+          g.lineWidth = 3.4;
+          g.beginPath(); g.arc(0, 0, s.r, -half, half); g.stroke();
+        }
+        const body = s.sword && (!s.el || s.el === 'none') ? '#b8381f' : s.color;
+        for (const [w, col, al] of [
+          [0.19, 'rgba(28,35,49,.96)', 0.94],
+          [0.14, body, 0.99],
+          [0.045, 'rgba(255,253,247,.97)', 0.96],
+        ]) {
+          g.globalAlpha = t * al;
+          g.fillStyle = col;
+          g.beginPath();
+          g.moveTo(s.r, 0); g.lineTo(0, -s.r * w); g.lineTo(-s.r * 0.22, 0); g.lineTo(0, s.r * w);
+          g.closePath(); g.fill();
+        }
         g.restore();
         continue;
       }
@@ -6505,9 +6525,9 @@ export class Renderer {
     // 層の順番は 墨 (太) → 色 (中) → 紙の照り (細)。紙を中に置くと、白い
     // 紙の上で帯が白く飛んで、軌跡がほとんど見えなかった (1.84 で入れ替え)。
     const layers = [
-      [9.5 * wK, 'rgba(28, 35, 49, .58)', 0.22],
-      [8.6 * wK, color, bodyA],
-      [1.1 * wK, 'rgba(255, 253, 247, .95)', 0.9],
+      [12.5 * wK, 'rgba(28, 35, 49, .94)', 0.72],
+      [9.6 * wK, color, bodyA],
+      [1.7 * wK, 'rgba(255, 253, 247, .96)', 0.92],
     ];
     const edge = (t) => {
       // 両端は尖らせ、頭 (t=1) を太く。筆の入りと抜きに見せる。
@@ -6804,7 +6824,8 @@ export class Renderer {
         const pose = motionPose(m);
         if (!pose) continue;
         const sPal = (m.el && m.el !== 'none') ? this.palFor(m.el, m.elSub || null) : null;
-        const sColor = sPal ? sPal.mid : (m.color || '#d4a94e');
+        // 剣の無属性軌跡は淡い金色にしない。墨ポスターの朱で引く。
+        const sColor = sPal ? sPal.mid : (m.glyph === '剣' ? '#b8381f' : (m.color || '#d4a94e'));
         const sFade = pose.phase === 'recover' ? 1 - pose.phaseT * 0.7 : 1;
         this.drawSwingWeapon(g, p, m, pose, Math.max(18, m.reach || 40), sColor, sFade);
         continue;
@@ -7486,26 +7507,34 @@ export class Renderer {
         g.lineTo(l.x2, l.y2);
       };
 
-      // 外側の滲み (outer)、体の色 (mid)、芯 (core) の 3 層。
-      // 連鎖は細い線だと混戦で消えるので、太く明るく、芯は白で通す。
-      trace();
-      g.globalAlpha = t * 0.42 * fk;
-      g.strokeStyle = pal.outer;
-      g.lineWidth = 16 * t + 5;
-      g.stroke();
-      trace();
+      // 雷は太い黄色の折れ線にしない。墨の縁→朱の体→白い芯で、
+      // 両端へ細る筆致として引く。他属性の落雷は従来パレット。
+      const thunder = !l.el || l.el === 'thunder';
+      const pts = [[l.x1, l.y1]];
+      for (let i = 1; i < seg; i++) {
+        const j = jig(i) * 15;
+        pts.push([l.x1 + dx * i + (nx / seg) * j, l.y1 + dy * i + (ny / seg) * j]);
+      }
+      pts.push([l.x2, l.y2]);
+      const traceTaper = (baseW) => {
+        for (let i = 0; i < pts.length - 1; i++) {
+          const f = (i + 0.5) / (pts.length - 1);
+          g.lineWidth = Math.max(0.8, baseW * (0.45 + 0.55 * Math.sin(Math.PI * f)));
+          g.beginPath(); g.moveTo(pts[i][0], pts[i][1]); g.lineTo(pts[i + 1][0], pts[i + 1][1]); g.stroke();
+        }
+      };
+      g.globalAlpha = t * (thunder ? 0.78 : 0.42) * fk;
+      g.strokeStyle = thunder ? 'rgba(28,35,49,.94)' : pal.outer;
+      traceTaper(13 * t + 4);
       g.globalAlpha = t * fk;
-      g.strokeStyle = pal.mid;
-      g.lineWidth = 6.5 * t + 2.5;
-      g.shadowColor = pal.mid;
-      g.shadowBlur = 14;
-      g.stroke();
+      g.strokeStyle = thunder ? '#b8381f' : pal.mid;
+      g.shadowColor = thunder ? 'rgba(184,56,31,.55)' : pal.mid;
+      g.shadowBlur = thunder ? 5 : 14;
+      traceTaper(7 * t + 2.6);
       g.shadowBlur = 0;
-      trace();
       g.globalAlpha = Math.min(1, t * 1.1) * fk;
-      g.strokeStyle = '#ffffff';
-      g.lineWidth = 2.6 * t + 1;
-      g.stroke();
+      g.strokeStyle = '#fffdf7';
+      traceTaper(2.2 * t + 0.9);
 
       // 途中から分かれる枝。毎フレーム同じ形になるよう乱数は使わない。
       if (t > 0.3 && hash01(seed + 2.3) > 0.42) {
@@ -7514,8 +7543,8 @@ export class Renderer {
         const by = l.y1 + (l.y2 - l.y1) * at;
         const side = hash01(seed + 8.7) > 0.5 ? 1 : -1;
         const len = 34 + hash01(seed + 1.9) * 46;
-        g.globalAlpha = t * 0.8 * fk;
-        g.strokeStyle = pal.mid;
+        g.globalAlpha = t * 0.85 * fk;
+        g.strokeStyle = thunder ? '#b8381f' : pal.mid;
         g.lineWidth = 3;
         g.beginPath();
         g.moveTo(bx, by);

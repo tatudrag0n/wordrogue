@@ -7,9 +7,9 @@
 
 import { TAU, clamp, dist2, rng } from '../core/util.js';
 import { makeBullet, makeField, ensureHitSet, hitsEnemy, cutEnemyWords, applyKnock } from './entities.js';
-import { ELEMENTS, elementPalette } from '../data/words.js?v=3.38';
-import { VERB_SLASH_STYLE, KIND_SHAPE, SUB_ACTION_MUL, SUB_ACTION_DELAY } from '../data/weapons.js?v=3.38';
-import { startWeaponMotion, syncMotionShape } from './motions.js?v=3.38';
+import { ELEMENTS, elementPalette } from '../data/words.js?v=3.39';
+import { VERB_SLASH_STYLE, KIND_SHAPE, SUB_ACTION_MUL, SUB_ACTION_DELAY } from '../data/weapons.js?v=3.39';
+import { startWeaponMotion, syncMotionShape } from './motions.js?v=3.39';
 
 /** 秒間あたりの攻撃回数からクールダウンを計算。 */
 const cdOf = (rate) => 1 / Math.max(0.05, rate);
@@ -762,7 +762,7 @@ function doThrust(run, wi, st, aim, el, elInfo) {
   // 踏み込みの細い弧。突いた軌道を読ませる (モーションがあればその軌跡)。
   const motion = wi.motion || null;
   if (motion) syncMotionShape(motion, reach * 0.6, 0.5);
-  run.slashes.push({ x: p.x, y: p.y, a: aim, r: reach * 0.6, arc: 0.5, life: 0.2, maxLife: 0.2, color: elInfo.color, el, elSub: st.elSub || null, thrust: true, motion, hit: new Set() });
+  run.slashes.push({ x: p.x, y: p.y, a: aim, r: reach * 0.6, arc: 0.5, life: 0.2, maxLife: 0.2, color: elInfo.color, el, elSub: st.elSub || null, thrust: true, sword: (wi.tail || wi.def.tail) === '剣', motion, hit: new Set() });
   hitSector(run, p.x, p.y, aim, reach * 0.6, 0.5, st, el, run.slashes.at(-1).hit);
   if (isDragon) {
     // 龍撃。穂先の先で衝撃の輪が開く。

@@ -1560,3 +1560,11 @@ body.touch .choice-card.forget { min-height: 48px; }
   line-height: 1.45;
 }
 .hud-choice:has(.hud-choice-forget:not([hidden])) { padding-top: 14px; }
+
+/* 3.62 プレイ確認02:20修正: 結果画面の言玉「+1255（所持 7280）」が
+   2列の右セルからはみ出して右端で切れていた。列は minmax(0,1fr) で
+   画面内に収め、長い数値は字を縮めて全部出す。 */
+#result .result-stats { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+#result .rs-row { min-width: 0; }
+#result .rs-row b { white-space: nowrap; }
+#result .rs-row.big b.long { font-size: .78rem; }

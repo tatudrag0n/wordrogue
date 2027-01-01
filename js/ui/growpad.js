@@ -12,14 +12,14 @@
 // ============================================================================
 
 import { el, clear } from '../core/util.js';
-import { WORDS, CATEGORIES } from '../data/words.js?v=3.61';
+import { WORDS, CATEGORIES } from '../data/words.js?v=3.62';
 import { PART_MAX_LEN, PARTS } from '../core/save.js';
 import { makePartSentence, evaluatePart } from '../game/parts.js';
 import {
   wordEffectRows, wordDirectEffectRows, wordMeaningParts, PART_KIND_LABELS,
 } from '../game/stats.js';
 import { FX_LABEL, PS_LABEL, fxText } from './labels.js';
-import { SenPad } from './senpad.js?v=3.61';
+import { SenPad } from './senpad.js?v=3.62';
 
 export class GrowPad extends SenPad {
   /** @param {object} menu Menus (effectChips / renderGrowPartNote / rankTip を使う) */

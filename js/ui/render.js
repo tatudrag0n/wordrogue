@@ -5,12 +5,12 @@
 // ============================================================================
 
 import { TAU, clamp, lerp, dist2 } from '../core/util.js';
-import { ELEMENTS, blendElementPalette } from '../data/words.js?v=3.51';
-import { FUSION_PALETTES } from '../data/fusion.js?v=3.51';
-import { KIND_GLYPH } from '../data/weapons.js?v=3.51';
-import { motionPose, crescentGeom, wrapAngle } from '../game/motions.js?v=3.51';
-import { initialQuality, decideQuality, effectiveDpr, particleCapFor, decorFor, decalCapFor, lightBudgetFor } from '../core/quality.js?v=3.51';
-import { groundMaterialFor, materialDetailFor, materialSeedFor, generateGroundTexture, inkPlan } from './materials.js?v=3.51';
+import { ELEMENTS, blendElementPalette } from '../data/words.js?v=3.52';
+import { FUSION_PALETTES } from '../data/fusion.js?v=3.52';
+import { KIND_GLYPH } from '../data/weapons.js?v=3.52';
+import { motionPose, crescentGeom, wrapAngle } from '../game/motions.js?v=3.52';
+import { initialQuality, decideQuality, effectiveDpr, particleCapFor, decorFor, decalCapFor, lightBudgetFor } from '../core/quality.js?v=3.52';
+import { groundMaterialFor, materialDetailFor, materialSeedFor, generateGroundTexture, inkPlan } from './materials.js?v=3.52';
 
 const NO_GHOSTS = [];
 
@@ -51,34 +51,34 @@ export class Renderer {
     if (typeof Image !== 'undefined') {
       const img = new Image();
       img.onload = () => { this._heroImg = img; };
-      img.src = 'assets/hero.webp?v=3.51';
+      img.src = 'assets/hero.webp?v=3.52';
       const wimg = new Image();
       wimg.onload = () => { this._weaponImg = wimg; };
-      wimg.src = 'assets/weapons.webp?v=3.51';
+      wimg.src = 'assets/weapons.webp?v=3.52';
       const rimg = new Image();
       rimg.onload = () => { this._heroRunImg = rimg; };
-      rimg.src = 'assets/hero-run.webp?v=3.51';
+      rimg.src = 'assets/hero-run.webp?v=3.52';
       const aimg = new Image();
       aimg.onload = () => { this._heroAttackImg = aimg; };
-      aimg.src = 'assets/hero-attack.webp?v=3.51';
+      aimg.src = 'assets/hero-attack.webp?v=3.52';
       const eimg = new Image();
       eimg.onload = () => { this._enemyImg = eimg; };
-      eimg.src = 'assets/enemies.webp?v=3.51';
+      eimg.src = 'assets/enemies.webp?v=3.52';
       const eimg2 = new Image();
       eimg2.onload = () => { this._enemyImg2 = eimg2; };
-      eimg2.src = 'assets/enemies2.webp?v=3.51';
+      eimg2.src = 'assets/enemies2.webp?v=3.52';
       const bimg = new Image();
       bimg.onload = () => { this._bossImg = bimg; };
-      bimg.src = 'assets/bosses.webp?v=3.51';
+      bimg.src = 'assets/bosses.webp?v=3.52';
       const fbimg = new Image();
       fbimg.onload = () => { this._finalBossImg = fbimg; };
-      fbimg.src = 'assets/finalbosses.webp?v=3.51';
+      fbimg.src = 'assets/finalbosses.webp?v=3.52';
       this._heroSheets = {};
       for (const [key, file] of [['back', 'hero-attack-back'], ['side', 'hero-attack-side'],
         ['thrust', 'hero-thrust'], ['ranged', 'hero-ranged'], ['heavy', 'hero-heavy'], ['whip', 'hero-whip'], ['claw', 'hero-claw'], ['tool', 'hero-tool'], ['staff', 'hero-staff']]) {
         const im = new Image();
         im.onload = () => { this._heroSheets[key] = im; };
-        im.src = 'assets/' + file + '.webp?v=3.51';
+        im.src = 'assets/' + file + '.webp?v=3.52';
       }
     }
     this.resize();
@@ -4208,7 +4208,7 @@ export class Renderer {
 
     // ── 尾。3 層 (縁の滲み→体の色→芯) で引き、属性で形を変える。
     //    炎は尾そのものが層状の炎の舌になる。
-    if (sp > 20 && b.kindName !== 'bomb' && shape !== 'arrow' && shape !== 'lance' && shape !== 'needle') {
+    if (sp > 20 && b.kindName !== 'bomb' && shape !== 'arrow' && shape !== 'lance' && shape !== 'needle' && shape !== 'tracer') {
       const wild = (el === 'fire' || el === 'thunder') ? 1.9
         : (el === 'poison' || el === 'blood' || el === 'nature') ? 1.3 : 1;
       const len = r * (shape === 'arrow' ? 7 : 3.4) * wild
@@ -4270,6 +4270,25 @@ export class Renderer {
     g.translate(b.x, b.y);
     g.rotate(ang);
 
+    if (shape === 'tracer') {
+      // 銃の曳光。細い橙線は混戦で消える。墨の縁→朱の体→白い芯の
+      // 3層を太く濃く引き、弾頭は墨の玉に朱の照りで締める。
+      const L = Math.max(34, r * 7);
+      g.globalAlpha = 1;
+      g.lineCap = 'round';
+      g.strokeStyle = '#17130f'; g.lineWidth = Math.max(7, r * 1.35);
+      g.beginPath(); g.moveTo(-L, 0); g.lineTo(r * 0.8, 0); g.stroke();
+      g.strokeStyle = '#b8381f'; g.lineWidth = Math.max(4.2, r * 0.82);
+      g.beginPath(); g.moveTo(-L * 0.97, 0); g.lineTo(r * 0.9, 0); g.stroke();
+      g.strokeStyle = '#fffdf7'; g.lineWidth = Math.max(1.8, r * 0.36);
+      g.beginPath(); g.moveTo(-L * 0.9, 0); g.lineTo(r * 1.0, 0); g.stroke();
+      g.fillStyle = '#17130f';
+      g.beginPath(); g.arc(r * 0.9, 0, Math.max(3.4, r * 0.66), 0, TAU); g.fill();
+      g.fillStyle = '#e4572e';
+      g.beginPath(); g.arc(r * 1.05, -r * 0.18, Math.max(1.5, r * 0.3), 0, TAU); g.fill();
+      g.restore();
+      return;
+    }
     if (shape === 'arrow') {
       // 矢は細い線だと密集時に消える。軸を太くし、白い縁で背景から浮かせ、
       // 鏃と羽根と尾を属性の色にする (無属性は墨と朱)。

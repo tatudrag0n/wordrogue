@@ -7,9 +7,9 @@
 
 import { TAU, clamp, dist2, rng } from '../core/util.js';
 import { makeBullet, makeField, ensureHitSet, hitsEnemy, cutEnemyWords, applyKnock } from './entities.js';
-import { ELEMENTS, elementPalette } from '../data/words.js?v=3.51';
-import { VERB_SLASH_STYLE, KIND_SHAPE, SUB_ACTION_MUL, SUB_ACTION_DELAY } from '../data/weapons.js?v=3.51';
-import { startWeaponMotion, syncMotionShape } from './motions.js?v=3.51';
+import { ELEMENTS, elementPalette } from '../data/words.js?v=3.52';
+import { VERB_SLASH_STYLE, KIND_SHAPE, SUB_ACTION_MUL, SUB_ACTION_DELAY } from '../data/weapons.js?v=3.52';
+import { startWeaponMotion, syncMotionShape } from './motions.js?v=3.52';
 
 /** 秒間あたりの攻撃回数からクールダウンを計算。 */
 const cdOf = (rate) => 1 / Math.max(0.05, rate);
@@ -1254,7 +1254,7 @@ function doShot(run, wi, st, aim, boomerang, el, elInfo) {
   let n = Math.max(1, Math.round(st.count || 1));
   let spread = st.spread || 0;
   let dmgMul = 1, shapeOverride = null, bounceAdd = 0, pierceAdd = 0, rMul = 1;
-  if (!boomerang && tail === '銃') { n = Math.max(3, n); spread = Math.max(spread, 0.09); dmgMul = 0.5; }
+  if (!boomerang && tail === '銃') { n = Math.max(3, n); spread = Math.max(spread, 0.09); dmgMul = 0.5; shapeOverride = 'tracer'; }
   else if (!boomerang && tail === '針') { n = Math.max(5, n + 3); spread = Math.max(spread, 0.55); dmgMul = 0.42; shapeOverride = 'needle'; pierceAdd = 2; rMul = 0.55; }
   else if (!boomerang && tail === '玉') { bounceAdd = 3; shapeOverride = 'orb'; }
   else if (!boomerang && tail === '球') { shapeOverride = 'orb'; rMul = 1.7; }

@@ -2,24 +2,24 @@
 // ワードローグ — 起動とメインループ
 // ============================================================================
 
-import { $, clamp } from './core/util.js?v=3.51';
-import { Input } from './core/input.js?v=3.51';
-import { Audio } from './core/audio.js?v=3.51';
-import { Save } from './core/save.js?v=3.51';
-import { submitScore } from './core/net.js?v=3.51';
-import { Run } from './game/run.js?v=3.51';
-import { Renderer } from './ui/render.js?v=3.51';
-import { GLPresenter } from './ui/glpresenter.js?v=3.51';
-import { normalizeRenderMode, decideRenderMode } from './core/rendermode.js?v=3.51';
-import { Hud } from './ui/hud.js?v=3.51';
-import { Forge } from './ui/forge.js?v=3.51';
-import { Menus } from './ui/menus.js?v=3.51';
-import { installUx, applyDisplaySettings, hudAlert, hudNext, announce } from './ui/ux.js?v=3.51';
+import { $, clamp } from './core/util.js?v=3.52';
+import { Input } from './core/input.js?v=3.52';
+import { Audio } from './core/audio.js?v=3.52';
+import { Save } from './core/save.js?v=3.52';
+import { submitScore } from './core/net.js?v=3.52';
+import { Run } from './game/run.js?v=3.52';
+import { Renderer } from './ui/render.js?v=3.52';
+import { GLPresenter } from './ui/glpresenter.js?v=3.52';
+import { normalizeRenderMode, decideRenderMode } from './core/rendermode.js?v=3.52';
+import { Hud } from './ui/hud.js?v=3.52';
+import { Forge } from './ui/forge.js?v=3.52';
+import { Menus } from './ui/menus.js?v=3.52';
+import { installUx, applyDisplaySettings, hudAlert, hudNext, announce } from './ui/ux.js?v=3.52';
 
-import { STAGES } from './data/stages.js?v=3.51';
-import { dailyRng } from './core/daily.js?v=3.51';
-import { WORDS, makeWord, CONNECTOR_SET, segment } from './data/words.js?v=3.51';
-import { startingWeaponsFor } from './data/weapons.js?v=3.51';
+import { STAGES } from './data/stages.js?v=3.52';
+import { dailyRng } from './core/daily.js?v=3.52';
+import { WORDS, makeWord, CONNECTOR_SET, segment } from './data/words.js?v=3.52';
+import { startingWeaponsFor } from './data/weapons.js?v=3.52';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // 状態
@@ -480,10 +480,13 @@ function runVerdict(run, cleared) {
   const anyActive = resolved.some((r) => r.active);
   const brokenCount = resolved.filter((r) => !r.active && r.words > (anyActive ? 1 : 0)).length;
   if (cleared) {
-    return brokenCount > 0 ? {
+    // 勝因は実態どおりに言う。1語の作りかけ (「風」単独の動詞待ち等) も
+    // 成立していない武器なので数える。敗因側の除外とは分ける。
+    const unformed = resolved.filter((r) => !r.active && r.words > 0).length;
+    return unformed > 0 ? {
       kind: 'clear', kicker: '勝因',
       title: '成立した文で押し切った',
-      body: `武器 ${brokenCount} 本は不成文のままだった。成立していた文だけで制した。`,
+      body: `武器 ${unformed} 本は不成文のままだった。成立していた文だけで制した。`,
       next: [],
     } : {
       kind: 'clear', kicker: '勝因',

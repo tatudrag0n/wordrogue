@@ -5,12 +5,12 @@
 // ============================================================================
 
 import { TAU, clamp, lerp, dist2 } from '../core/util.js';
-import { ELEMENTS, blendElementPalette } from '../data/words.js?v=3.40';
-import { FUSION_PALETTES } from '../data/fusion.js?v=3.40';
-import { KIND_GLYPH } from '../data/weapons.js?v=3.40';
-import { motionPose, crescentGeom, wrapAngle } from '../game/motions.js?v=3.40';
-import { initialQuality, decideQuality, effectiveDpr, particleCapFor, decorFor, decalCapFor, lightBudgetFor } from '../core/quality.js?v=3.40';
-import { groundMaterialFor, materialDetailFor, materialSeedFor, generateGroundTexture, inkPlan } from './materials.js?v=3.40';
+import { ELEMENTS, blendElementPalette } from '../data/words.js?v=3.41';
+import { FUSION_PALETTES } from '../data/fusion.js?v=3.41';
+import { KIND_GLYPH } from '../data/weapons.js?v=3.41';
+import { motionPose, crescentGeom, wrapAngle } from '../game/motions.js?v=3.41';
+import { initialQuality, decideQuality, effectiveDpr, particleCapFor, decorFor, decalCapFor, lightBudgetFor } from '../core/quality.js?v=3.41';
+import { groundMaterialFor, materialDetailFor, materialSeedFor, generateGroundTexture, inkPlan } from './materials.js?v=3.41';
 
 const NO_GHOSTS = [];
 
@@ -51,34 +51,34 @@ export class Renderer {
     if (typeof Image !== 'undefined') {
       const img = new Image();
       img.onload = () => { this._heroImg = img; };
-      img.src = 'assets/hero.webp?v=3.40';
+      img.src = 'assets/hero.webp?v=3.41';
       const wimg = new Image();
       wimg.onload = () => { this._weaponImg = wimg; };
-      wimg.src = 'assets/weapons.webp?v=3.40';
+      wimg.src = 'assets/weapons.webp?v=3.41';
       const rimg = new Image();
       rimg.onload = () => { this._heroRunImg = rimg; };
-      rimg.src = 'assets/hero-run.webp?v=3.40';
+      rimg.src = 'assets/hero-run.webp?v=3.41';
       const aimg = new Image();
       aimg.onload = () => { this._heroAttackImg = aimg; };
-      aimg.src = 'assets/hero-attack.webp?v=3.40';
+      aimg.src = 'assets/hero-attack.webp?v=3.41';
       const eimg = new Image();
       eimg.onload = () => { this._enemyImg = eimg; };
-      eimg.src = 'assets/enemies.webp?v=3.40';
+      eimg.src = 'assets/enemies.webp?v=3.41';
       const eimg2 = new Image();
       eimg2.onload = () => { this._enemyImg2 = eimg2; };
-      eimg2.src = 'assets/enemies2.webp?v=3.40';
+      eimg2.src = 'assets/enemies2.webp?v=3.41';
       const bimg = new Image();
       bimg.onload = () => { this._bossImg = bimg; };
-      bimg.src = 'assets/bosses.webp?v=3.40';
+      bimg.src = 'assets/bosses.webp?v=3.41';
       const fbimg = new Image();
       fbimg.onload = () => { this._finalBossImg = fbimg; };
-      fbimg.src = 'assets/finalbosses.webp?v=3.40';
+      fbimg.src = 'assets/finalbosses.webp?v=3.41';
       this._heroSheets = {};
       for (const [key, file] of [['back', 'hero-attack-back'], ['side', 'hero-attack-side'],
         ['thrust', 'hero-thrust'], ['ranged', 'hero-ranged'], ['heavy', 'hero-heavy'], ['whip', 'hero-whip'], ['claw', 'hero-claw'], ['tool', 'hero-tool'], ['staff', 'hero-staff']]) {
         const im = new Image();
         im.onload = () => { this._heroSheets[key] = im; };
-        im.src = 'assets/' + file + '.webp?v=3.40';
+        im.src = 'assets/' + file + '.webp?v=3.41';
       }
     }
     this.resize();
@@ -6587,23 +6587,34 @@ export class Renderer {
     g.lineCap = 'round';
     g.lineJoin = 'round';
     // 当たりの前線。spiralTick は半径の帯で全周に当てるので、
-    // 先端の半径の輪を帯として描き、届く範囲が読めるようにする。
-    // 帯の太さは spiralTick の band (12 + 7*size) と揃える。
+    // 帯の内側と外側の境界線だけを引いて届く範囲を読ませる。
+    // 帯そのものを太く塗ると、半透明の巨大な円が画面を支配して
+    // 敵も自機も埋もれる (プレイ確認11:50)。塗りは無し。
+    // 帯の幅は spiralTick の band (12 + 7*size) と揃え、境界の
+    // あいだに短い刻みを疎らに入れて幅が分かるようにする。
     const band = 12 + 7 * (s.st?.size || 1);
     const frontier = reach * head;
     if (frontier > 4) {
-      g.globalAlpha = 0.20 * fade;
+      const rOut = frontier + band / 2;
+      const rIn = Math.max(1, frontier - band / 2);
+      g.globalAlpha = 0.5 * fade;
+      g.strokeStyle = 'rgba(28, 35, 49, .8)';
+      g.lineWidth = 1.4;
+      for (let i = 0; i < 24; i++) {
+        const aa = (i / 24) * TAU + (s.baseAim || 0);
+        g.beginPath();
+        g.moveTo(s.x + Math.cos(aa) * rIn, s.y + Math.sin(aa) * rIn);
+        g.lineTo(s.x + Math.cos(aa) * rOut, s.y + Math.sin(aa) * rOut);
+        g.stroke();
+      }
+      g.globalAlpha = 0.55 * fade;
       g.strokeStyle = '#1c2331';
-      g.lineWidth = band;
-      g.beginPath(); g.arc(s.x, s.y, frontier, 0, TAU); g.stroke();
-      g.globalAlpha = 0.85 * fade;
-      g.strokeStyle = color;
-      g.lineWidth = 3;
-      g.beginPath(); g.arc(s.x, s.y, frontier + band / 2, 0, TAU); g.stroke();
-      g.globalAlpha = 0.45 * fade;
-      g.strokeStyle = '#fffdf7';
       g.lineWidth = 1.6;
-      g.beginPath(); g.arc(s.x, s.y, Math.max(1, frontier - band / 2), 0, TAU); g.stroke();
+      g.beginPath(); g.arc(s.x, s.y, rIn, 0, TAU); g.stroke();
+      g.globalAlpha = 0.9 * fade;
+      g.strokeStyle = color;
+      g.lineWidth = 2.6;
+      g.beginPath(); g.arc(s.x, s.y, rOut, 0, TAU); g.stroke();
     }
     const N = 26;
     // 墨の縁 → 朱 (属性色) → 紙を抜く白の芯。鞭のしなりを 3 本の

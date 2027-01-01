@@ -3,11 +3,11 @@
 // ============================================================================
 
 import { $, el, clear, clamp, fmtNum, fmtTime } from '../core/util.js';
-import { canCraftFrom } from '../data/weapons.js?v=3.40';
-import { WORDS, CATEGORIES } from '../data/words.js?v=3.40';
+import { canCraftFrom } from '../data/weapons.js?v=3.41';
+import { WORDS, CATEGORIES } from '../data/words.js?v=3.41';
 import { statRows } from '../game/stats.js';
 import { FX_LABEL, fxLine as makeFxLine } from './labels.js';
-import { hudAlert, hudNext, choicePreview } from './ux.js?v=3.40';
+import { hudAlert, hudNext, choicePreview } from './ux.js?v=3.41';
 
 export class Hud {
   constructor() {
@@ -51,6 +51,28 @@ export class Hud {
     /** いま表示している 3 択。 */
     this._choice = null;
     this._choiceSig = '';
+    // 移動ドラッグ中に3択が出ると、指を離した位置のカードが
+    // そのまま選ばれてしまう (プレイ確認11:50)。ドラッグの開始と
+    // 終了を見て、ドラッグ終了のクリックでは選ばないようにする。
+    this._choiceSeenId = null;
+    this._choiceGuardUntil = 0;
+    this._pointersDown = new Map();
+    window.addEventListener('pointerdown', (e) => {
+      this._pointersDown.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    }, { passive: true });
+    const notePointerEnd = (e) => {
+      const start = this._pointersDown.get(e.pointerId);
+      this._pointersDown.delete(e.pointerId);
+      if (!start) return;
+      const dragged = Math.hypot(e.clientX - start.x, e.clientY - start.y) > 12;
+      // 3択が出る前から掴んでいた指、またはドラッグを離した直後は、
+      // そのクリックでカードを選ばない。離してから少し置けば選べる。
+      if (dragged || this._choiceGuardUntil === Infinity) {
+        this._choiceGuardUntil = performance.now() + 450;
+      }
+    };
+    window.addEventListener('pointerup', notePointerEnd, { passive: true });
+    window.addEventListener('pointercancel', notePointerEnd, { passive: true });
 
     this._chipNodes = [];
     this._statNodes = null;
@@ -379,9 +401,16 @@ export class Hud {
       if (this.choiceVeil) this.choiceVeil.hidden = true;
       this._choice = null;
       this._choiceSig = '';
+      this._choiceSeenId = null;
       return;
     }
     if (this.choiceVeil) this.choiceVeil.hidden = false;
+    if (this._choiceSeenId !== c.id) {
+      this._choiceSeenId = c.id;
+      // 出た時点で指を掴んでいたら、その指を離すまで選べない。
+      // 離したあとの猶予は pointerup 側で 450ms に切り替える。
+      if (this._pointersDown.size) this._choiceGuardUntil = Infinity;
+    }
 
     const full = run.lexiconFull;
     const sig = `${c.id}|${run.pendingChoices.length}|${c.words.map((w) => w.text).join(',')}|${full}|${this.forgetIndex}|`
@@ -412,7 +441,8 @@ export class Hud {
           type: 'button',
           title: `「${w.text}」を忘れる`,
         }, el('span', {}, w.text));
-        node.addEventListener('click', () => {
+        node.addEventListener('click', (e) => {
+          if (e.detail !== 0 && performance.now() < this._choiceGuardUntil) return;
           run.audio?.uiSelect?.();
           this.forgetIndex = this.forgetIndex === i ? null : i;
           this._choiceSig = '';
@@ -456,7 +486,10 @@ export class Hud {
           line.split(' ').filter(Boolean).map((t) => el('span', { class: 'fx-tok' }, t))))));
       node.append(el('span', { class: 'ux-key', 'aria-hidden': 'true' }, String(i + 1)));
       if (w.cat === 'connect') node.append(el('span', { class: 'conn-mark' }, '結'));
-      node.addEventListener('click', () => {
+      node.addEventListener('click', (e) => {
+        // 移動ドラッグを離した勢いのクリックでは選ばない。
+        // キーボード (detail 0) はそのまま通す。
+        if (e.detail !== 0 && performance.now() < this._choiceGuardUntil) return;
         if (full && this.forgetIndex === null) {
           run.audio?.uiDeny?.();
           this._choiceSig = '';

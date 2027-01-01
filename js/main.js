@@ -2,24 +2,24 @@
 // ワードローグ — 起動とメインループ
 // ============================================================================
 
-import { $, clamp } from './core/util.js?v=3.40';
-import { Input } from './core/input.js?v=3.40';
-import { Audio } from './core/audio.js?v=3.40';
-import { Save } from './core/save.js?v=3.40';
-import { submitScore } from './core/net.js?v=3.40';
-import { Run } from './game/run.js?v=3.40';
-import { Renderer } from './ui/render.js?v=3.40';
-import { GLPresenter } from './ui/glpresenter.js?v=3.40';
-import { normalizeRenderMode, decideRenderMode } from './core/rendermode.js?v=3.40';
-import { Hud } from './ui/hud.js?v=3.40';
-import { Forge } from './ui/forge.js?v=3.40';
-import { Menus } from './ui/menus.js?v=3.40';
-import { installUx, applyDisplaySettings, hudAlert, hudNext, announce } from './ui/ux.js?v=3.40';
+import { $, clamp } from './core/util.js?v=3.41';
+import { Input } from './core/input.js?v=3.41';
+import { Audio } from './core/audio.js?v=3.41';
+import { Save } from './core/save.js?v=3.41';
+import { submitScore } from './core/net.js?v=3.41';
+import { Run } from './game/run.js?v=3.41';
+import { Renderer } from './ui/render.js?v=3.41';
+import { GLPresenter } from './ui/glpresenter.js?v=3.41';
+import { normalizeRenderMode, decideRenderMode } from './core/rendermode.js?v=3.41';
+import { Hud } from './ui/hud.js?v=3.41';
+import { Forge } from './ui/forge.js?v=3.41';
+import { Menus } from './ui/menus.js?v=3.41';
+import { installUx, applyDisplaySettings, hudAlert, hudNext, announce } from './ui/ux.js?v=3.41';
 
-import { STAGES } from './data/stages.js?v=3.40';
-import { dailyRng } from './core/daily.js?v=3.40';
-import { WORDS, makeWord, CONNECTOR_SET, segment } from './data/words.js?v=3.40';
-import { startingWeaponsFor } from './data/weapons.js?v=3.40';
+import { STAGES } from './data/stages.js?v=3.41';
+import { dailyRng } from './core/daily.js?v=3.41';
+import { WORDS, makeWord, CONNECTOR_SET, segment } from './data/words.js?v=3.41';
+import { startingWeaponsFor } from './data/weapons.js?v=3.41';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // 状態
@@ -899,6 +899,10 @@ function step(now) {
   const run = app.run;
 
   if (run && (app.mode === 'play' || app.mode === 'forge')) {
+    // 鍛冶を開いている間は、どの経路で開いても世界を止める。
+    // 開く側でも paused を立てるが、辞書や開発者モードを経由して
+    // 戻る経路で解除されても、ここで必ず止め直す (プレイ確認11:50)。
+    if (app.mode === 'forge') run.paused = true;
     // 固定の刻みで進める。60fps 基準。
     app.acc += dt;
     let guard = 0;

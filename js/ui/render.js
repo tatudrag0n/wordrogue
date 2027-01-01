@@ -5,12 +5,12 @@
 // ============================================================================
 
 import { TAU, clamp, lerp, dist2 } from '../core/util.js';
-import { ELEMENTS, blendElementPalette } from '../data/words.js?v=3.35';
-import { FUSION_PALETTES } from '../data/fusion.js?v=3.35';
-import { KIND_GLYPH } from '../data/weapons.js?v=3.35';
-import { motionPose, crescentGeom, wrapAngle } from '../game/motions.js?v=3.35';
-import { initialQuality, decideQuality, effectiveDpr, particleCapFor, decorFor, decalCapFor, lightBudgetFor } from '../core/quality.js?v=3.35';
-import { groundMaterialFor, materialDetailFor, materialSeedFor, generateGroundTexture, inkPlan } from './materials.js?v=3.35';
+import { ELEMENTS, blendElementPalette } from '../data/words.js?v=3.36';
+import { FUSION_PALETTES } from '../data/fusion.js?v=3.36';
+import { KIND_GLYPH } from '../data/weapons.js?v=3.36';
+import { motionPose, crescentGeom, wrapAngle } from '../game/motions.js?v=3.36';
+import { initialQuality, decideQuality, effectiveDpr, particleCapFor, decorFor, decalCapFor, lightBudgetFor } from '../core/quality.js?v=3.36';
+import { groundMaterialFor, materialDetailFor, materialSeedFor, generateGroundTexture, inkPlan } from './materials.js?v=3.36';
 
 const NO_GHOSTS = [];
 
@@ -51,34 +51,34 @@ export class Renderer {
     if (typeof Image !== 'undefined') {
       const img = new Image();
       img.onload = () => { this._heroImg = img; };
-      img.src = 'assets/hero.webp?v=3.35';
+      img.src = 'assets/hero.webp?v=3.36';
       const wimg = new Image();
       wimg.onload = () => { this._weaponImg = wimg; };
-      wimg.src = 'assets/weapons.webp?v=3.35';
+      wimg.src = 'assets/weapons.webp?v=3.36';
       const rimg = new Image();
       rimg.onload = () => { this._heroRunImg = rimg; };
-      rimg.src = 'assets/hero-run.webp?v=3.35';
+      rimg.src = 'assets/hero-run.webp?v=3.36';
       const aimg = new Image();
       aimg.onload = () => { this._heroAttackImg = aimg; };
-      aimg.src = 'assets/hero-attack.webp?v=3.35';
+      aimg.src = 'assets/hero-attack.webp?v=3.36';
       const eimg = new Image();
       eimg.onload = () => { this._enemyImg = eimg; };
-      eimg.src = 'assets/enemies.webp?v=3.35';
+      eimg.src = 'assets/enemies.webp?v=3.36';
       const eimg2 = new Image();
       eimg2.onload = () => { this._enemyImg2 = eimg2; };
-      eimg2.src = 'assets/enemies2.webp?v=3.35';
+      eimg2.src = 'assets/enemies2.webp?v=3.36';
       const bimg = new Image();
       bimg.onload = () => { this._bossImg = bimg; };
-      bimg.src = 'assets/bosses.webp?v=3.35';
+      bimg.src = 'assets/bosses.webp?v=3.36';
       const fbimg = new Image();
       fbimg.onload = () => { this._finalBossImg = fbimg; };
-      fbimg.src = 'assets/finalbosses.webp?v=3.35';
+      fbimg.src = 'assets/finalbosses.webp?v=3.36';
       this._heroSheets = {};
       for (const [key, file] of [['back', 'hero-attack-back'], ['side', 'hero-attack-side'],
         ['thrust', 'hero-thrust'], ['ranged', 'hero-ranged'], ['heavy', 'hero-heavy'], ['whip', 'hero-whip'], ['claw', 'hero-claw'], ['tool', 'hero-tool'], ['staff', 'hero-staff']]) {
         const im = new Image();
         im.onload = () => { this._heroSheets[key] = im; };
-        im.src = 'assets/' + file + '.webp?v=3.35';
+        im.src = 'assets/' + file + '.webp?v=3.36';
       }
     }
     this.resize();
@@ -3009,7 +3009,32 @@ export class Renderer {
         g.moveTo(p.x, p.y);
         g.lineTo(p.x - Math.cos(ang) * len, p.y - Math.sin(ang) * len);
         g.stroke();
-      } else if (shape === 'shard') {
+      } else if (shape === 'needle') {
+      // 針本体。半径が小さいまま細い菱形だと白地で消える。長く伸ばし、
+      // 墨の縁の銀の針に朱の糸を引いて、連射の扇が読めるようにする。
+      const L = Math.max(24, r * 10), W = Math.max(3.4, r * 1.5);
+      const threadC = el === 'none' ? '#b8381f' : pal.mid;
+      g.globalAlpha = 0.9;
+      g.strokeStyle = threadC; g.lineWidth = Math.max(2, r * 0.8); g.lineCap = 'round';
+      g.beginPath();
+      g.moveTo(-L * 0.82, 0);
+      g.quadraticCurveTo(-L * 1.45, -W * 2.2, -L * 2.05, W * 0.7);
+      g.stroke();
+      g.globalAlpha = 1;
+      g.fillStyle = el === 'none' ? '#e8ecf2' : pal.core;
+      g.strokeStyle = '#1b2333'; g.lineWidth = 1.7; g.lineJoin = 'round';
+      g.beginPath();
+      g.moveTo(L, 0);
+      g.quadraticCurveTo(L * 0.1, -W, -L * 0.85, -W * 0.42);
+      g.quadraticCurveTo(-L, 0, -L * 0.85, W * 0.42);
+      g.quadraticCurveTo(L * 0.1, W, L, 0);
+      g.closePath(); g.fill(); g.stroke();
+      // 針穴と芯の照り。
+      g.fillStyle = '#1b2333';
+      g.beginPath(); g.ellipse(-L * 0.68, 0, Math.max(2.6, r * 1.1), Math.max(1.1, r * 0.45), 0, 0, TAU); g.fill();
+      g.globalAlpha = 0.85; g.strokeStyle = '#ffffff'; g.lineWidth = Math.max(1.2, r * 0.5);
+      g.beginPath(); g.moveTo(-L * 0.35, -W * 0.28); g.lineTo(L * 0.72, -W * 0.1); g.stroke();
+    } else if (shape === 'shard') {
         g.save();
         g.translate(p.x, p.y);
         g.rotate(ang + (p.life || 0) * 3);
@@ -4163,7 +4188,7 @@ export class Renderer {
 
     // ── 尾。3 層 (縁の滲み→体の色→芯) で引き、属性で形を変える。
     //    炎は尾そのものが層状の炎の舌になる。
-    if (sp > 20 && b.kindName !== 'bomb' && shape !== 'arrow' && shape !== 'lance') {
+    if (sp > 20 && b.kindName !== 'bomb' && shape !== 'arrow' && shape !== 'lance' && shape !== 'needle') {
       const wild = (el === 'fire' || el === 'thunder') ? 1.9
         : (el === 'poison' || el === 'blood' || el === 'nature') ? 1.3 : 1;
       const len = r * (shape === 'arrow' ? 7 : 3.4) * wild

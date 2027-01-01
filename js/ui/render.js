@@ -5,12 +5,12 @@
 // ============================================================================
 
 import { TAU, clamp, lerp, dist2 } from '../core/util.js';
-import { ELEMENTS, blendElementPalette } from '../data/words.js?v=3.41';
-import { FUSION_PALETTES } from '../data/fusion.js?v=3.41';
-import { KIND_GLYPH } from '../data/weapons.js?v=3.41';
-import { motionPose, crescentGeom, wrapAngle } from '../game/motions.js?v=3.41';
-import { initialQuality, decideQuality, effectiveDpr, particleCapFor, decorFor, decalCapFor, lightBudgetFor } from '../core/quality.js?v=3.41';
-import { groundMaterialFor, materialDetailFor, materialSeedFor, generateGroundTexture, inkPlan } from './materials.js?v=3.41';
+import { ELEMENTS, blendElementPalette } from '../data/words.js?v=3.42';
+import { FUSION_PALETTES } from '../data/fusion.js?v=3.42';
+import { KIND_GLYPH } from '../data/weapons.js?v=3.42';
+import { motionPose, crescentGeom, wrapAngle } from '../game/motions.js?v=3.42';
+import { initialQuality, decideQuality, effectiveDpr, particleCapFor, decorFor, decalCapFor, lightBudgetFor } from '../core/quality.js?v=3.42';
+import { groundMaterialFor, materialDetailFor, materialSeedFor, generateGroundTexture, inkPlan } from './materials.js?v=3.42';
 
 const NO_GHOSTS = [];
 
@@ -51,34 +51,34 @@ export class Renderer {
     if (typeof Image !== 'undefined') {
       const img = new Image();
       img.onload = () => { this._heroImg = img; };
-      img.src = 'assets/hero.webp?v=3.41';
+      img.src = 'assets/hero.webp?v=3.42';
       const wimg = new Image();
       wimg.onload = () => { this._weaponImg = wimg; };
-      wimg.src = 'assets/weapons.webp?v=3.41';
+      wimg.src = 'assets/weapons.webp?v=3.42';
       const rimg = new Image();
       rimg.onload = () => { this._heroRunImg = rimg; };
-      rimg.src = 'assets/hero-run.webp?v=3.41';
+      rimg.src = 'assets/hero-run.webp?v=3.42';
       const aimg = new Image();
       aimg.onload = () => { this._heroAttackImg = aimg; };
-      aimg.src = 'assets/hero-attack.webp?v=3.41';
+      aimg.src = 'assets/hero-attack.webp?v=3.42';
       const eimg = new Image();
       eimg.onload = () => { this._enemyImg = eimg; };
-      eimg.src = 'assets/enemies.webp?v=3.41';
+      eimg.src = 'assets/enemies.webp?v=3.42';
       const eimg2 = new Image();
       eimg2.onload = () => { this._enemyImg2 = eimg2; };
-      eimg2.src = 'assets/enemies2.webp?v=3.41';
+      eimg2.src = 'assets/enemies2.webp?v=3.42';
       const bimg = new Image();
       bimg.onload = () => { this._bossImg = bimg; };
-      bimg.src = 'assets/bosses.webp?v=3.41';
+      bimg.src = 'assets/bosses.webp?v=3.42';
       const fbimg = new Image();
       fbimg.onload = () => { this._finalBossImg = fbimg; };
-      fbimg.src = 'assets/finalbosses.webp?v=3.41';
+      fbimg.src = 'assets/finalbosses.webp?v=3.42';
       this._heroSheets = {};
       for (const [key, file] of [['back', 'hero-attack-back'], ['side', 'hero-attack-side'],
         ['thrust', 'hero-thrust'], ['ranged', 'hero-ranged'], ['heavy', 'hero-heavy'], ['whip', 'hero-whip'], ['claw', 'hero-claw'], ['tool', 'hero-tool'], ['staff', 'hero-staff']]) {
         const im = new Image();
         im.onload = () => { this._heroSheets[key] = im; };
-        im.src = 'assets/' + file + '.webp?v=3.41';
+        im.src = 'assets/' + file + '.webp?v=3.42';
       }
     }
     this.resize();
@@ -4292,19 +4292,32 @@ export class Renderer {
         g.closePath(); g.fill();
       }
       g.globalAlpha = 1;
-      g.lineCap = 'round';
-      // 白い縁 → 軸
-      g.strokeStyle = 'rgba(255,253,247,.95)'; g.lineWidth = Math.max(5.5, r * 1.15);
+      g.lineCap = 'round'; g.lineJoin = 'round';
+      // 暗いステージでも埋もれないよう、矢全体の輪郭に白い縁を先に引く。
+      // 軸・鏃・羽根すべて白縁 → 本体の順で描く。
+      const headPath = () => { g.beginPath(); g.moveTo(L * 1.3, 0); g.lineTo(L * 0.5, -W * 0.95); g.lineTo(L * 0.68, 0); g.lineTo(L * 0.5, W * 0.95); g.closePath(); };
+      const fletchPath = () => { g.beginPath(); g.moveTo(-L * 0.78, 0); g.lineTo(-L * 1.32, -W * 1.35); g.lineTo(-L * 1.08, 0); g.lineTo(-L * 1.32, W * 1.35); g.closePath(); };
+      g.strokeStyle = 'rgba(255,253,247,.98)';
+      g.lineWidth = Math.max(7.5, r * 1.55);
+      g.beginPath(); g.moveTo(-L * 1.05, 0); g.lineTo(L * 0.72, 0); g.stroke();
+      g.lineWidth = Math.max(5, r * 1.0);
+      headPath(); g.stroke();
+      fletchPath(); g.stroke();
+      // 軸 (茶) と白い芯
+      g.strokeStyle = '#5a4632'; g.lineWidth = Math.max(3.6, r * 0.78);
       g.beginPath(); g.moveTo(-L, 0); g.lineTo(L * 0.72, 0); g.stroke();
-      g.strokeStyle = '#5a4632'; g.lineWidth = Math.max(3.2, r * 0.7);
-      g.beginPath(); g.moveTo(-L, 0); g.lineTo(L * 0.72, 0); g.stroke();
-      // 鏃 (属性色 + 墨の縁)
+      g.strokeStyle = 'rgba(255,253,247,.9)'; g.lineWidth = Math.max(1.4, r * 0.3);
+      g.beginPath(); g.moveTo(-L * 0.92, 0); g.lineTo(L * 0.6, 0); g.stroke();
+      // 鏃 (属性色 + 墨の縁)。無属性の墨鏃は白い照りを足して暗地から浮かせる。
       g.fillStyle = headC;
-      g.strokeStyle = '#212a3a'; g.lineWidth = 1.6; g.lineJoin = 'round';
-      g.beginPath(); g.moveTo(L * 1.3, 0); g.lineTo(L * 0.5, -W * 0.95); g.lineTo(L * 0.68, 0); g.lineTo(L * 0.5, W * 0.95); g.closePath(); g.fill(); g.stroke();
+      g.strokeStyle = '#212a3a'; g.lineWidth = 1.6;
+      headPath(); g.fill(); g.stroke();
+      g.strokeStyle = 'rgba(255,253,247,.95)'; g.lineWidth = Math.max(1.6, r * 0.34);
+      g.beginPath(); g.moveTo(L * 1.18, 0); g.lineTo(L * 0.66, 0); g.stroke();
       // 羽根 (属性色、大きめ)
       g.fillStyle = fletchC;
-      g.beginPath(); g.moveTo(-L * 0.78, 0); g.lineTo(-L * 1.32, -W * 1.35); g.lineTo(-L * 1.08, 0); g.lineTo(-L * 1.32, W * 1.35); g.closePath(); g.fill(); g.stroke();
+      g.strokeStyle = '#212a3a'; g.lineWidth = 1.6;
+      fletchPath(); g.fill(); g.stroke();
       g.restore();
       return;
     }

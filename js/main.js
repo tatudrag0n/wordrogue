@@ -2,24 +2,24 @@
 // ワードローグ — 起動とメインループ
 // ============================================================================
 
-import { $, clamp } from './core/util.js?v=3.41';
-import { Input } from './core/input.js?v=3.41';
-import { Audio } from './core/audio.js?v=3.41';
-import { Save } from './core/save.js?v=3.41';
-import { submitScore } from './core/net.js?v=3.41';
-import { Run } from './game/run.js?v=3.41';
-import { Renderer } from './ui/render.js?v=3.41';
-import { GLPresenter } from './ui/glpresenter.js?v=3.41';
-import { normalizeRenderMode, decideRenderMode } from './core/rendermode.js?v=3.41';
-import { Hud } from './ui/hud.js?v=3.41';
-import { Forge } from './ui/forge.js?v=3.41';
-import { Menus } from './ui/menus.js?v=3.41';
-import { installUx, applyDisplaySettings, hudAlert, hudNext, announce } from './ui/ux.js?v=3.41';
+import { $, clamp } from './core/util.js?v=3.42';
+import { Input } from './core/input.js?v=3.42';
+import { Audio } from './core/audio.js?v=3.42';
+import { Save } from './core/save.js?v=3.42';
+import { submitScore } from './core/net.js?v=3.42';
+import { Run } from './game/run.js?v=3.42';
+import { Renderer } from './ui/render.js?v=3.42';
+import { GLPresenter } from './ui/glpresenter.js?v=3.42';
+import { normalizeRenderMode, decideRenderMode } from './core/rendermode.js?v=3.42';
+import { Hud } from './ui/hud.js?v=3.42';
+import { Forge } from './ui/forge.js?v=3.42';
+import { Menus } from './ui/menus.js?v=3.42';
+import { installUx, applyDisplaySettings, hudAlert, hudNext, announce } from './ui/ux.js?v=3.42';
 
-import { STAGES } from './data/stages.js?v=3.41';
-import { dailyRng } from './core/daily.js?v=3.41';
-import { WORDS, makeWord, CONNECTOR_SET, segment } from './data/words.js?v=3.41';
-import { startingWeaponsFor } from './data/weapons.js?v=3.41';
+import { STAGES } from './data/stages.js?v=3.42';
+import { dailyRng } from './core/daily.js?v=3.42';
+import { WORDS, makeWord, CONNECTOR_SET, segment } from './data/words.js?v=3.42';
+import { startingWeaponsFor } from './data/weapons.js?v=3.42';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // 状態

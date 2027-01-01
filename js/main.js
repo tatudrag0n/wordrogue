@@ -2,24 +2,24 @@
 // ワードローグ — 起動とメインループ
 // ============================================================================
 
-import { $, clamp } from './core/util.js?v=3.62';
-import { Input } from './core/input.js?v=3.62';
-import { Audio } from './core/audio.js?v=3.62';
-import { Save } from './core/save.js?v=3.62';
-import { submitScore } from './core/net.js?v=3.62';
-import { Run } from './game/run.js?v=3.62';
-import { Renderer } from './ui/render.js?v=3.62';
-import { GLPresenter } from './ui/glpresenter.js?v=3.62';
-import { normalizeRenderMode, decideRenderMode } from './core/rendermode.js?v=3.62';
-import { Hud } from './ui/hud.js?v=3.62';
-import { Forge } from './ui/forge.js?v=3.62';
-import { Menus } from './ui/menus.js?v=3.62';
-import { installUx, applyDisplaySettings, hudAlert, hudNext, announce } from './ui/ux.js?v=3.62';
+import { $, clamp } from './core/util.js?v=3.63';
+import { Input } from './core/input.js?v=3.63';
+import { Audio } from './core/audio.js?v=3.63';
+import { Save } from './core/save.js?v=3.63';
+import { submitScore } from './core/net.js?v=3.63';
+import { Run } from './game/run.js?v=3.63';
+import { Renderer } from './ui/render.js?v=3.63';
+import { GLPresenter } from './ui/glpresenter.js?v=3.63';
+import { normalizeRenderMode, decideRenderMode } from './core/rendermode.js?v=3.63';
+import { Hud } from './ui/hud.js?v=3.63';
+import { Forge } from './ui/forge.js?v=3.63';
+import { Menus } from './ui/menus.js?v=3.63';
+import { installUx, applyDisplaySettings, hudAlert, hudNext, announce } from './ui/ux.js?v=3.63';
 
-import { STAGES } from './data/stages.js?v=3.62';
-import { dailyRng } from './core/daily.js?v=3.62';
-import { WORDS, makeWord, CONNECTOR_SET, segment } from './data/words.js?v=3.62';
-import { startingWeaponsFor } from './data/weapons.js?v=3.62';
+import { STAGES } from './data/stages.js?v=3.63';
+import { dailyRng } from './core/daily.js?v=3.63';
+import { WORDS, makeWord, CONNECTOR_SET, segment } from './data/words.js?v=3.63';
+import { startingWeaponsFor } from './data/weapons.js?v=3.63';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // 状態
@@ -473,9 +473,13 @@ function runVerdict(run, cleared) {
   // 成立した文があるとき、1語だけの作りかけ (「貫」単独など) は
   // 負けた主因にしない。主武器が成立していたのに敗因が作りかけになるため。
   const resolved = (run.weapons || []).map((wi) => {
-    let active = false;
-    try { active = !!wi.resolve(run.player.stats).active; } catch { active = false; }
-    return { active, words: (wi.sentence?.words || []).filter(Boolean).length };
+    let active = false, reasonText = '';
+    try {
+      const res = wi.resolve(run.player.stats);
+      active = !!res.active;
+      reasonText = res.reasonText || '';
+    } catch { active = false; }
+    return { active, reasonText, words: (wi.sentence?.words || []).filter(Boolean).length };
   });
   const anyActive = resolved.some((r) => r.active);
   const brokenCount = resolved.filter((r) => !r.active && r.words > (anyActive ? 1 : 0)).length;
@@ -505,10 +509,15 @@ function runVerdict(run, cleared) {
   const seconds = t >= 60 ? `${Math.floor(t / 60)} 分 ${t % 60} 秒` : `${t} 秒`;
   // 再戦・ステージ選択は結果画面下部のボタンと重複するので敗因欄には出さない
   if (broken > 0) {
+    // 語順が原因の不成文は語を足しても直らないので、実際の理由をそのまま出す。
+    // 一番長い不成文の理由を代表にする (1語の作りかけの理由で主武器を覆わない)。
+    const reason = resolved
+      .filter((r) => !r.active && r.words > 0 && r.reasonText)
+      .sort((a, b) => b.words - a.words)[0]?.reasonText;
     return {
       kind: 'dead', kicker: '負けた理由',
       title: '文が崩れたまま戦っていた',
-      body: `武器 ${broken} 本が不成文。${seconds}・討伐 ${kills}。語を 1 つ足せば成立する。`,
+      body: `武器 ${broken} 本が不成文。${seconds}・討伐 ${kills}。${reason || '鍛冶で文を組み直すこと。'}`,
       next: [{ id: 'howto', label: '組み方を見る' }],
     };
   }

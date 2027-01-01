@@ -6,16 +6,16 @@ import { $, el, clear, fmtNum } from '../core/util.js';
 import { STAGES } from '../data/stages.js';
 import { storyFor, chapterFor, EPILOGUE } from '../data/story.js';
 import { ENEMIES } from '../data/enemies.js';
-import { WEAPONS, BASIC_WEAPONS, startingWeaponsFor, KIND_LABEL, WEAPON_MAX } from '../data/weapons.js?v=3.42';
-import { WORDS, CATEGORIES, CONNECTOR_SET, PHRASE_BONUS } from '../data/words.js?v=3.42';
+import { WEAPONS, BASIC_WEAPONS, startingWeaponsFor, KIND_LABEL, WEAPON_MAX } from '../data/weapons.js?v=3.43';
+import { WORDS, CATEGORIES, CONNECTOR_SET, PHRASE_BONUS } from '../data/words.js?v=3.43';
 import { evaluatePart, partConnChoices } from '../game/parts.js';
 import { partEffectRows, partTotalRows } from '../game/stats.js';
 import { GrowPad } from './growpad.js';
-import { Tips } from './tips.js?v=3.42';
+import { Tips } from './tips.js?v=3.43';
 import { fetchLeaderboard } from '../core/net.js';
 import { FX_LABEL, PS_LABEL } from './labels.js';
-import { todayJST, dailyStageId, dailyLabel } from '../core/daily.js?v=3.42';
-import { buildShareCardData, buildShareText, drawShareCard } from './sharecard.js?v=3.42';
+import { todayJST, dailyStageId, dailyLabel } from '../core/daily.js?v=3.43';
+import { buildShareCardData, buildShareText, drawShareCard } from './sharecard.js?v=3.43';
 import {
   PARTS, DECK_MIN, DECK_MAX, GACHA_COST, GACHA_REFUND,
 } from '../core/save.js';
@@ -1397,9 +1397,13 @@ export class Menus {
     const native = $('#btnShareNative');
     if (native) native.hidden = !(navigator.share && navigator.canShare);
 
-    if (verdict && verdict.next && verdict.next.length) {
+    // 敗北時は下部の「もう一度」が主ボタン。クリア時は「次のステージへ」が主。
+    const retryBtn = $('#resultRetry');
+    if (!cleared) {
       this.resultNext.classList.remove('btn-primary');
-      const retryBtn = $('#resultRetry');
+      retryBtn?.classList.add('btn-primary');
+    } else {
+      this.resultNext.classList.add('btn-primary');
       retryBtn?.classList.remove('btn-primary');
     }
     const hasNext = cleared && !isLast && st.id < STAGES.length;

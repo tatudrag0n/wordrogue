@@ -2,24 +2,24 @@
 // ワードローグ — 起動とメインループ
 // ============================================================================
 
-import { $, clamp } from './core/util.js?v=3.42';
-import { Input } from './core/input.js?v=3.42';
-import { Audio } from './core/audio.js?v=3.42';
-import { Save } from './core/save.js?v=3.42';
-import { submitScore } from './core/net.js?v=3.42';
-import { Run } from './game/run.js?v=3.42';
-import { Renderer } from './ui/render.js?v=3.42';
-import { GLPresenter } from './ui/glpresenter.js?v=3.42';
-import { normalizeRenderMode, decideRenderMode } from './core/rendermode.js?v=3.42';
-import { Hud } from './ui/hud.js?v=3.42';
-import { Forge } from './ui/forge.js?v=3.42';
-import { Menus } from './ui/menus.js?v=3.42';
-import { installUx, applyDisplaySettings, hudAlert, hudNext, announce } from './ui/ux.js?v=3.42';
+import { $, clamp } from './core/util.js?v=3.43';
+import { Input } from './core/input.js?v=3.43';
+import { Audio } from './core/audio.js?v=3.43';
+import { Save } from './core/save.js?v=3.43';
+import { submitScore } from './core/net.js?v=3.43';
+import { Run } from './game/run.js?v=3.43';
+import { Renderer } from './ui/render.js?v=3.43';
+import { GLPresenter } from './ui/glpresenter.js?v=3.43';
+import { normalizeRenderMode, decideRenderMode } from './core/rendermode.js?v=3.43';
+import { Hud } from './ui/hud.js?v=3.43';
+import { Forge } from './ui/forge.js?v=3.43';
+import { Menus } from './ui/menus.js?v=3.43';
+import { installUx, applyDisplaySettings, hudAlert, hudNext, announce } from './ui/ux.js?v=3.43';
 
-import { STAGES } from './data/stages.js?v=3.42';
-import { dailyRng } from './core/daily.js?v=3.42';
-import { WORDS, makeWord, CONNECTOR_SET, segment } from './data/words.js?v=3.42';
-import { startingWeaponsFor } from './data/weapons.js?v=3.42';
+import { STAGES } from './data/stages.js?v=3.43';
+import { dailyRng } from './core/daily.js?v=3.43';
+import { WORDS, makeWord, CONNECTOR_SET, segment } from './data/words.js?v=3.43';
+import { startingWeaponsFor } from './data/weapons.js?v=3.43';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // 状態
@@ -500,13 +500,13 @@ function runVerdict(run, cleared) {
   // (硬刀で4887ダメージ出して倒れたのに敗因が「文が崩れたまま」になっていた)。
   const broken = anyActive ? 0 : brokenCount;
   const seconds = t >= 60 ? `${Math.floor(t / 60)} 分 ${t % 60} 秒` : `${t} 秒`;
-  const retry = { id: 'retry', label: 'もう一戦' };
+  // 再戦・ステージ選択は結果画面下部のボタンと重複するので敗因欄には出さない
   if (broken > 0) {
     return {
       kind: 'dead', kicker: '負けた理由',
       title: '文が崩れたまま戦っていた',
       body: `武器 ${broken} 本が不成文。${seconds}・討伐 ${kills}。語を 1 つ足せば成立する。`,
-      next: [retry, { id: 'howto', label: '組み方を見る' }],
+      next: [{ id: 'howto', label: '組み方を見る' }],
     };
   }
   if (run.boss) {
@@ -514,7 +514,7 @@ function runVerdict(run, cleared) {
       kind: 'dead', kicker: '負けた理由',
       title: 'ボスの攻撃を避けきれなかった',
       body: `${seconds}・討伐 ${kills}。ボスの予備動作が見えたら、走って外へ。`,
-      next: [retry, { id: 'howto', label: '避け方を読む' }],
+      next: [{ id: 'howto', label: '避け方を読む' }],
     };
   }
   if (t < 35 && kills < 30) {
@@ -522,7 +522,7 @@ function runVerdict(run, cleared) {
       kind: 'dead', kicker: '負けた理由',
       title: '立ち上がる前に囲まれた',
       body: `${seconds}・討伐 ${kills}。序盤は広い方へ回り、敵の列を 1 本にする。`,
-      next: [retry, { id: 'stages', label: 'ステージを選ぶ' }],
+      next: [],
     };
   }
   if (dmgTaken > maxHp * 2) {
@@ -530,7 +530,7 @@ function runVerdict(run, cleared) {
       kind: 'dead', kicker: '負けた理由',
       title: '被弾が多かった',
       body: `${seconds}・被弾 ${dmgTaken}。体力が 3 割を切ったら、回復か距離を選ぶ。`,
-      next: [retry, { id: 'howto', label: '立ち回りを読む' }],
+      next: [{ id: 'howto', label: '立ち回りを読む' }],
     };
   }
   if (t < 90) {
@@ -538,14 +538,14 @@ function runVerdict(run, cleared) {
       kind: 'dead', kicker: '負けた理由',
       title: '囲まれて押し切られた',
       body: `${seconds}・討伐 ${kills}。敵の列を 1 本にして、背後を空けておく。`,
-      next: [retry, { id: 'stages', label: 'ステージを選ぶ' }],
+      next: [],
     };
   }
   return {
     kind: 'dead', kicker: '負けた理由',
     title: '火力が足りず長引いた',
     body: `${seconds}・討伐 ${kills}。語を 1 つ足すか、武器をもう 1 本作ると速い。`,
-    next: [retry, { id: 'howto', label: '組み方を見る' }],
+    next: [{ id: 'howto', label: '組み方を見る' }],
   };
 }
 

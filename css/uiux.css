@@ -1260,7 +1260,7 @@ input[type="range"] { min-height: var(--tap); }
   }
 }
 
-/* 3.39 プレイ確認10:50修正 (鍛冶 武器2本・語彙空)
+/* 3.40 プレイ確認10:50修正 (鍛冶 武器2本・語彙空)
    新しい武器作成行の案内文が破線枠の下辺に寄り、打ち消し線のように
    見えていた。行を縦積みにして案内文を枠の内側へ十分離し、
    語彙欄の空案内も空き枠の下で背景を敷いて重なりを作らない。 */
@@ -1284,4 +1284,66 @@ input[type="range"] { min-height: var(--tap); }
      語彙欄の空案内だけを枠の内側で読ませる。 */
   #forge .wrow-empty { padding: 8px 10px 11px; gap: 6px; }
   #forge .wrow-empty .muted { display: none; }
+}
+
+/* 3.40 プレイ確認11:20修正 (鍛冶 武器2本・2本目が特殊武器の頭)
+   「氷」単独の長い理由文 (3行) で2本目の行が伸び、武器リストの
+   縮小に押されて語の札がカード下辺で半分切れていた (390x844)。
+   武器リストと各行は中身の高さで固定し、不足ぶんは詳細欄が吸う。
+   縦が短い画面では理由文を詰めて札が切れないようにする。 */
+@media (max-width: 1000px) {
+  #forge:not(.forge-many) .forge-weapons {
+    flex: none; overflow-y: visible;
+  }
+  #forge .wrow { flex: none; }
+  #forge .sen-row { flex: none; }
+  #forge:not(.forge-many) .forge-detail {
+    flex: 1 1 auto; min-height: 0;
+  }
+}
+@media (max-width: 1000px) and (max-height: 760px) {
+  #forge:not(.forge-many) .wrow-why:not(.wrow-power) {
+    font-size: .72rem; line-height: 1.25;
+  }
+}
+@media (max-width: 1000px) and (max-height: 760px) {
+  /* 縦700pxでは武器行を中身で固定したぶん操作列が下へ押し出された。
+     行・札・作成行・戻るボタンを詰めて1画面に収める。 */
+  #forge:not(.forge-many) .wrow { padding: 4px 7px; gap: 2px; }
+  #forge:not(.forge-many) .sen-word { height: 34px; font-size: 1.05rem; }
+  #forge:not(.forge-many) .sen-conn { height: 34px; }
+  #forge:not(.forge-many) .wrow-empty { padding: 5px 10px 7px; }
+  #forge:not(.forge-many) .forge-back { padding: 8px 12px; font-size: 1.25rem; }
+  #forge:not(.forge-many) .forge-actions .btn { padding: 4px 2px; }
+}
+@media (max-width: 1000px) and (max-height: 760px) {
+  /* 語彙が空のときは2段ぶんの高さを取らず、空き枠と案内だけにする */
+  #forge:not(.forge-many) .lexicon:has(.grow-words-empty) {
+    height: auto; min-height: 0; grid-auto-rows: 40px;
+  }
+}
+@media (max-width: 1000px) and (max-height: 760px) {
+  #forge:not(.forge-many) .lexicon {
+    grid-auto-rows: 38px; gap: 6px; height: 88px; min-height: 88px;
+  }
+  #forge:not(.forge-many) .lexicon:has(.grow-words-empty) {
+    height: auto; min-height: 0;
+  }
+  #forge .panel-head h2 { font-size: 1.15rem; }
+  #forge .ux-forge-status { padding: 3px 8px; }
+  #forge .forge-actions .btn { min-height: 34px; }
+}
+@media (max-width: 1000px) and (max-height: 760px) {
+  /* 縦700pxでは武器リスト側をスクロールさせ、詳細欄と操作列を残す。
+     各行は中身の高さで固定するので札がカード内で切れることはない。 */
+  #forge:not(.forge-many) .forge-weapons {
+    flex: 0 1 auto; min-height: 0; overflow-y: auto;
+  }
+  #forge:not(.forge-many) .lexicon {
+    grid-auto-rows: 44px; gap: 10px; height: 108px; min-height: 108px;
+  }
+  #forge:not(.forge-many) .lexicon:has(.grow-words-empty) {
+    height: auto; min-height: 0;
+  }
+  #forge:not(.forge-many) .forge-detail { flex: 1 1 auto; min-height: 36px; }
 }

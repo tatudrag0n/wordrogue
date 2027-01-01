@@ -1404,3 +1404,17 @@ input[type="range"] { min-height: var(--tap); }
   #forge.forge-many .forge-detail .dt { font-size: .95rem; margin-bottom: 0; }
   #forge.forge-many .forge-detail .dl { font-size: .85rem; line-height: 1.35; margin-top: 1px; }
 }
+
+/* 3.46 プレイ確認14:50修正 (鍛冶 武器2本・2本目が動詞1語)
+   妙拳+「燃」単独で理由文が3行に伸び、武器リストが縮んで
+   燃の札がカード下辺で半分切れていた (390x844)。
+   語彙が空のときは縦844pxでも2段ぶんの高さを取らず、
+   空き枠と案内だけにして武器リストへ高さを返す。 */
+@media (max-width: 1000px) {
+  #forge:not(.forge-many) .lexicon:has(.grow-words-empty) {
+    height: auto; min-height: 0; grid-auto-rows: 44px;
+  }
+  #forge:not(.forge-many) .wrow-why:not(.wrow-power) {
+    font-size: .76rem; line-height: 1.3;
+  }
+}

@@ -18,12 +18,12 @@
 import { $, el, clear } from '../core/util.js';
 import {
   WORDS, CATEGORIES, CONNECTOR_LIST, possibleCompounds, evaluate, makeWord, BASIC_WEAPONS,
-} from '../data/words.js?v=3.59';
+} from '../data/words.js?v=3.60';
 import { rankIndex } from '../data/ranks.js';
 import { CONNECTORS, CONNECT_ORDER } from '../data/words.connect.js';
-import { KIND_LABEL, WEAPON_MAX } from '../data/weapons.js?v=3.59';
+import { KIND_LABEL, WEAPON_MAX } from '../data/weapons.js?v=3.60';
 import { FX_LABEL, PS_LABEL, weaponTags, fxText, fxValueText } from './labels.js';
-import { SenPad } from './senpad.js?v=3.59';
+import { SenPad } from './senpad.js?v=3.60';
 
 
 /**
@@ -845,6 +845,8 @@ export class Forge extends SenPad {
 
     const sel = this.armed || (this.held && this.held.word) || null;
     if (!sel) {
+      // 操作結果が出ている間は既定の説明を重ねない (詳細欄の最終行が半分切れる)
+      if (this.msg) return;
       d.append(el('span', { class: 'dt' }, '文の中に語を自由に置く'));
       d.append(el('span', { class: 'dl' },
         '語彙の語をタップして文か余白をタップで置ける。'

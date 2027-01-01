@@ -1481,3 +1481,14 @@ input[type="range"] { min-height: var(--tap); }
     height: auto; min-height: 0;
   }
 }
+
+/* 3.51 プレイ確認17:20修正 (武器選択 390x844)
+   第6戦・深淵の魔王城の見出しが「第6戦・」だけで折り返し、
+   赤い下線も2行目だけに残って見えた。最長の見出しが
+   1行に収まる大きさまで画面幅に合わせて縮める。 */
+@media (max-width: 640px) {
+  #loadout .panel-head h2 {
+    font-size: clamp(1.3rem, 7vw, 1.9rem);
+    white-space: nowrap;
+  }
+}

@@ -1581,3 +1581,8 @@ body.touch .choice-card.forget { min-height: 48px; }
   }
   #forge .ux-forge-status[data-state="ng"] .ux-fs-reason { flex: 1 1 100%; }
 }
+
+/* 3.65 プレイ確認05:50修正: 経験値バーのLv文字は差分ブレンドで
+   白い塗りの上では黒、未到達部分では白になるはずが、地が #333 のため
+   未到達側が灰色になって読みにくかった。地を純黒にして白字にする。 */
+.hud-top .bar-xp { background: #000; }

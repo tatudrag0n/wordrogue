@@ -7,7 +7,7 @@
 
 /** 武器側の効果。 */
 export const FX_LABEL = {
-  dmg: '威力', rate: '攻撃/秒', speed: '速さ', count: '数', pierce: '貫通',
+  dmg: '威力', rate: '攻撃速度', speed: '速さ', count: '数', pierce: '貫通',
   split: '分裂', bounce: '反射', chain: '連鎖', orbit: '回転', size: '大きさ',
   area: '範囲', range: '間合い', arc: '扇', spread: '散り', crit: '会心',
   critDmg: '会心威力', homing: '追尾', duration: '持続', explode: '爆発',

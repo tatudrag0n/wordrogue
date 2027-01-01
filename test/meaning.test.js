@@ -761,5 +761,35 @@ sec('漢字を積んだ文より自然な文が明確に強い');
   console.log(`  ${pairs.length} 組を確認 / 不一致 ${bad.length}`);
 }
 
+sec('監査: 速さの語で攻撃間隔が短くなる');
+{
+  // 「速槌」は速なのに間隔が長くなる、という報告 (プレイ確認09:50) の
+  // 回帰防止。速さの意味の語は全部、素の槌より間隔が短くなければならず、
+  // 遅さの語は長くなければならない。疾は rate が無く間隔が変わらなかった。
+  const hammer = (spec) => {
+    const w = new WeaponInst('hammer', 1);
+    for (const [t, c] of spec) { w.sentence.push(makeWord(t)); if (c) w.sentence.setConnAt(w.sentence.count - 1, c); }
+    return w.resolve(ps);
+  };
+  const bareHammer = hammer([['槌']]);
+  const bareInterval = 1 / bareHammer.stats.rate;
+  const bad = [];
+  for (const t of ['速', '早', '捷', '迅', '疾', '軽', '小', '短']) {
+    const r = hammer([[t], ['槌']]);
+    if (!r.active) { bad.push(`${t}槌が成立しない`); continue; }
+    if (!(1 / r.stats.rate < bareInterval)) {
+      bad.push(`${t}槌の間隔 ${(1 / r.stats.rate).toFixed(2)}秒が素の槌 ${bareInterval.toFixed(2)}秒より短くない`);
+    }
+  }
+  for (const t of ['遅', '鈍']) {
+    const r = hammer([[t], ['槌']]);
+    if (!r.active) { bad.push(`${t}槌が成立しない`); continue; }
+    if (!(1 / r.stats.rate > bareInterval)) bad.push(`${t}槌の間隔が素の槌より長くない`);
+  }
+  ok(!bad.length, `攻撃間隔の向き: ${bad.join(' / ')}`);
+  const fast = hammer([['速'], ['槌']]);
+  console.log(`  素の槌 ${bareInterval.toFixed(2)}秒 → 速槌 ${(1 / fast.stats.rate).toFixed(2)}秒 / 不一致 ${bad.length}`);
+}
+
 console.log(`\n---- 合格 ${pass} / 不合格 ${fail} ----`);
 process.exit(fail ? 1 : 0);

@@ -5,12 +5,12 @@
 // ============================================================================
 
 import { TAU, clamp, lerp, dist2 } from '../core/util.js';
-import { ELEMENTS, blendElementPalette } from '../data/words.js?v=3.36';
-import { FUSION_PALETTES } from '../data/fusion.js?v=3.36';
-import { KIND_GLYPH } from '../data/weapons.js?v=3.36';
-import { motionPose, crescentGeom, wrapAngle } from '../game/motions.js?v=3.36';
-import { initialQuality, decideQuality, effectiveDpr, particleCapFor, decorFor, decalCapFor, lightBudgetFor } from '../core/quality.js?v=3.36';
-import { groundMaterialFor, materialDetailFor, materialSeedFor, generateGroundTexture, inkPlan } from './materials.js?v=3.36';
+import { ELEMENTS, blendElementPalette } from '../data/words.js?v=3.37';
+import { FUSION_PALETTES } from '../data/fusion.js?v=3.37';
+import { KIND_GLYPH } from '../data/weapons.js?v=3.37';
+import { motionPose, crescentGeom, wrapAngle } from '../game/motions.js?v=3.37';
+import { initialQuality, decideQuality, effectiveDpr, particleCapFor, decorFor, decalCapFor, lightBudgetFor } from '../core/quality.js?v=3.37';
+import { groundMaterialFor, materialDetailFor, materialSeedFor, generateGroundTexture, inkPlan } from './materials.js?v=3.37';
 
 const NO_GHOSTS = [];
 
@@ -51,34 +51,34 @@ export class Renderer {
     if (typeof Image !== 'undefined') {
       const img = new Image();
       img.onload = () => { this._heroImg = img; };
-      img.src = 'assets/hero.webp?v=3.36';
+      img.src = 'assets/hero.webp?v=3.37';
       const wimg = new Image();
       wimg.onload = () => { this._weaponImg = wimg; };
-      wimg.src = 'assets/weapons.webp?v=3.36';
+      wimg.src = 'assets/weapons.webp?v=3.37';
       const rimg = new Image();
       rimg.onload = () => { this._heroRunImg = rimg; };
-      rimg.src = 'assets/hero-run.webp?v=3.36';
+      rimg.src = 'assets/hero-run.webp?v=3.37';
       const aimg = new Image();
       aimg.onload = () => { this._heroAttackImg = aimg; };
-      aimg.src = 'assets/hero-attack.webp?v=3.36';
+      aimg.src = 'assets/hero-attack.webp?v=3.37';
       const eimg = new Image();
       eimg.onload = () => { this._enemyImg = eimg; };
-      eimg.src = 'assets/enemies.webp?v=3.36';
+      eimg.src = 'assets/enemies.webp?v=3.37';
       const eimg2 = new Image();
       eimg2.onload = () => { this._enemyImg2 = eimg2; };
-      eimg2.src = 'assets/enemies2.webp?v=3.36';
+      eimg2.src = 'assets/enemies2.webp?v=3.37';
       const bimg = new Image();
       bimg.onload = () => { this._bossImg = bimg; };
-      bimg.src = 'assets/bosses.webp?v=3.36';
+      bimg.src = 'assets/bosses.webp?v=3.37';
       const fbimg = new Image();
       fbimg.onload = () => { this._finalBossImg = fbimg; };
-      fbimg.src = 'assets/finalbosses.webp?v=3.36';
+      fbimg.src = 'assets/finalbosses.webp?v=3.37';
       this._heroSheets = {};
       for (const [key, file] of [['back', 'hero-attack-back'], ['side', 'hero-attack-side'],
         ['thrust', 'hero-thrust'], ['ranged', 'hero-ranged'], ['heavy', 'hero-heavy'], ['whip', 'hero-whip'], ['claw', 'hero-claw'], ['tool', 'hero-tool'], ['staff', 'hero-staff']]) {
         const im = new Image();
         im.onload = () => { this._heroSheets[key] = im; };
-        im.src = 'assets/' + file + '.webp?v=3.36';
+        im.src = 'assets/' + file + '.webp?v=3.37';
       }
     }
     this.resize();
@@ -6547,10 +6547,12 @@ export class Renderer {
     const fade = p < 0.85 ? 1 : 1 - (p - 0.85) / 0.15;
     const turns = s.turns || 2.2;
     const reach = s.reach || 100;
-    // 軌跡の体色も 3 層パレットの mid に統一する (単色 color は後方互換)。
+    // 軌跡の体色も 3 層パレットの mid に統一する。属性が無い鞭は朱。
+    // 以前は金色の細い芯だけで、暗いステージ (地下墓場) では灰色の
+    // 円弧にしか見えなかった (プレイ確認09:50)。
     const color = (s.el && s.el !== 'none')
       ? this.palFor(s.el, s.elSub || s.st?.elSub || null).mid
-      : (s.color || '#d4a94e');
+      : '#b8381f';
     // 渦の先端から、少し後ろまでを描く。尻尾ほど細く薄い。
     // 見せるのは先端から 0.42 周ぶんだけ。渦の 1 周を全部描くと、
     // 細い同心円が 2 本出ただけの「輪」に見えていた (1.84)。
@@ -6564,13 +6566,33 @@ export class Renderer {
     g.save();
     g.lineCap = 'round';
     g.lineJoin = 'round';
+    // 当たりの前線。spiralTick は半径の帯で全周に当てるので、
+    // 先端の半径の輪を帯として描き、届く範囲が読めるようにする。
+    // 帯の太さは spiralTick の band (12 + 7*size) と揃える。
+    const band = 12 + 7 * (s.st?.size || 1);
+    const frontier = reach * head;
+    if (frontier > 4) {
+      g.globalAlpha = 0.20 * fade;
+      g.strokeStyle = '#1c2331';
+      g.lineWidth = band;
+      g.beginPath(); g.arc(s.x, s.y, frontier, 0, TAU); g.stroke();
+      g.globalAlpha = 0.85 * fade;
+      g.strokeStyle = color;
+      g.lineWidth = 3;
+      g.beginPath(); g.arc(s.x, s.y, frontier + band / 2, 0, TAU); g.stroke();
+      g.globalAlpha = 0.45 * fade;
+      g.strokeStyle = '#fffdf7';
+      g.lineWidth = 1.6;
+      g.beginPath(); g.arc(s.x, s.y, Math.max(1, frontier - band / 2), 0, TAU); g.stroke();
+    }
     const N = 26;
-    // 墨の縁 → 紙を抜く白 → 色の芯。鞭のしなりを 3 本のらせんで作る。
-    // 根元は細く、走る先端ほど太く描くと、線が「動いて」見える。
+    // 墨の縁 → 朱 (属性色) → 紙を抜く白の芯。鞭のしなりを 3 本の
+    // らせんで作る。根元は細く、走る先端ほど太く描くと線が動いて見える。
+    // 白地では墨、暗い地では朱と白が立つよう、どの層も太く濃くする。
     for (const [w0, w1, col, al] of [
-      [2.4, 7.4, 'rgba(28, 35, 49, .5)', 0.5],
-      [1.5, 5.0, 'rgba(255, 253, 247, .92)', 0.82],
-      [0.8, 2.4, color, 0.92],
+      [4.0, 14.0, 'rgba(28, 35, 49, .92)', 0.92],
+      [2.8, 10.0, color, 0.97],
+      [1.2, 4.2, 'rgba(255, 253, 247, .96)', 0.96],
     ]) {
       g.globalAlpha = al * fade;
       g.strokeStyle = col;
@@ -6586,23 +6608,20 @@ export class Renderer {
         prev = q;
       }
     }
-    // 鞭先。先ほど濃く、光る。
+    // 鞭先。墨の縁に朱の玉、白の芯。届いた場所が一目で分かる大きさにする。
     const tip = pt(head);
-    g.globalAlpha = (0.75 + 0.25 * Math.sin(run.t * 30)) * fade;
+    g.globalAlpha = fade;
+    g.fillStyle = '#1c2331';
+    g.beginPath(); g.arc(tip.x, tip.y, 8.5, 0, TAU); g.fill();
+    g.fillStyle = color;
+    g.beginPath(); g.arc(tip.x, tip.y, 6.2, 0, TAU); g.fill();
+    g.globalAlpha = (0.8 + 0.2 * Math.sin(run.t * 30)) * fade;
     g.fillStyle = '#fffdf7';
-    g.beginPath();
-    g.arc(tip.x, tip.y, 2.4, 0, TAU);
-    g.fill();
-    g.globalAlpha = 0.55 * fade;
+    g.beginPath(); g.arc(tip.x, tip.y, 2.8, 0, TAU); g.fill();
+    // 通った跡。渦全体を一本で締める。
+    g.globalAlpha = 0.30 * fade;
     g.strokeStyle = color;
-    g.lineWidth = 1.3;
-    g.beginPath();
-    g.arc(tip.x, tip.y, 4.6, 0, TAU);
-    g.stroke();
-    // 通った跡。渦全体を、うっすらと一本で締める。
-    g.globalAlpha = 0.12 * fade;
-    g.strokeStyle = color;
-    g.lineWidth = 1;
+    g.lineWidth = 2.2;
     g.beginPath();
     for (let i = 0; i <= 30; i++) {
       const f = (i / 30) * Math.min(head, 0.45);

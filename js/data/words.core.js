@@ -231,7 +231,7 @@ const RAW_ELEMENT = `
 嵐     element wind    dmg+3  area+14  speed+40  knock+40
 突     element wind    dmg+3  pierce+5  speed+60
 旋     element wind    dmg+4  area+18  rate+0.6  orbit+1
-疾     element wind    dmg+2  speed+70  count+1
+疾     element wind    dmg+2  speed+70  count+1  rate+0.35
 翔     element wind    dmg+2  homing+0.12  speed+50
 迅     element wind    dmg+3  speed+65  rate+0.3
 颯     element wind    dmg+2  speed+55  homing+0.12  knock+25

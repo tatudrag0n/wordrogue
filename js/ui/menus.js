@@ -6,16 +6,16 @@ import { $, el, clear, fmtNum } from '../core/util.js';
 import { STAGES } from '../data/stages.js';
 import { storyFor, chapterFor, EPILOGUE } from '../data/story.js';
 import { ENEMIES } from '../data/enemies.js';
-import { WEAPONS, BASIC_WEAPONS, startingWeaponsFor, KIND_LABEL, WEAPON_MAX } from '../data/weapons.js?v=3.55';
-import { WORDS, CATEGORIES, CONNECTOR_SET, PHRASE_BONUS } from '../data/words.js?v=3.55';
+import { WEAPONS, BASIC_WEAPONS, startingWeaponsFor, KIND_LABEL, WEAPON_MAX } from '../data/weapons.js?v=3.56';
+import { WORDS, CATEGORIES, CONNECTOR_SET, PHRASE_BONUS, ELEMENTS } from '../data/words.js?v=3.56';
 import { evaluatePart, partConnChoices } from '../game/parts.js';
 import { partEffectRows, partTotalRows } from '../game/stats.js';
 import { GrowPad } from './growpad.js';
-import { Tips } from './tips.js?v=3.55';
+import { Tips } from './tips.js?v=3.56';
 import { fetchLeaderboard } from '../core/net.js';
-import { FX_LABEL, PS_LABEL, fxText } from './labels.js';
-import { todayJST, dailyStageId, dailyLabel } from '../core/daily.js?v=3.55';
-import { buildShareCardData, buildShareText, drawShareCard } from './sharecard.js?v=3.55';
+import { FX_LABEL, PS_LABEL, fxText, fxValueText } from './labels.js';
+import { todayJST, dailyStageId, dailyLabel } from '../core/daily.js?v=3.56';
+import { buildShareCardData, buildShareText, drawShareCard } from './sharecard.js?v=3.56';
 import {
   PARTS, DECK_MIN, DECK_MAX, GACHA_COST, GACHA_REFUND,
 } from '../core/save.js';
@@ -1654,14 +1654,14 @@ export class Menus {
     if (w.fx) {
       for (const [k, v] of Object.entries(w.fx)) {
         if (!v) continue;
-        out.push(`${FX_LABEL[k] || k} ${v}`);
+        out.push(`${FX_LABEL[k] || k} ${fxValueText(k, v)}`);
       }
     }
     // `p.` で置いた体側の効果。部位強化でだけ効く。
     if (w.player) {
       for (const [k, v] of Object.entries(w.player)) {
         if (!v) continue;
-        out.push(`体 ${PS_LABEL[k] || k} ${v}`);
+        out.push(`体 ${PS_LABEL[k] || k} ${fxValueText(k, v)}`);
       }
     }
     return out;
@@ -1713,7 +1713,7 @@ export class Menus {
       const phrases = PHRASE_BONUS[w.text];
       const tags = [];
       if (isConn) tags.push('接続詞 — 直前の語に結合');
-      if (w.el) tags.push(`属性 ${w.el}`);
+      if (w.el) tags.push(`属性 ${ELEMENTS[w.el]?.name || w.el}`);
       if (w.text.length === 1) tags.push('1 文字');
       if (phrases) tags.push(`熟語 ${Object.keys(phrases).length} 種`);
 

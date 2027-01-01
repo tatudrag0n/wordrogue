@@ -2222,7 +2222,7 @@ body.touch .hud-choice-title { font-size: 1rem; }
 }
 .tip-list li {
   display: grid;
-  grid-template-columns: 5.4em minmax(0, 1fr);
+  grid-template-columns: 7.6em minmax(0, 1fr);
   gap: 10px;
   align-items: start;
   font-size: .9rem;
@@ -2300,7 +2300,8 @@ body.touch .hud-choice-title { font-size: 1rem; }
 
 @media (max-width: 860px) {
   .archive-ink-note { display: none; }
-  .dict-row { grid-template-columns: 3.2rem 1fr; }
+  .dict-row { grid-template-columns: minmax(3.2rem, max-content) minmax(0, 1fr); }
+  .dict-w { white-space: nowrap; }
   .dict-cat { justify-self: start; }
   .dict-fx, .dict-tags { grid-column: 2; }
   .title-record { grid-template-columns: repeat(5, minmax(0, 1fr)); width: 100%; gap: 5px; }
@@ -4698,3 +4699,7 @@ body.touch .hud-choice-title { font-size: 1.9rem; }
   width: calc((1 - var(--cd, 0)) * (100% - 16px));
   border: 1px solid rgba(17,17,17,.35); box-sizing: border-box;
 }
+
+/* 3.56 プレイ確認21:20修正: 辞書など「?」付き見出しで説明文がボタンに隠れる。
+   .screen .panel-head の padding-right が :has(.btn-help) の確保を上書きしていた。 */
+.screen .panel-head:has(.btn-help) { padding-right: 112px; }

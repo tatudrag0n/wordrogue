@@ -771,6 +771,10 @@ input[type="range"] { min-height: var(--tap); }
 #result .rw-line { flex: 1 1 auto; min-width: 0; }
 /* 3.54: 長い文の名前は「静かに…」と切らず、小さく折り返して全部出す */
 #result .rw-name.long { white-space: normal; overflow: visible; text-overflow: clip; word-break: break-all; font-size: .8rem !important; line-height: 1.2; max-width: 64%; }
+/* 3.57: 武器別ダメージの数値「2.1万」が名前の折り返しで縦に割れない */
+#result .rw-dmg { white-space: nowrap; flex: none; }
+#result .rw-bar { min-width: 16px; }
+#result .rw-name.long { max-width: 54%; }
 
 /* 3.05 プレイ確認19:20修正 */
 /* 3択中はポーズ・鍛冶・辞書を開けない。押せないことを見た目でも示す */

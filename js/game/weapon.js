@@ -14,9 +14,9 @@
 // 武器語が文に無いときは、その武器の既定の型を使う。
 // ============================================================================
 
-import { WEAPONS, baseStatsForLevel, lookupDef, ELEMENT_KIND, WORD_KIND, FORM_SHAPE, KIND_SHAPE, BASIC_WEAPONS, SPECIAL_SHAPE, ELEMENT_SHAPE, VERB_SHAPE, VERB_SLASH_STYLE, COMPOUND_WEAPON_KINDS, COMPOSE_KINDS, COMPOSE_PAIRS, SUB_ACTION_MUL } from '../data/weapons.js?v=3.66';
-import { evaluate, makeWord, ELEMENTS, WORDS, GRADES, PHRASE_BONUS, inCompoundSpan, isShapeWord } from '../data/words.js?v=3.66';
-import { fusionOf } from '../data/fusion.js?v=3.66';
+import { WEAPONS, baseStatsForLevel, lookupDef, ELEMENT_KIND, WORD_KIND, FORM_SHAPE, KIND_SHAPE, BASIC_WEAPONS, SPECIAL_SHAPE, ELEMENT_SHAPE, VERB_SHAPE, VERB_SLASH_STYLE, COMPOUND_WEAPON_KINDS, COMPOSE_KINDS, COMPOSE_PAIRS, SUB_ACTION_MUL } from '../data/weapons.js?v=3.67';
+import { evaluate, makeWord, ELEMENTS, WORDS, GRADES, PHRASE_BONUS, inCompoundSpan, isShapeWord } from '../data/words.js?v=3.67';
+import { fusionOf } from '../data/fusion.js?v=3.67';
 import { clamp } from '../core/util.js';
 import { Sentence, MAX_SENTENCE_LEN } from './sentence.js';
 
@@ -512,6 +512,9 @@ export class WeaponInst {
       compound: !!compHit,
       verb,
       verbStyle: (verb && kind === 'slash') ? (VERB_SLASH_STYLE[verb] || null) : null,
+      // 「敵を癒す拳」は当たった敵を回復させる。別の攻撃動詞もある文は
+      // ダメージと敵回復の両方が起きるので、丸ごとの変換にはしない。
+      heal: !!(e.enemyBenefit && !e.enemyBenefit.mixed),
       title: this.title,
       text: this.fullText,
       fullText: e.text,
@@ -679,6 +682,7 @@ export function keyStats(st) {
   addIf('freeze', '凍結', pct1);
   addIf('lifesteal', '吸血', pct1);
   addIf('regen', '回復', (v) => v.toFixed(1));
+  if (st.enemyHeal) add('enemyHeal', '敵回復', () => (st.enemyHeal >= 1 ? '当たった敵を回復' : '敵も回復'));
   addIf('shield', 'シールド', (v) => v.toFixed(0));
   addIf('area', '範囲', (v) => v.toFixed(0));
   addIf('range', '間合い', (v) => v.toFixed(0));

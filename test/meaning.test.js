@@ -652,6 +652,38 @@ sec('監査: 武器文の防御系効果が体に効く');
   console.log(`  5 文を確認 / 不一致 ${bad.length}`);
 }
 
+sec('監査: 目的語が効果の対象を決める');
+{
+  const bad = [];
+  // 「敵を癒す拳」は敵を回復させる拳。プレイヤーの回復にはならない。
+  const fist = resolve([['敵', 'を'], ['癒', 'す'], ['拳']]);
+  if (!fist.heal) bad.push('敵を癒す拳が敵回復にならない');
+  if ((fist.evalResult.fx.regen || 0) !== 0) bad.push('敵を癒す拳でプレイヤーが回復する');
+  if (!(fist.stats.enemyHeal > 0)) bad.push('敵を癒す拳に敵回復の性質が無い');
+  const e1 = makeEnemy('slime', 0, 0, 1);
+  e1.hp = e1.maxHp * 0.5;
+  const hp1 = e1.hp;
+  run.damage(e1, { ...fist.stats, heal: true }, {});
+  if (!(e1.hp > hp1)) bad.push(`敵を癒す拳が敵を回復させない (${hp1} -> ${e1.hp})`);
+  if (e1.hp > e1.maxHp) bad.push('敵回復が最大HPを超える');
+  // 目的語が無ければ従来どおりプレイヤーの回復。
+  const hammer = resolve([['静', 'かに'], ['癒', 'す'], ['風', 'の'], ['槌']]);
+  if (hammer.heal || !(hammer.evalResult.fx.regen > 0)) bad.push('静かに癒す風の槌の回復が消えた');
+  // 別の攻撃動詞もある文は、回復と斬撃の両方が起きる。
+  const mixed = resolve([['敵', 'を'], ['癒', 'して'], ['斬', 'る'], ['剣']]);
+  if (mixed.heal || !(mixed.stats.enemyHeal > 0)) bad.push('敵を癒して斬る剣が両方にならない');
+  const e2 = makeEnemy('slime', 0, 0, 1);
+  e2.hp = e2.maxHp * 0.5;
+  const hp2 = e2.hp;
+  run.damage(e2, { ...mixed.stats, dmg: 10 }, {});
+  if (!(e2.hp < hp2)) bad.push('敵を癒して斬る剣で斬撃が起きない');
+  // 守るも同じ。敵を守る拳の盾はプレイヤーに付かない。
+  const guard = resolve([['敵', 'を'], ['守', 'る'], ['拳']]);
+  if (!guard.heal || (guard.evalResult.fx.shield || 0) !== 0) bad.push('敵を守る拳の盾がプレイヤーに付く');
+  ok(!bad.length, `目的語と効果の対象: ${bad.join(' / ')}`);
+  console.log(`  4 文を確認 / 不一致 ${bad.length}`);
+}
+
 sec('監査: 接続詞の意味差');
 {
   const gun = (spec) => {

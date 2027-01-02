@@ -7,9 +7,9 @@
 
 import { TAU, clamp, dist2, rng } from '../core/util.js';
 import { makeBullet, makeField, ensureHitSet, hitsEnemy, cutEnemyWords, applyKnock } from './entities.js';
-import { ELEMENTS, elementPalette } from '../data/words.js?v=3.66';
-import { VERB_SLASH_STYLE, KIND_SHAPE, SUB_ACTION_MUL, SUB_ACTION_DELAY } from '../data/weapons.js?v=3.66';
-import { startWeaponMotion, syncMotionShape } from './motions.js?v=3.66';
+import { ELEMENTS, elementPalette } from '../data/words.js?v=3.67';
+import { VERB_SLASH_STYLE, KIND_SHAPE, SUB_ACTION_MUL, SUB_ACTION_DELAY } from '../data/weapons.js?v=3.67';
+import { startWeaponMotion, syncMotionShape } from './motions.js?v=3.67';
 
 /** 秒間あたりの攻撃回数からクールダウンを計算。 */
 const cdOf = (rate) => 1 / Math.max(0.05, rate);
@@ -141,7 +141,7 @@ function elementBehavior(run, wi, st, aim, kind, el, elInfo) {
     }
     case 'fire':
       run.fields.push(makeField(fx, fy, 62 * st.size, st.dmg * 0.45,
-        { wid: st.wid, wname: st.wname, life: 1.6, element: el, burn: Math.max(st.burn || 0, 2) }));
+        { wid: st.wid, wname: st.wname, life: 1.6, element: el, burn: Math.max(st.burn || 0, 2), heal: st.heal, enemyHeal: st.enemyHeal }));
       run.burst(fx, fy, 14, elInfo.color, { spd: 90, spdMin: 20, life: 0.55, r: 3, shape: 'ember', drag: 2, grav: -160 });
       break;
     case 'ice':
@@ -184,7 +184,7 @@ function elementBehavior(run, wi, st, aim, kind, el, elInfo) {
       break;
     case 'poison':
       run.fields.push(makeField(fx, fy, 66 * st.size, st.dmg * 0.4,
-        { wid: st.wid, wname: st.wname, life: 2.2, element: el, poison: Math.max(st.poison || 0, 2) }));
+        { wid: st.wid, wname: st.wname, life: 2.2, element: el, poison: Math.max(st.poison || 0, 2), heal: st.heal, enemyHeal: st.enemyHeal }));
       break;
     case 'earth':
       run.rings.push({ x: p.x, y: p.y, r: 120 * st.size, life: 0.32, maxLife: 0.32, color: elInfo.color, el, hit: new Set(), thin: true });
@@ -210,7 +210,7 @@ function elementBehavior(run, wi, st, aim, kind, el, elInfo) {
       break;
     case 'nature':
       run.fields.push(makeField(fx, fy, 70 * st.size, st.dmg * 0.3,
-        { wid: st.wid, wname: st.wname, life: 1.8, element: el, chill: 0.45 }));
+        { wid: st.wid, wname: st.wname, life: 1.8, element: el, chill: 0.45, heal: st.heal, enemyHeal: st.enemyHeal }));
       break;
     case 'gold':
       for (let i = 0; i < 3; i++) {
@@ -1444,7 +1444,7 @@ function doAura(run, wi, st, el) {
     element: el,
     burn: st.burn, poison: st.poison, chill: st.chill, shock: st.shock,
     freeze: st.freeze,
-    attached: true,
+    attached: true, heal: st.heal, enemyHeal: st.enemyHeal,
   }));
   // 数増やす系の語でオーラを重ねる (半径を段階的に広げる)。
   const n = Math.max(1, Math.min(3, Math.round(st.count || 1)));
@@ -1454,7 +1454,7 @@ function doAura(run, wi, st, el) {
       element: el,
       burn: st.burn, poison: st.poison, chill: st.chill, shock: st.shock,
       freeze: st.freeze,
-      attached: true,
+      attached: true, heal: st.heal, enemyHeal: st.enemyHeal,
     }));
   }
   // 少し回復。
@@ -1514,17 +1514,41 @@ function cutByWeapon(e, st, run) {
  */
 export function damage(run, e, st, opt = {}) {
   if (!e || e.dead) return 0;
+  // 「敵を癒す拳」はダメージの代わりに当たった敵を回復させる。
+  // 過剰回復は最大HPで切り捨てる。回復量は威力の半分。
   if (st.heal) {
-    const amt = Math.max(1, Math.round((st.dmg || 0) * 0.5));
-    e.hp += amt;
-    if (run && run.dmgTexts) {
-      run.dmgTexts.push({
-        x: e.x, y: e.y - e.r - 12, v: 0, crit: false,
-        life: 0.7, maxLife: 0.7, vy: -30, text: '+' + amt,
-        color: '#37b24d',
-      });
+    const amt = Math.max(0, Math.min(
+      Math.max(1, Math.round((st.dmg || 0) * 0.5)),
+      Math.ceil((e.maxHp || e.hp) - e.hp),
+    ));
+    if (amt > 0) {
+      e.hp += amt;
+      if (run && run.dmgTexts) {
+        run.dmgTexts.push({
+          x: e.x, y: e.y - e.r - 12, v: 0, crit: false,
+          life: 0.7, maxLife: 0.7, vy: -30, text: '+' + amt,
+          color: '#37b24d',
+        });
+      }
     }
     return 0;
+  }
+  // 「敵を癒して斬る剣」は回復と斬撃の両方が起きる。先に回復させてから斬る。
+  if (st.enemyHeal) {
+    const amt = Math.max(0, Math.min(
+      Math.max(1, Math.round((st.dmg || 0) * 0.5 * st.enemyHeal)),
+      Math.ceil((e.maxHp || e.hp) - e.hp),
+    ));
+    if (amt > 0) {
+      e.hp += amt;
+      if (run && run.dmgTexts) {
+        run.dmgTexts.push({
+          x: e.x, y: e.y - e.r - 12, v: 0, crit: false,
+          life: 0.7, maxLife: 0.7, vy: -30, text: '+' + amt,
+          color: '#37b24d',
+        });
+      }
+    }
   }
 
   let dmg = st.dmg;

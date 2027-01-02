@@ -12,7 +12,7 @@ export const FX_LABEL = {
   area: '範囲', range: '間合い', arc: '扇', spread: '散り', crit: '会心',
   critDmg: '会心威力', homing: '追尾', duration: '持続', explode: '爆発',
   burn: '炎上', poison: '毒', chill: '減速', shock: '感電', freeze: '凍結',
-  lifesteal: '吸血', regen: '回復', shield: 'シールド', knock: '撃退',
+  lifesteal: '吸血', regen: '回復', enemyHeal: '敵回復', shield: 'シールド', knock: '撃退',
   recoil: '反動', magnet: '吸引', slowImmune: '減速耐性', reflect: '反射',
   armor: '装甲', power: '文力',
   // 素の値は足し算、「〜Pct」は掛け算。
@@ -56,6 +56,7 @@ export function weaponTags(res, wi, kindLabel) {
   if (st.explode > 0) tags.add('爆発');
   if (st.lifesteal > 0) tags.add('吸血');
   if (st.regen > 0) tags.add('回復');
+  if (st.enemyHeal > 0) tags.add('敵回復');
   if (st.shield > 0) tags.add('盾');
   if ((res.evalResult?.fx?.armor || 0) > 0) tags.add('装甲');
   if ((res.evalResult?.fx?.magnet || 0) > 0) tags.add('吸引');

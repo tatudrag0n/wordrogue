@@ -6,7 +6,7 @@
 
 import { TAU, clamp, dist2, angleDiff } from '../core/util.js';
 import { ENEMIES, enemyWords, enemySentence } from '../data/enemies.js';
-import { ELEMENTS } from '../data/words.js?v=3.66';
+import { ELEMENTS } from '../data/words.js?v=3.67';
 
 let eUid = 0;
 
@@ -158,6 +158,7 @@ export function makeField(x, y, r, dmg, opts = {}) {
     shock: opts.shock || 0,
     freeze: opts.freeze || 0,
     knock: opts.knock || 0,
+    heal: !!opts.heal, enemyHeal: opts.enemyHeal || 0,
     wid: opts.wid || null, wname: opts.wname || null,
     // hostile な場は敵側の攻撃 (ボスの叩きつけ等)。見た目だけの場で、
     // 敵には当てない。プレイヤーへのダメージは発生側で即時判定する。

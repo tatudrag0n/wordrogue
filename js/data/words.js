@@ -17,15 +17,15 @@
 import {
   RAW_TABLES, TAIL_UNMODIFIABLE, WEAPON_WORDS, WEAPON_WORD_SET, isWeaponWord,
   SHAPE_WORDS, isShapeWord,
-} from './words.core.js?v=3.66';
-import { CATEGORIES, ELEMENTS, elementPalette, blendElementPalette } from './words.core.js?v=3.66';
+} from './words.core.js?v=3.67';
+import { CATEGORIES, ELEMENTS, elementPalette, blendElementPalette } from './words.core.js?v=3.67';
 import { PHRASE_BONUS } from './words.phrase.js';
 import {
   checkConnectors, checkTailModifier, CONNECTORS, CONNECT_ORDER, POS,
   PREDICATE_CONNECTORS, isAdnominal, isConnector, formAfter,
 } from './words.connect.js';
 import { poolOfText, posOfText } from './words.pool.js';
-import { rankMul } from './ranks.js?v=3.66';
+import { rankMul } from './ranks.js?v=3.67';
 
 export {
   CATEGORIES, ELEMENTS, elementPalette, blendElementPalette, PHRASE_BONUS, CONNECTORS, CONNECT_ORDER, POS,
@@ -683,6 +683,41 @@ export function evaluate(words, opt = {}) {
     }
   }
 
+  // 目的語が効果の対象を決める。「敵を癒す拳」は敵を回復させる拳であって、
+  // プレイヤーを回復させる拳ではない (本人指摘 2027-01-02)。
+  // 敵を + 益になる他動詞 (癒す・守る・護る・助ける・愛する) のとき、その語の
+  // プレイヤー向け効果 (回復・盾・装甲・吸血) を外し、敵回復へ振り替える。
+  // 別の攻撃動詞も述語にある文 (敵を癒して斬る剣) は両方起きるので mixed。
+  let enemyBenefit = null;
+  {
+    const BENEFIT = {
+      癒: ['regen'], 守: ['shield', 'regen'], 護: ['shield', 'regen'],
+      助: ['regen', 'armor'], 愛: ['regen', 'lifesteal'],
+    };
+    const TRANSITIVE = {
+      癒: ['す', 'して', 'した'], 守: ['る', 'って', 'った'],
+      護: ['る', 'って', 'った'], 助: ['ける', 'けて', 'けた'],
+      愛: ['する', 'して', 'した'],
+    };
+    const DAMAGING = new Set('斬裂潰刻終葬屠討戮祓射撃貫爆炸刺穿突殴叩砕破壊薙刈掃噛焼焦蝕侵吸');
+    const INTRANSITIVE = new Set(['える', 'えて', 'えた', 'れる', 'れて']);
+    for (const c of compounds) {
+      if (c.source !== '敵' || c.connector !== 'を' || c.resolved == null) continue;
+      const verb = compounds.find((v) => v.start === c.resolved);
+      if (!verb || !BENEFIT[verb.source]) continue;
+      if (!TRANSITIVE[verb.source].includes(verb.connector)) continue;
+      const mixed = compounds.some((v) => v !== verb && v.pred && !v.passive
+        && DAMAGING.has(v.source) && !INTRANSITIVE.has(v.connector));
+      for (const k of BENEFIT[verb.source]) {
+        const v = (WORDS[verb.source]?.fx?.[k] || 0) * rankMul(verb.source);
+        if (v) fx[k] = (fx[k] || 0) - v;
+      }
+      fx.enemyHeal = mixed ? 0.5 : 1;
+      enemyBenefit = { verb: verb.source, mixed };
+      break;
+    }
+  }
+
   // ───────────────────────────────────────────────────────────────────────
   // 自然さと完成度
   //
@@ -1040,6 +1075,7 @@ export function evaluate(words, opt = {}) {
     element,
     subElement,
     elements,
+    enemyBenefit,
     fx,
     idiom,
     idioms,

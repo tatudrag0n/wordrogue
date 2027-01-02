@@ -775,6 +775,11 @@ input[type="range"] { min-height: var(--tap); }
 #result .rw-dmg { white-space: nowrap; flex: none; }
 #result .rw-bar { min-width: 16px; }
 #result .rw-name.long { max-width: 54%; }
+/* 3.66: 2列セルで長い文の横に置くとバーが最小幅まで潰れて割合が読めない。
+   名前を上、バーと数値を下の1行にしてバーの長さで比べられる形にする */
+#result .rw-row { flex-direction: column; align-items: stretch; gap: 2px; }
+#result .rw-name, #result .rw-name.long { max-width: 100%; }
+#result .rw-line { width: 100%; }
 
 /* 3.05 プレイ確認19:20修正 */
 /* 3択中はポーズ・鍛冶・辞書を開けない。押せないことを見た目でも示す */
@@ -1582,7 +1587,7 @@ body.touch .choice-card.forget { min-height: 48px; }
   #forge .ux-forge-status[data-state="ng"] .ux-fs-reason { flex: 1 1 100%; }
 }
 
-/* 3.65 プレイ確認05:50修正: 経験値バーのLv文字は差分ブレンドで
+/* 3.66 プレイ確認05:50修正: 経験値バーのLv文字は差分ブレンドで
    白い塗りの上では黒、未到達部分では白になるはずが、地が #333 のため
    未到達側が灰色になって読みにくかった。地を純黒にして白字にする。 */
 .hud-top .bar-xp { background: #000; }
